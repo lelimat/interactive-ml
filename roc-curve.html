@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+        <!-- Google tag (gtag.js) -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-51FDLQBX48');
+        </script>
+<title>Interactive ROC Curve Animation</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .chart-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+        
+        .data-viz {
+            width: 100%;
+            height: 350px;
+            border: 2px solid #e8ecef;
+            border-radius: 10px;
+            background: #fafbfc;
+        }
+        
+        .controls {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .controls::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #764ba2, #667eea);
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+        }
+        
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .threshold-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            outline: none;
+            background: linear-gradient(90deg, #e8ecef 0%, #667eea 100%);
+            -webkit-appearance: none;
+            margin-bottom: 10px;
+        }
+        
+        .threshold-slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            transition: transform 0.2s ease;
+        }
+        
+        .threshold-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+        
+        .btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin: 5px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .metric {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .metric:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+        
+        .metric-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .metric-label {
+            font-size: 0.9em;
+            color: #7f8c8d;
+            font-weight: 600;
+        }
+        
+        .info-panel {
+            background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            border-left: 5px solid #2196f3;
+        }
+        
+        .current-threshold {
+            font-size: 1.2em;
+            color: #1976d2;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        .explanation {
+            color: #424242;
+            line-height: 1.6;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .animating {
+            animation: pulse 0.5s ease-in-out;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .metrics {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ROC Curve Interactive Demo</h1>
+        <p class="subtitle">Watch how the ROC curve is built point by point as we vary the classification threshold</p>
+        
+        <div class="main-content">
+            <div class="chart-container">
+                <h3>Data Distribution & Threshold</h3>
+                <canvas id="distributionChart" class="data-viz"></canvas>
+            </div>
+            
+            <div class="chart-container">
+                <h3>ROC Curve Construction</h3>
+                <canvas id="rocChart" class="data-viz"></canvas>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label for="distributionSelect">Classifier Quality:</label>
+                <select id="distributionSelect" style="width: 100%; padding: 10px; border-radius: 8px; border: 2px solid #e8ecef; font-size: 14px; background: white;">
+                    <option value="excellent">Excellent Classifier (AUC ≈ 0.95+)</option>
+                    <option value="good" selected>Good Classifier (AUC ≈ 0.80+)</option>
+                    <option value="poor">Poor Classifier (AUC ≈ 0.60)</option>
+                    <option value="random">Random Classifier (AUC ≈ 0.50)</option>
+                </select>
+            </div>
+            
+            <div class="control-group">
+                <label for="threshold">Classification Threshold: <span id="thresholdValue">1.0</span></label>
+                <input type="range" id="threshold" class="threshold-slider" min="0" max="1" step="0.05" value="1.0">
+            </div>
+            
+            <div style="text-align: center;">
+                <button id="animateBtn" class="btn">▶️ Animate ROC Construction</button>
+                <button id="resetBtn" class="btn">🔄 Reset</button>
+            </div>
+            
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-value" id="tprValue">0.00</div>
+                    <div class="metric-label">True Positive Rate</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="fprValue">0.00</div>
+                    <div class="metric-label">False Positive Rate</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="accuracyValue">0.00</div>
+                    <div class="metric-label">Accuracy</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="aucValue">0.00</div>
+                    <div class="metric-label">AUC Score</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="info-panel">
+            <div class="current-threshold">Current Threshold: <span id="currentThreshold">1.00</span></div>
+            <div class="explanation">
+                The ROC curve shows how the True Positive Rate (sensitivity) and False Positive Rate (1-specificity) change as we vary the classification threshold. Each point on the curve represents a different threshold value. Try different classifier qualities to see how data separability affects the ROC curve shape and AUC score. A perfect classifier would have a curve that goes straight up to (0,1) then across to (1,1), while a random classifier follows the diagonal line.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Generate sample data with different distributions for positive and negative classes
+        function generateData(n = 200, distributionType = 'good') {
+            const data = [];
+            
+            if (distributionType === 'excellent') {
+                // Highly separable distributions
+                // Generate negative class (mean=0.25, std=0.1)
+                for (let i = 0; i < n/2; i++) {
+                    let score = Math.random() * 0.2 + 0.15 + (Math.random() - 0.5) * 0.2;
+                    score = Math.max(0, Math.min(1, score));
+                    data.push({ score: score, label: 0 });
+                }
+                
+                // Generate positive class (mean=0.75, std=0.1)
+                for (let i = 0; i < n/2; i++) {
+                    let score = Math.random() * 0.2 + 0.65 + (Math.random() - 0.5) * 0.2;
+                    score = Math.max(0, Math.min(1, score));
+                    data.push({ score: score, label: 1 });
+                }
+            } else if (distributionType === 'good') {
+                // Moderately separable distributions
+                // Generate negative class (mean=0.3, std=0.2)
+                for (let i = 0; i < n/2; i++) {
+                    let score = Math.random() * 0.4 + 0.1 + (Math.random() - 0.5) * 0.3;
+                    score = Math.max(0, Math.min(1, score));
+                    data.push({ score: score, label: 0 });
+                }
+                
+                // Generate positive class (mean=0.7, std=0.2)
+                for (let i = 0; i < n/2; i++) {
+                    let score = Math.random() * 0.4 + 0.5 + (Math.random() - 0.5) * 0.3;
+                    score = Math.max(0, Math.min(1, score));
+                    data.push({ score: score, label: 1 });
+                }
+            } else if (distributionType === 'poor') {
+                // Overlapping distributions - poor classifier
+                // Generate negative class (mean=0.45, std=0.25)
+                for (let i = 0; i < n/2; i++) {
+                    let score = Math.random() * 0.5 + 0.2 + (Math.random() - 0.5) * 0.5;
+                    score = Math.max(0, Math.min(1, score));
+                    data.push({ score: score, label: 0 });
+                }
+                
+                // Generate positive class (mean=0.55, std=0.25)
+                for (let i = 0; i < n/2; i++) {
+                    let score = Math.random() * 0.5 + 0.3 + (Math.random() - 0.5) * 0.5;
+                    score = Math.max(0, Math.min(1, score));
+                    data.push({ score: score, label: 1 });
+                }
+            } else if (distributionType === 'random') {
+                // Random classifier - no discrimination
+                for (let i = 0; i < n/2; i++) {
+                    let score = Math.random();
+                    data.push({ score: score, label: 0 });
+                }
+                
+                for (let i = 0; i < n/2; i++) {
+                    let score = Math.random();
+                    data.push({ score: score, label: 1 });
+                }
+            }
+            
+            return data.sort(() => Math.random() - 0.5);
+        }
+        
+        let data = generateData(200, 'good');
+        let rocPoints = [];
+        let isAnimating = false;
+        let currentDistribution = 'good';
+        
+        // Canvas setup
+        const distCanvas = document.getElementById('distributionChart');
+        const rocCanvas = document.getElementById('rocChart');
+        const distCtx = distCanvas.getContext('2d');
+        const rocCtx = rocCanvas.getContext('2d');
+        
+        // Set canvas sizes
+        function resizeCanvases() {
+            const rect = distCanvas.getBoundingClientRect();
+            distCanvas.width = rect.width * window.devicePixelRatio;
+            distCanvas.height = rect.height * window.devicePixelRatio;
+            rocCanvas.width = rect.width * window.devicePixelRatio;
+            rocCanvas.height = rect.height * window.devicePixelRatio;
+            
+            distCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+            rocCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+        }
+        
+        resizeCanvases();
+        window.addEventListener('resize', resizeCanvases);
+        
+        // Calculate metrics for a given threshold
+        function calculateMetrics(threshold) {
+            let tp = 0, fp = 0, tn = 0, fn = 0;
+            
+            data.forEach(point => {
+                const predicted = point.score >= threshold ? 1 : 0;
+                if (point.label === 1 && predicted === 1) tp++;
+                else if (point.label === 0 && predicted === 1) fp++;
+                else if (point.label === 0 && predicted === 0) tn++;
+                else if (point.label === 1 && predicted === 0) fn++;
+            });
+            
+            const tpr = tp / (tp + fn) || 0;
+            const fpr = fp / (fp + tn) || 0;
+            const accuracy = (tp + tn) / (tp + tn + fp + fn) || 0;
+            
+            return { tp, fp, tn, fn, tpr, fpr, accuracy };
+        }
+        
+        // Calculate AUC using trapezoidal rule
+        function calculateAUC() {
+            if (rocPoints.length < 2) return 0;
+            
+            let auc = 0;
+            for (let i = 1; i < rocPoints.length; i++) {
+                const dx = rocPoints[i].fpr - rocPoints[i-1].fpr;
+                const avgHeight = (rocPoints[i].tpr + rocPoints[i-1].tpr) / 2;
+                auc += dx * avgHeight;
+            }
+            return auc;
+        }
+        
+        // Draw distribution chart
+        function drawDistribution(threshold) {
+            const canvas = distCanvas;
+            const ctx = distCtx;
+            const rect = canvas.getBoundingClientRect();
+            const width = rect.width;
+            const height = rect.height;
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            // Draw axes
+            ctx.strokeStyle = '#dee2e6';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(50, height - 50);
+            ctx.lineTo(width - 20, height - 50);
+            ctx.moveTo(50, height - 50);
+            ctx.lineTo(50, 20);
+            ctx.stroke();
+            
+            // Draw histogram bins
+            const bins = 20;
+            const binWidth = (width - 70) / bins;
+            const negBins = new Array(bins).fill(0);
+            const posBins = new Array(bins).fill(0);
+            
+            data.forEach(point => {
+                const binIndex = Math.min(Math.floor(point.score * bins), bins - 1);
+                if (point.label === 0) negBins[binIndex]++;
+                else posBins[binIndex]++;
+            });
+            
+            const maxCount = Math.max(...negBins, ...posBins);
+            const maxHeight = height - 100;
+            
+            // Draw negative class (red)
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.7)';
+            negBins.forEach((count, i) => {
+                const barHeight = (count / maxCount) * maxHeight;
+                ctx.fillRect(50 + i * binWidth, height - 50 - barHeight, binWidth - 1, barHeight);
+            });
+            
+            // Draw positive class (blue)
+            ctx.fillStyle = 'rgba(59, 130, 246, 0.7)';
+            posBins.forEach((count, i) => {
+                const barHeight = (count / maxCount) * maxHeight;
+                ctx.fillRect(50 + i * binWidth, height - 50 - barHeight, binWidth - 1, barHeight);
+            });
+            
+            // Draw threshold line
+            const thresholdX = 50 + threshold * (width - 70);
+            ctx.strokeStyle = '#16a34a';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(thresholdX, 20);
+            ctx.lineTo(thresholdX, height - 50);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            // Labels
+            ctx.fillStyle = '#374151';
+            ctx.font = '12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Prediction Score', width / 2, height - 10);
+            
+            ctx.save();
+            ctx.translate(15, height / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText('Frequency', 0, 0);
+            ctx.restore();
+            
+            // Legend
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.7)';
+            ctx.fillRect(width - 140, 30, 15, 15);
+            ctx.fillStyle = 'rgba(59, 130, 246, 0.7)';
+            ctx.fillRect(width - 140, 50, 15, 15);
+            
+            ctx.fillStyle = '#374151';
+            ctx.font = '12px sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('Negative Class', width - 120, 42);
+            ctx.fillText('Positive Class', width - 120, 62);
+        }
+        
+        // Draw ROC curve
+        function drawROC() {
+            const canvas = rocCanvas;
+            const ctx = rocCtx;
+            const rect = canvas.getBoundingClientRect();
+            const width = rect.width;
+            const height = rect.height;
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            // Draw axes
+            ctx.strokeStyle = '#dee2e6';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(50, height - 50);
+            ctx.lineTo(width - 20, height - 50);
+            ctx.moveTo(50, height - 50);
+            ctx.lineTo(50, 20);
+            ctx.stroke();
+            
+            // Draw grid
+            ctx.strokeStyle = '#f3f4f6';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 10; i++) {
+                const x = 50 + (i / 10) * (width - 70);
+                const y = height - 50 - (i / 10) * (height - 70);
+                
+                ctx.beginPath();
+                ctx.moveTo(x, height - 50);
+                ctx.lineTo(x, 20);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(50, y);
+                ctx.lineTo(width - 20, y);
+                ctx.stroke();
+            }
+            
+            // Draw diagonal reference line
+            ctx.strokeStyle = '#9ca3af';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(50, height - 50);
+            ctx.lineTo(width - 20, 20);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            // Draw ROC curve
+            if (rocPoints.length > 1) {
+                ctx.strokeStyle = '#dc2626';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                
+                rocPoints.forEach((point, i) => {
+                    const x = 50 + point.fpr * (width - 70);
+                    const y = height - 50 - point.tpr * (height - 70);
+                    
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+                
+                ctx.stroke();
+            }
+            
+            // Draw points
+            rocPoints.forEach((point, i) => {
+                const x = 50 + point.fpr * (width - 70);
+                const y = height - 50 - point.tpr * (height - 70);
+                
+                ctx.fillStyle = i === rocPoints.length - 1 ? '#16a34a' : '#dc2626';
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, 2 * Math.PI);
+                ctx.fill();
+            });
+            
+            // Labels
+            ctx.fillStyle = '#374151';
+            ctx.font = '12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('False Positive Rate', width / 2, height - 10);
+            
+            ctx.save();
+            ctx.translate(15, height / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText('True Positive Rate', 0, 0);
+            ctx.restore();
+            
+            // Axis labels
+            ctx.font = '10px sans-serif';
+            for (let i = 0; i <= 10; i += 2) {
+                const x = 50 + (i / 10) * (width - 70);
+                const y = height - 50 - (i / 10) * (height - 70);
+                
+                ctx.textAlign = 'center';
+                ctx.fillText((i / 10).toFixed(1), x, height - 30);
+                
+                ctx.textAlign = 'right';
+                ctx.fillText((i / 10).toFixed(1), 45, y + 3);
+            }
+        }
+        
+        // Update display
+        function updateDisplay(threshold) {
+            const metrics = calculateMetrics(threshold);
+            const auc = calculateAUC();
+            
+            // Update metrics display
+            document.getElementById('tprValue').textContent = metrics.tpr.toFixed(3);
+            document.getElementById('fprValue').textContent = metrics.fpr.toFixed(3);
+            document.getElementById('accuracyValue').textContent = metrics.accuracy.toFixed(3);
+            document.getElementById('aucValue').textContent = auc.toFixed(3);
+            document.getElementById('thresholdValue').textContent = threshold.toFixed(2);
+            document.getElementById('currentThreshold').textContent = threshold.toFixed(2);
+            
+            // Add current point to ROC if not already there
+            const currentPoint = { fpr: metrics.fpr, tpr: metrics.tpr, threshold };
+            const exists = rocPoints.some(p => Math.abs(p.fpr - currentPoint.fpr) < 0.001 && Math.abs(p.tpr - currentPoint.tpr) < 0.001);
+            
+            if (!exists) {
+                rocPoints.push(currentPoint);
+                rocPoints.sort((a, b) => a.fpr - b.fpr);
+            }
+            
+            drawDistribution(threshold);
+            drawROC();
+        }
+        
+        // Event listeners
+        const thresholdSlider = document.getElementById('threshold');
+        thresholdSlider.addEventListener('input', (e) => {
+            if (!isAnimating) {
+                updateDisplay(parseFloat(e.target.value));
+            }
+        });
+        
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            rocPoints = [];
+            thresholdSlider.value = 1.0;
+            updateDisplay(1.0);
+        });
+        
+        document.getElementById('distributionSelect').addEventListener('change', (e) => {
+            currentDistribution = e.target.value;
+            data = generateData(200, currentDistribution);
+            rocPoints = [];
+            thresholdSlider.value = 1.0;
+            updateDisplay(1.0);
+        });
+        
+        document.getElementById('animateBtn').addEventListener('click', async () => {
+            if (isAnimating) return;
+            
+            isAnimating = true;
+            rocPoints = [];
+            
+            const button = document.getElementById('animateBtn');
+            button.textContent = '⏸️ Animating...';
+            button.style.opacity = '0.7';
+            
+            // Generate thresholds from 1 to 0
+            const thresholds = [];
+            for (let t = 1; t >= 0; t -= 0.05) {
+                thresholds.push(t);
+            }
+            
+            for (const threshold of thresholds) {
+                thresholdSlider.value = threshold;
+                updateDisplay(threshold);
+                
+                // Add pulse animation to new point
+                document.querySelector('.chart-container').classList.add('animating');
+                setTimeout(() => {
+                    document.querySelector('.chart-container').classList.remove('animating');
+                }, 500);
+                
+                await new Promise(resolve => setTimeout(resolve, 200));
+            }
+            
+            button.textContent = '▶️ Animate ROC Construction';
+            button.style.opacity = '1';
+            isAnimating = false;
+        });
+        
+        // Initial render
+        updateDisplay(1.0);
+    </script>
+</body>
+</html>

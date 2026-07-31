@@ -1,0 +1,3465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+        <!-- Google tag (gtag.js) -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-51FDLQBX48');
+        </script>
+<title>ML Exercise Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .back-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            margin-bottom: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .back-btn:hover {
+            background: #5568d3;
+        }
+
+        /* Index Page Styles */
+        .topic-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .topic-category {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .category-title {
+            color: #667eea;
+            font-size: 1.5em;
+            font-weight: 600;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .topic-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .topic-card {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .topic-card:hover {
+            background: #e7e9ff;
+            border-color: #667eea;
+            transform: translateX(5px);
+        }
+
+        .topic-name {
+            font-weight: 500;
+            color: #333;
+        }
+
+        .exercise-count {
+            background: #667eea;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        /* Exercise Page Styles */
+        .score-board {
+            background: rgba(255,255,255,0.95);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .score-item {
+            text-align: center;
+        }
+
+        .score-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .score-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .exercise-card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 25px;
+        }
+
+        .exercise-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .exercise-type {
+            background: #667eea;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .question {
+            font-size: 1.2em;
+            color: #333;
+            margin-bottom: 20px;
+            font-weight: 500;
+            line-height: 1.5;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            border-radius: 10px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1.05em;
+        }
+
+        .option:hover {
+            background: #e9ecef;
+            border-color: #667eea;
+        }
+
+        .option.selected {
+            background: #e7e9ff;
+            border-color: #667eea;
+        }
+
+        .option.correct {
+            background: #d4edda;
+            border-color: #28a745;
+        }
+
+        .option.incorrect {
+            background: #f8d7da;
+            border-color: #dc3545;
+        }
+
+        .ordering-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .ordering-item {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            border-radius: 10px;
+            border: 2px solid #ddd;
+            cursor: move;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.3s;
+        }
+
+        .ordering-item:hover {
+            background: #e9ecef;
+            border-color: #667eea;
+        }
+
+        .ordering-item.dragging {
+            opacity: 0.5;
+        }
+
+        .drag-handle {
+            font-size: 1.2em;
+            color: #999;
+        }
+
+        .item-number {
+            background: #667eea;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .check-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s;
+        }
+
+        .check-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .check-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: 500;
+            display: none;
+        }
+
+        .feedback.show {
+            display: block;
+        }
+
+        .feedback.correct {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #28a745;
+        }
+
+        .feedback.incorrect {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #dc3545;
+        }
+
+        .explanation {
+            margin-top: 10px;
+            font-size: 0.95em;
+            line-height: 1.5;
+        }
+
+        .true-false-options {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .true-false-btn {
+            flex: 1;
+            max-width: 200px;
+            padding: 20px;
+            font-size: 1.2em;
+            font-weight: 600;
+            border: 3px solid transparent;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8f9fa;
+        }
+
+        .true-false-btn:hover {
+            border-color: #667eea;
+            background: #e7e9ff;
+        }
+
+        .true-false-btn.selected {
+            background: #e7e9ff;
+            border-color: #667eea;
+        }
+
+        #index-page, #exercise-page {
+            display: none;
+        }
+
+        #index-page.active, #exercise-page.active {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .topic-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3311421951653136"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+    <!-- Home Banner -->
+    <div style="background: linear-gradient(90deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px 0; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.08); position: sticky; top: 0; z-index: 999;">
+        <a href="index.html" style="background: white; color: #667eea; padding: 8px 18px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 1em; letter-spacing: 0.02em; box-shadow: 0 2px 6px rgba(0,0,0,0.10); display: inline-block; transition: all 0.22s;">
+            ← Back to Home
+        </a>
+    </div>
+    <div class="container">
+        <header>
+            <h1>🤖 Machine Learning Exercise Platform</h1>
+            <p class="subtitle">Master ML concepts through interactive exercises</p>
+        </header>
+
+        <!-- Index Page -->
+        <div id="index-page" class="active">
+            <div class="topic-category">
+                <h2 class="category-title">📈 Regression</h2>
+                <div class="topic-list">
+                    <div class="topic-card" onclick="loadTopic('linear-regression')">
+                        <span class="topic-name">Linear Regression</span>
+                        <span class="exercise-count">10 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('lasso-ridge')">
+                        <span class="topic-name">Lasso & Ridge Regression</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('polynomial')">
+                        <span class="topic-name">Polynomial Regression</span>
+                        <span class="exercise-count">7 exercises</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="topic-category">
+                <h2 class="category-title">🎯 Classification</h2>
+                <div class="topic-list">
+                    <div class="topic-card" onclick="loadTopic('logistic-regression')">
+                        <span class="topic-name">Logistic Regression</span>
+                        <span class="exercise-count">9 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('knn')">
+                        <span class="topic-name">K-Nearest Neighbors</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('decision-trees')">
+                        <span class="topic-name">Decision Trees</span>
+                        <span class="exercise-count">10 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('svm')">
+                        <span class="topic-name">Support Vector Machines</span>
+                        <span class="exercise-count">9 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('naive-bayes')">
+                        <span class="topic-name">Naive Bayes</span>
+                        <span class="exercise-count">7 exercises</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="topic-category">
+                <h2 class="category-title">🔮 Clustering</h2>
+                <div class="topic-list">
+                    <div class="topic-card" onclick="loadTopic('kmeans')">
+                        <span class="topic-name">K-Means Clustering</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('hierarchical')">
+                        <span class="topic-name">Hierarchical Clustering</span>
+                        <span class="exercise-count">7 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('dbscan')">
+                        <span class="topic-name">DBSCAN</span>
+                        <span class="exercise-count">7 exercises</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="topic-category">
+                <h2 class="category-title">🧠 Neural Networks</h2>
+                <div class="topic-list">
+                    <div class="topic-card" onclick="loadTopic('neural-networks')">
+                        <span class="topic-name">Neural Networks</span>
+                        <span class="exercise-count">10 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('backpropagation')">
+                        <span class="topic-name">Backpropagation</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('cnn')">
+                        <span class="topic-name">Convolutional Neural Networks</span>
+                        <span class="exercise-count">9 exercises</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="topic-category">
+                <h2 class="category-title">📊 Evaluation Metrics</h2>
+                <div class="topic-list">
+                    <div class="topic-card" onclick="loadTopic('confusion-matrix')">
+                        <span class="topic-name">Confusion Matrix</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('roc-curve')">
+                        <span class="topic-name">ROC Curve</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('precision-recall')">
+                        <span class="topic-name">Precision-Recall Curve</span>
+                        <span class="exercise-count">7 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('error-metrics')">
+                        <span class="topic-name">Error Metrics (MSE, MAE, R²)</span>
+                        <span class="exercise-count">9 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('residual-analysis')">
+                        <span class="topic-name">Residual Analysis</span>
+                        <span class="exercise-count">7 exercises</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="topic-category">
+                <h2 class="category-title">✅ Model Validation</h2>
+                <div class="topic-list">
+                    <div class="topic-card" onclick="loadTopic('kfold-cv')">
+                        <span class="topic-name">K-Fold Cross-Validation</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('learning-curves')">
+                        <span class="topic-name">Learning Curves</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="topic-category">
+                <h2 class="category-title">⚡ Optimization</h2>
+                <div class="topic-list">
+                    <div class="topic-card" onclick="loadTopic('gradient-descent')">
+                        <span class="topic-name">Gradient Descent</span>
+                        <span class="exercise-count">9 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('advanced-optimizers')">
+                        <span class="topic-name">Advanced Optimizers</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('loss-functions')">
+                        <span class="topic-name">Loss Functions</span>
+                        <span class="exercise-count">9 exercises</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="topic-category">
+                <h2 class="category-title">🎛️ Hyperparameter Tuning</h2>
+                <div class="topic-list">
+                    <div class="topic-card" onclick="loadTopic('grid-search')">
+                        <span class="topic-name">Grid Search</span>
+                        <span class="exercise-count">7 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('random-search')">
+                        <span class="topic-name">Random Search</span>
+                        <span class="exercise-count">7 exercises</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="topic-category">
+                <h2 class="category-title">🔧 Feature Engineering</h2>
+                <div class="topic-list">
+                    <div class="topic-card" onclick="loadTopic('feature-scaling')">
+                        <span class="topic-name">Feature Scaling</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('encoding')">
+                        <span class="topic-name">Encoding Categorical Data</span>
+                        <span class="exercise-count">9 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('missing-data')">
+                        <span class="topic-name">Handling Missing Data</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="topic-category">
+                <h2 class="category-title">📉 Dimensionality Reduction</h2>
+                <div class="topic-list">
+                    <div class="topic-card" onclick="loadTopic('pca')">
+                        <span class="topic-name">Principal Component Analysis</span>
+                        <span class="exercise-count">9 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('tsne')">
+                        <span class="topic-name">t-SNE</span>
+                        <span class="exercise-count">7 exercises</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="topic-category">
+                <h2 class="category-title">🏗️ ML Systems</h2>
+                <div class="topic-list">
+                    <div class="topic-card" onclick="loadTopic('system-architecture')">
+                        <span class="topic-name">System Architecture</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('scalability')">
+                        <span class="topic-name">Scalability & Performance</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('realtime-batch')">
+                        <span class="topic-name">Real-time vs Batch Processing</span>
+                        <span class="exercise-count">7 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('ml-security')">
+                        <span class="topic-name">ML Security & Privacy</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="topic-category">
+                <h2 class="category-title">🚀 MLOps</h2>
+                <div class="topic-list">
+                    <div class="topic-card" onclick="loadTopic('cicd')">
+                        <span class="topic-name">CI/CD for ML</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('model-monitoring')">
+                        <span class="topic-name">Model Monitoring</span>
+                        <span class="exercise-count">9 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('deployment')">
+                        <span class="topic-name">Model Deployment Strategies</span>
+                        <span class="exercise-count">9 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('feature-stores')">
+                        <span class="topic-name">Feature Stores</span>
+                        <span class="exercise-count">7 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('experiment-tracking')">
+                        <span class="topic-name">Experiment Tracking</span>
+                        <span class="exercise-count">7 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('model-versioning')">
+                        <span class="topic-name">Model Versioning & Registry</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="topic-category">
+                <h2 class="category-title">⚖️ Fairness & Bias</h2>
+                <div class="topic-list">
+                    <div class="topic-card" onclick="loadTopic('fairness-metrics')">
+                        <span class="topic-name">Fairness Metrics</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
+                    <div class="topic-card" onclick="loadTopic('bias-detection')">
+                        <span class="topic-name">Bias Detection</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Exercise Page -->
+        <div id="exercise-page">
+            <button class="back-btn" onclick="goBack()">← Back to Topics</button>
+            
+            <div class="score-board">
+                <div class="score-item">
+                    <div class="score-label">Correct</div>
+                    <div class="score-value" id="correct-count">0</div>
+                </div>
+                <div class="score-item">
+                    <div class="score-label">Attempted</div>
+                    <div class="score-value" id="attempted-count">0</div>
+                </div>
+                <div class="score-item">
+                    <div class="score-label">Accuracy</div>
+                    <div class="score-value" id="accuracy">0%</div>
+                </div>
+            </div>
+
+            <div id="exercises-container"></div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.21/lodash.min.js"></script>
+    <script>
+        let score = {
+            correct: 0,
+            attempted: 0
+        };
+
+        const exerciseData = {
+            'linear-regression': {
+                title: 'Linear Regression',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does the coefficient in linear regression represent?',
+                        options: ['The intercept', 'The slope of the relationship', 'The error term', 'The correlation'],
+                        correct: 1,
+                        explanation: 'The coefficient represents the slope, showing how much the dependent variable changes for each unit change in the independent variable.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Linear regression assumes a linear relationship between independent and dependent variables.',
+                        correct: true,
+                        explanation: 'This is one of the fundamental assumptions of linear regression.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which method is commonly used to fit a linear regression model?',
+                        options: ['K-Means', 'Ordinary Least Squares (OLS)', 'Principal Component Analysis', 'Random Forest'],
+                        correct: 1,
+                        explanation: 'OLS minimizes the sum of squared residuals to find the best-fitting line.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does R² (R-squared) measure in linear regression?',
+                        options: ['The average error', 'The proportion of variance explained', 'The correlation coefficient', 'The number of outliers'],
+                        correct: 1,
+                        explanation: 'R² indicates how much of the variance in the dependent variable is explained by the independent variables.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Multicollinearity occurs when independent variables are highly correlated with each other.',
+                        correct: true,
+                        explanation: 'Multicollinearity can make it difficult to determine the individual effect of each predictor.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the assumption about residuals in linear regression?',
+                        options: ['They should increase over time', 'They should be normally distributed', 'They should be correlated', 'They should be positive'],
+                        correct: 1,
+                        explanation: 'Residuals should be normally distributed with mean zero and constant variance (homoscedasticity).'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does the intercept represent in linear regression?',
+                        options: ['The slope', 'The predicted value when all predictors are zero', 'The correlation', 'The error'],
+                        correct: 1,
+                        explanation: 'The intercept is the expected value of Y when all X variables equal zero.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order the steps for building a linear regression model:',
+                        items: ['Collect and prepare data', 'Check assumptions', 'Fit the model using OLS', 'Evaluate model performance', 'Make predictions'],
+                        correctOrder: [0, 1, 2, 3, 4],
+                        explanation: 'This is the standard workflow for linear regression modeling.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Linear regression can only work with one independent variable.',
+                        correct: false,
+                        explanation: 'Multiple linear regression can handle multiple independent variables.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which of these violates linear regression assumptions?',
+                        options: ['Independent observations', 'Heteroscedasticity', 'Linear relationship', 'No perfect multicollinearity'],
+                        correct: 1,
+                        explanation: 'Heteroscedasticity (non-constant variance of residuals) violates the homoscedasticity assumption.'
+                    }
+                ]
+            },
+            'lasso-ridge': {
+                title: 'Lasso & Ridge Regression',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the main purpose of regularization in Ridge and Lasso?',
+                        options: ['Increase model complexity', 'Prevent overfitting', 'Speed up training', 'Increase accuracy'],
+                        correct: 1,
+                        explanation: 'Regularization adds a penalty term to prevent overfitting by constraining coefficient values.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which type of regularization can reduce coefficients to exactly zero?',
+                        options: ['Ridge (L2)', 'Lasso (L1)', 'Both', 'Neither'],
+                        correct: 1,
+                        explanation: 'Lasso can shrink coefficients to zero, effectively performing feature selection.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Ridge regression uses L1 regularization.',
+                        correct: false,
+                        explanation: 'Ridge uses L2 regularization (squared coefficients), while Lasso uses L1 (absolute values).'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does the alpha (λ) parameter control in regularized regression?',
+                        options: ['Number of features', 'Strength of regularization', 'Learning rate', 'Number of iterations'],
+                        correct: 1,
+                        explanation: 'Alpha controls how much penalty is applied to the coefficients. Higher alpha means stronger regularization.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Lasso regression is useful for feature selection.',
+                        correct: true,
+                        explanation: 'Because Lasso can shrink coefficients to zero, it automatically performs feature selection.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'When should you prefer Lasso over Ridge?',
+                        options: ['When you need all features', 'When you want automatic feature selection', 'When features are correlated', 'Always'],
+                        correct: 1,
+                        explanation: 'Lasso is preferred when you suspect many features are irrelevant and want automatic selection.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is Elastic Net?',
+                        options: ['A clustering algorithm', 'Combination of L1 and L2 regularization', 'A neural network', 'A tree-based method'],
+                        correct: 1,
+                        explanation: 'Elastic Net combines Ridge and Lasso penalties to get benefits of both methods.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Higher alpha values lead to more regularization and simpler models.',
+                        correct: true,
+                        explanation: 'Larger alpha increases the penalty on coefficients, leading to smaller coefficients and simpler models.'
+                    }
+                ]
+            },
+            'polynomial': {
+                title: 'Polynomial Regression',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does polynomial regression add to linear regression?',
+                        options: ['More data points', 'Polynomial terms of features', 'More algorithms', 'Random noise'],
+                        correct: 1,
+                        explanation: 'Polynomial regression adds powers of the original features (x², x³, etc.) to capture non-linear relationships.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Polynomial regression can fit non-linear relationships.',
+                        correct: true,
+                        explanation: 'By adding polynomial terms, the model can capture curved relationships in the data.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is a major risk of using high-degree polynomials?',
+                        options: ['Underfitting', 'Overfitting', 'Faster computation', 'Better generalization'],
+                        correct: 1,
+                        explanation: 'High-degree polynomials can fit training data too closely, leading to poor generalization.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'How is polynomial regression still considered a linear model?',
+                        options: ['It is not linear', 'Linear in coefficients', 'Linear in features', 'Linear in predictions'],
+                        correct: 1,
+                        explanation: 'It is linear in the coefficients (parameters), even though it models non-linear relationships.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order the steps for polynomial regression:',
+                        items: ['Select polynomial degree', 'Transform features to polynomial terms', 'Fit linear regression on transformed features', 'Evaluate and check for overfitting'],
+                        correctOrder: [0, 1, 2, 3],
+                        explanation: 'First choose the degree, transform features, fit the model, then validate.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'A polynomial of degree 1 is equivalent to simple linear regression.',
+                        correct: true,
+                        explanation: 'Degree 1 polynomial has only linear terms, making it identical to linear regression.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which technique helps prevent overfitting in polynomial regression?',
+                        options: ['Using higher degrees', 'Regularization', 'Adding more polynomial terms', 'Removing data points'],
+                        correct: 1,
+                        explanation: 'Regularization (Ridge/Lasso) can constrain the polynomial coefficients to prevent overfitting.'
+                    }
+                ]
+            },
+            'logistic-regression': {
+                title: 'Logistic Regression',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does logistic regression predict?',
+                        options: ['Continuous values', 'Probabilities of class membership', 'Cluster assignments', 'Feature importance'],
+                        correct: 1,
+                        explanation: 'Logistic regression outputs probabilities between 0 and 1 for binary or multi-class classification.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What function does logistic regression use to output probabilities?',
+                        options: ['ReLU', 'Sigmoid', 'Softmax for binary', 'Linear'],
+                        correct: 1,
+                        explanation: 'The sigmoid (logistic) function maps any real number to a value between 0 and 1.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Logistic regression can be used for multi-class classification.',
+                        correct: true,
+                        explanation: 'Using techniques like One-vs-Rest or multinomial logistic regression with softmax.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the decision boundary in logistic regression?',
+                        options: ['A curve', 'A linear hyperplane', 'A cluster center', 'A tree structure'],
+                        correct: 1,
+                        explanation: 'Logistic regression creates a linear decision boundary to separate classes.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What loss function is used in logistic regression?',
+                        options: ['Mean Squared Error', 'Log Loss (Cross-Entropy)', 'Hinge Loss', 'Huber Loss'],
+                        correct: 1,
+                        explanation: 'Log loss penalizes incorrect probability predictions, making it ideal for classification.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Logistic regression assumes a linear relationship between features and the log-odds of the outcome.',
+                        correct: true,
+                        explanation: 'It models the log-odds (logit) as a linear combination of features.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What threshold is commonly used to convert probabilities to class labels?',
+                        options: ['0.3', '0.5', '0.7', '0.9'],
+                        correct: 1,
+                        explanation: '0.5 is the default threshold, though it can be adjusted based on the problem.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Logistic regression can handle non-linear decision boundaries without feature engineering.',
+                        correct: false,
+                        explanation: 'Logistic regression creates linear boundaries; polynomial features are needed for non-linear boundaries.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which regularization can be applied to logistic regression?',
+                        options: ['Only L1', 'Only L2', 'Both L1 and L2', 'No regularization possible'],
+                        correct: 2,
+                        explanation: 'Both L1 (Lasso) and L2 (Ridge) regularization can be applied to prevent overfitting.'
+                    }
+                ]
+            },
+            'knn': {
+                title: 'K-Nearest Neighbors',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does K represent in K-NN?',
+                        options: ['Number of clusters', 'Number of neighbors to consider', 'Number of features', 'Number of classes'],
+                        correct: 1,
+                        explanation: 'K is the number of nearest neighbors used to make predictions.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'K-NN is a lazy learning algorithm.',
+                        correct: true,
+                        explanation: 'K-NN does not build a model during training; it stores data and computes predictions at query time.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'How does K-NN make predictions for classification?',
+                        options: ['Averaging all data points', 'Majority vote of K nearest neighbors', 'Random selection', 'Using a decision tree'],
+                        correct: 1,
+                        explanation: 'For classification, K-NN assigns the most common class among the K nearest neighbors.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which distance metric is most commonly used in K-NN?',
+                        options: ['Cosine similarity', 'Euclidean distance', 'Manhattan distance', 'Hamming distance'],
+                        correct: 1,
+                        explanation: 'Euclidean distance is the default, though other metrics can be used depending on the data.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Feature scaling is important for K-NN.',
+                        correct: true,
+                        explanation: 'Since K-NN uses distance metrics, features with larger scales can dominate the distance calculation.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What happens if K is too small in K-NN?',
+                        options: ['Underfitting', 'Overfitting', 'Faster computation', 'Better generalization'],
+                        correct: 1,
+                        explanation: 'Small K makes the model sensitive to noise, leading to overfitting.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What happens if K equals the total number of data points?',
+                        options: ['Perfect prediction', 'Always predicts the majority class', 'Overfitting', 'Underfitting'],
+                        correct: 1,
+                        explanation: 'All points are neighbors, so predictions are always the overall majority class.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'K-NN can be used for both classification and regression.',
+                        correct: true,
+                        explanation: 'For regression, K-NN averages the values of the K nearest neighbors.'
+                    }
+                ]
+            },
+            'decision-trees': {
+                title: 'Decision Trees',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does a decision tree use to split data at each node?',
+                        options: ['Random selection', 'Feature that best separates classes', 'Alphabetical order', 'First feature'],
+                        correct: 1,
+                        explanation: 'Trees use criteria like Gini impurity or information gain to find the best split.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is Gini impurity used for?',
+                        options: ['Regression', 'Measuring node purity', 'Clustering', 'Dimensionality reduction'],
+                        correct: 1,
+                        explanation: 'Gini impurity measures how mixed the classes are at a node. Lower is better.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Decision trees can handle both numerical and categorical features.',
+                        correct: true,
+                        explanation: 'Trees can naturally work with both types of features without preprocessing.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is a major disadvantage of deep decision trees?',
+                        options: ['Underfitting', 'Overfitting', 'Cannot handle categorical data', 'Too fast'],
+                        correct: 1,
+                        explanation: 'Deep trees fit training data very closely, often overfitting and generalizing poorly.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order the process of building a decision tree:',
+                        items: ['Select best feature to split', 'Split data based on feature', 'Repeat recursively for subsets', 'Stop when criteria met', 'Assign leaf nodes'],
+                        correctOrder: [0, 1, 2, 3, 4],
+                        explanation: 'Trees grow by recursively selecting the best splits until stopping criteria are met.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Pruning is used to reduce overfitting in decision trees.',
+                        correct: true,
+                        explanation: 'Pruning removes branches that provide little predictive power, simplifying the tree.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is information gain?',
+                        options: ['Loss of information', 'Reduction in entropy after a split', 'Number of nodes', 'Tree depth'],
+                        correct: 1,
+                        explanation: 'Information gain measures how much a split reduces uncertainty (entropy) about the target.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which ensemble method uses decision trees as base learners?',
+                        options: ['K-Means', 'Random Forest', 'PCA', 'K-NN'],
+                        correct: 1,
+                        explanation: 'Random Forest builds multiple decision trees and combines their predictions.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Decision trees require feature scaling.',
+                        correct: false,
+                        explanation: 'Trees make splits based on thresholds, so they are invariant to feature scaling.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the root node in a decision tree?',
+                        options: ['The final prediction', 'The first split', 'A leaf node', 'The average value'],
+                        correct: 1,
+                        explanation: 'The root is the topmost node representing the first split on the entire dataset.'
+                    }
+                ]
+            },
+            'svm': {
+                title: 'Support Vector Machines',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does SVM try to maximize?',
+                        options: ['Number of support vectors', 'Margin between classes', 'Number of features', 'Training speed'],
+                        correct: 1,
+                        explanation: 'SVM finds the hyperplane that maximizes the margin between classes.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Support vectors are the data points closest to the decision boundary.',
+                        correct: true,
+                        explanation: 'These critical points define the margin and influence the position of the hyperplane.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the kernel trick in SVM?',
+                        options: ['A way to speed up training', 'Transforming data to higher dimensions for non-linear separation', 'Reducing dimensions', 'Normalizing data'],
+                        correct: 1,
+                        explanation: 'Kernels implicitly map data to higher dimensions where linear separation is possible.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which kernel is most commonly used for non-linear classification?',
+                        options: ['Linear', 'RBF (Radial Basis Function)', 'No kernel', 'Identity'],
+                        correct: 1,
+                        explanation: 'RBF kernel can handle complex non-linear relationships and is widely used.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'SVM works well with high-dimensional data.',
+                        correct: true,
+                        explanation: 'SVM is effective in high-dimensional spaces and when dimensions exceed sample size.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does the C parameter control in SVM?',
+                        options: ['Kernel type', 'Trade-off between margin width and classification errors', 'Number of support vectors', 'Learning rate'],
+                        correct: 1,
+                        explanation: 'Higher C means fewer misclassifications but smaller margin; lower C allows more errors for wider margin.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'SVM can be used for regression tasks.',
+                        correct: true,
+                        explanation: 'Support Vector Regression (SVR) adapts SVM principles for continuous output prediction.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is a disadvantage of SVM?',
+                        options: ['Cannot handle non-linear data', 'Computationally expensive for large datasets', 'Only works with 2 features', 'Cannot classify'],
+                        correct: 1,
+                        explanation: 'Training SVM has high time complexity, especially with large datasets.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'In SVM, what is a hyperplane?',
+                        options: ['A data point', 'Decision boundary separating classes', 'A feature', 'An error metric'],
+                        correct: 1,
+                        explanation: 'The hyperplane is the decision boundary that separates different classes in feature space.'
+                    }
+                ]
+            },
+            'naive-bayes': {
+                title: 'Naive Bayes',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What assumption does Naive Bayes make?',
+                        options: ['Features are correlated', 'Features are conditionally independent', 'Data is normally distributed', 'Classes are balanced'],
+                        correct: 1,
+                        explanation: 'Naive Bayes assumes features are independent given the class, simplifying probability calculations.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Naive Bayes is based on Bayes theorem.',
+                        correct: true,
+                        explanation: 'It applies Bayes theorem with the naive independence assumption.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which variant of Naive Bayes is used for continuous features?',
+                        options: ['Bernoulli NB', 'Gaussian NB', 'Multinomial NB', 'Categorical NB'],
+                        correct: 1,
+                        explanation: 'Gaussian Naive Bayes assumes features follow a normal distribution.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is a common application of Naive Bayes?',
+                        options: ['Image recognition', 'Text classification', 'Time series forecasting', 'Regression'],
+                        correct: 1,
+                        explanation: 'Naive Bayes is widely used for spam detection and sentiment analysis due to its effectiveness with text.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Naive Bayes performs well even when the independence assumption is violated.',
+                        correct: true,
+                        explanation: 'Surprisingly, Naive Bayes often works well in practice despite violated assumptions.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does Naive Bayes calculate for each class?',
+                        options: ['Distance', 'Posterior probability', 'Mean squared error', 'Clustering assignment'],
+                        correct: 1,
+                        explanation: 'It calculates P(class|features) and predicts the class with highest posterior probability.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Naive Bayes is computationally efficient.',
+                        correct: true,
+                        explanation: 'Its simplicity and independence assumption make training and prediction very fast.'
+                    }
+                ]
+            },
+            'kmeans': {
+                title: 'K-Means Clustering',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does K represent in K-Means?',
+                        options: ['Number of features', 'Number of clusters', 'Number of iterations', 'Number of data points'],
+                        correct: 1,
+                        explanation: 'K is the predetermined number of clusters you want to find in the data.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order the steps of K-Means algorithm:',
+                        items: ['Initialize K cluster centroids randomly', 'Assign each point to nearest centroid', 'Update centroids as mean of assigned points', 'Repeat until convergence'],
+                        correctOrder: [0, 1, 2, 3],
+                        explanation: 'K-Means iteratively assigns points and updates centroids until clusters stabilize.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'K-Means is sensitive to initial centroid placement.',
+                        correct: true,
+                        explanation: 'Different initializations can lead to different results. K-Means++ helps with better initialization.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What distance metric does K-Means typically use?',
+                        options: ['Manhattan distance', 'Euclidean distance', 'Cosine similarity', 'Hamming distance'],
+                        correct: 1,
+                        explanation: 'Euclidean distance is the default metric for measuring point-to-centroid distance.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the elbow method used for?',
+                        options: ['Feature selection', 'Determining optimal K', 'Data normalization', 'Outlier detection'],
+                        correct: 1,
+                        explanation: 'The elbow method plots inertia vs K to find where adding clusters stops improving significantly.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'K-Means guarantees finding the global optimum.',
+                        correct: false,
+                        explanation: 'K-Means can get stuck in local optima depending on initialization.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What shape of clusters does K-Means work best with?',
+                        options: ['Any shape', 'Spherical/circular clusters', 'Elongated clusters', 'Irregularly shaped clusters'],
+                        correct: 1,
+                        explanation: 'K-Means assumes clusters are spherical and of similar size due to using Euclidean distance.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'K-Means requires labeled data.',
+                        correct: false,
+                        explanation: 'K-Means is an unsupervised algorithm and does not need labeled data.'
+                    }
+                ]
+            },
+            'hierarchical': {
+                title: 'Hierarchical Clustering',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What are the two main types of hierarchical clustering?',
+                        options: ['Linear and non-linear', 'Agglomerative and divisive', 'Supervised and unsupervised', 'Dense and sparse'],
+                        correct: 1,
+                        explanation: 'Agglomerative (bottom-up) starts with individual points; divisive (top-down) starts with all points together.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Hierarchical clustering does not require specifying the number of clusters beforehand.',
+                        correct: true,
+                        explanation: 'You can decide the number of clusters after viewing the dendrogram.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is a dendrogram?',
+                        options: ['A clustering algorithm', 'Tree diagram showing hierarchical relationships', 'Distance metric', 'Feature plot'],
+                        correct: 1,
+                        explanation: 'A dendrogram visualizes the merging process and helps determine optimal cluster count.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which linkage method measures distance between cluster centroids?',
+                        options: ['Single linkage', 'Complete linkage', 'Centroid linkage', 'Ward linkage'],
+                        correct: 2,
+                        explanation: 'Centroid linkage uses the distance between the means of the clusters.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Ward linkage minimizes within-cluster variance.',
+                        correct: true,
+                        explanation: 'Ward method merges clusters to minimize the increase in total within-cluster variance.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is complete linkage?',
+                        options: ['Distance between nearest points', 'Distance between farthest points', 'Distance between centroids', 'Average distance'],
+                        correct: 1,
+                        explanation: 'Complete linkage uses the maximum distance between points in two clusters.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Hierarchical clustering is more computationally expensive than K-Means.',
+                        correct: true,
+                        explanation: 'Hierarchical clustering has higher time complexity, typically O(n²log n) or O(n³).'
+                    }
+                ]
+            },
+            'dbscan': {
+                title: 'DBSCAN',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does DBSCAN stand for?',
+                        options: ['Data-Based Scanning', 'Density-Based Spatial Clustering of Applications with Noise', 'Dynamic Baseline Classification', 'Deep Binary Scan'],
+                        correct: 1,
+                        explanation: 'DBSCAN groups together points that are closely packed based on density.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'DBSCAN can identify outliers as noise.',
+                        correct: true,
+                        explanation: 'Points that do not belong to any dense region are marked as noise/outliers.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What are the two main parameters of DBSCAN?',
+                        options: ['K and distance', 'Epsilon and MinPts', 'Alpha and beta', 'Mean and variance'],
+                        correct: 1,
+                        explanation: 'Epsilon (ε) defines neighborhood radius, MinPts defines minimum points to form a dense region.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'DBSCAN requires specifying the number of clusters beforehand.',
+                        correct: false,
+                        explanation: 'DBSCAN automatically determines the number of clusters based on data density.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What type of clusters can DBSCAN identify?',
+                        options: ['Only spherical', 'Only convex', 'Arbitrary shapes', 'Only linear'],
+                        correct: 2,
+                        explanation: 'DBSCAN can find clusters of any shape, unlike K-Means which assumes spherical clusters.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is a core point in DBSCAN?',
+                        options: ['An outlier', 'Point with at least MinPts neighbors within epsilon', 'The centroid', 'The first point'],
+                        correct: 1,
+                        explanation: 'Core points have sufficient neighbors and form the interior of clusters.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'DBSCAN works well with clusters of varying densities.',
+                        correct: false,
+                        explanation: 'DBSCAN struggles when clusters have significantly different densities.'
+                    }
+                ]
+            },
+            'confusion-matrix': {
+                title: 'Confusion Matrix',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does the diagonal of a confusion matrix represent?',
+                        options: ['Errors', 'Correct predictions', 'False positives', 'False negatives'],
+                        correct: 1,
+                        explanation: 'The diagonal shows true positives and true negatives (correct predictions).'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is a false positive?',
+                        options: ['Predicting positive when actual is negative', 'Predicting negative when actual is positive', 'Correct prediction', 'Missing data'],
+                        correct: 0,
+                        explanation: 'False positive (Type I error) means predicting the positive class incorrectly.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'A confusion matrix can only be used for binary classification.',
+                        correct: false,
+                        explanation: 'Confusion matrices work for multi-class classification with an NxN matrix.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'In medical diagnosis, which error is typically more serious?',
+                        options: ['True positive', 'True negative', 'False negative', 'All equal'],
+                        correct: 2,
+                        explanation: 'False negatives (missing a disease) can have serious consequences in medical contexts.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Match these confusion matrix terms to their definitions:',
+                        items: ['True Positive', 'False Positive', 'True Negative', 'False Negative'],
+                        correctOrder: [0, 1, 2, 3],
+                        explanation: 'Understanding these four categories is fundamental to classification evaluation.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Precision is calculated as TP / (TP + FP).',
+                        correct: true,
+                        explanation: 'Precision measures the accuracy of positive predictions.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does recall measure?',
+                        options: ['All correct predictions', 'True positives out of actual positives', 'True negatives out of actual negatives', 'Overall accuracy'],
+                        correct: 1,
+                        explanation: 'Recall (sensitivity) = TP / (TP + FN), measuring how many actual positives we caught.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'High precision means few false positives.',
+                        correct: true,
+                        explanation: 'Precision focuses on the quality of positive predictions.'
+                    }
+                ]
+            },
+            'roc-curve': {
+                title: 'ROC Curve',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does ROC stand for?',
+                        options: ['Rate of Change', 'Receiver Operating Characteristic', 'Random Output Classification', 'Regression Output Curve'],
+                        correct: 1,
+                        explanation: 'ROC curves originated in signal detection theory during WWII.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does the ROC curve plot?',
+                        options: ['Precision vs Recall', 'TPR vs FPR', 'Accuracy vs Error', 'Bias vs Variance'],
+                        correct: 1,
+                        explanation: 'ROC plots True Positive Rate (sensitivity) against False Positive Rate at various thresholds.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'A perfect classifier has an AUC (Area Under ROC Curve) of 1.0.',
+                        correct: true,
+                        explanation: 'AUC = 1.0 means perfect separation of classes; AUC = 0.5 is random guessing.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does a point closer to the top-left corner of ROC space indicate?',
+                        options: ['Worse performance', 'Better performance', 'Random performance', 'Overfitting'],
+                        correct: 1,
+                        explanation: 'Top-left corner (0,1) represents perfect classification with TPR=1 and FPR=0.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'ROC curves are useful for imbalanced datasets.',
+                        correct: true,
+                        explanation: 'ROC curves are less sensitive to class imbalance than metrics like accuracy.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the diagonal line in ROC space?',
+                        options: ['Perfect classifier', 'Random classifier', 'Worst classifier', 'Optimal threshold'],
+                        correct: 1,
+                        explanation: 'The diagonal represents random guessing with AUC = 0.5.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does AUC measure?',
+                        options: ['Accuracy', 'Overall discriminative ability', 'Precision only', 'Loss value'],
+                        correct: 1,
+                        explanation: 'AUC measures the probability that the model ranks a random positive higher than a random negative.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'ROC curves work only for binary classification.',
+                        correct: false,
+                        explanation: 'ROC can be extended to multi-class using one-vs-rest or one-vs-one approaches.'
+                    }
+                ]
+            },
+            'precision-recall': {
+                title: 'Precision-Recall Curve',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'When is Precision-Recall curve preferred over ROC?',
+                        options: ['Balanced datasets', 'Imbalanced datasets with rare positive class', 'Large datasets', 'Small datasets'],
+                        correct: 1,
+                        explanation: 'PR curves are more informative for imbalanced datasets where positive class is rare.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Precision-Recall curve plots precision on Y-axis and recall on X-axis.',
+                        correct: true,
+                        explanation: 'The curve shows the trade-off between precision and recall at different thresholds.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does a high area under PR curve indicate?',
+                        options: ['Poor model', 'Good model with high precision and recall', 'Overfitting', 'Underfitting'],
+                        correct: 1,
+                        explanation: 'Higher PR AUC means the model achieves both high precision and high recall.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'There is always a trade-off between precision and recall.',
+                        correct: true,
+                        explanation: 'Increasing recall typically decreases precision and vice versa, controlled by the threshold.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which scenario benefits from high precision?',
+                        options: ['Cancer screening', 'Spam detection', 'Fraud detection', 'All scenarios'],
+                        correct: 1,
+                        explanation: 'When false positives are costly (e.g., marking legitimate email as spam), prioritize precision.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which scenario benefits from high recall?',
+                        options: ['Spam email filtering', 'Medical diagnosis', 'Ad recommendation', 'Product recommendation'],
+                        correct: 1,
+                        explanation: 'In medical diagnosis, missing a disease (false negative) is very costly, so maximize recall.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'F1-score is the harmonic mean of precision and recall.',
+                        correct: true,
+                        explanation: 'F1 = 2 × (precision × recall) / (precision + recall), balancing both metrics.'
+                    }
+                ]
+            },
+            'error-metrics': {
+                title: 'Error Metrics (MSE, MAE, R²)',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does MSE stand for?',
+                        options: ['Mean Standard Error', 'Mean Squared Error', 'Maximum Standard Error', 'Median Squared Error'],
+                        correct: 1,
+                        explanation: 'MSE averages the squared differences between predictions and actual values.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'MSE penalizes large errors more than small errors.',
+                        correct: true,
+                        explanation: 'Because errors are squared, MSE gives more weight to larger errors.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does MAE stand for?',
+                        options: ['Mean Absolute Error', 'Maximum Average Error', 'Median Adjusted Error', 'Mean Adjusted Estimate'],
+                        correct: 0,
+                        explanation: 'MAE averages the absolute differences, treating all errors equally regardless of size.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which metric is more robust to outliers?',
+                        options: ['MSE', 'MAE', 'Both equally', 'Neither'],
+                        correct: 1,
+                        explanation: 'MAE is less sensitive to outliers because it does not square the errors.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'RMSE is the square root of MSE.',
+                        correct: true,
+                        explanation: 'RMSE (Root Mean Squared Error) is in the same units as the target variable.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does R² measure?',
+                        options: ['Average error', 'Proportion of variance explained', 'Number of outliers', 'Correlation'],
+                        correct: 1,
+                        explanation: 'R² indicates how well the model explains the variability in the data.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'R² ranges from 0 to 1.',
+                        correct: false,
+                        explanation: 'R² typically ranges from 0 to 1, but can be negative for very poor models.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does an R² of 0.8 mean?',
+                        options: ['80% errors', '80% variance explained', '20% accuracy', '80% correlation'],
+                        correct: 1,
+                        explanation: 'The model explains 80% of the variance in the dependent variable.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Lower MSE always means a better model.',
+                        correct: false,
+                        explanation: 'Very low MSE might indicate overfitting. Always validate on test data.'
+                    }
+                ]
+            },
+            'residual-analysis': {
+                title: 'Residual Analysis',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is a residual?',
+                        options: ['Predicted value', 'Actual value', 'Difference between actual and predicted', 'Average error'],
+                        correct: 2,
+                        explanation: 'Residual = Actual - Predicted, showing how far off each prediction is.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Residuals should be randomly distributed around zero for a good model.',
+                        correct: true,
+                        explanation: 'Random residuals indicate the model has captured the underlying pattern.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does a pattern in residual plot indicate?',
+                        options: ['Good model', 'Model is missing some structure', 'Perfect fit', 'High accuracy'],
+                        correct: 1,
+                        explanation: 'Patterns suggest the model has not captured all relationships in the data.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Heteroscedasticity means residuals have constant variance.',
+                        correct: false,
+                        explanation: 'Heteroscedasticity means non-constant variance, violating a key regression assumption.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What plot helps identify heteroscedasticity?',
+                        options: ['Bar chart', 'Residuals vs Fitted values', 'Histogram of predictions', 'Scatter of features'],
+                        correct: 1,
+                        explanation: 'This plot shows if variance changes across predicted values.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Q-Q plot is used to check if residuals are normally distributed.',
+                        correct: true,
+                        explanation: 'Q-Q (Quantile-Quantile) plot compares residual distribution to normal distribution.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What might cause a funnel shape in residual plots?',
+                        options: ['Homoscedasticity', 'Heteroscedasticity', 'Perfect model', 'Random noise'],
+                        correct: 1,
+                        explanation: 'A funnel shape indicates variance increases with fitted values.'
+                    }
+                ]
+            },
+            'kfold-cv': {
+                title: 'K-Fold Cross-Validation',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does K represent in K-Fold CV?',
+                        options: ['Number of features', 'Number of models', 'Number of folds/subsets', 'Number of epochs'],
+                        correct: 2,
+                        explanation: 'K is the number of equal parts the data is divided into.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order the K-Fold CV process:',
+                        items: ['Split data into K folds', 'Use one fold as validation', 'Train on remaining K-1 folds', 'Evaluate on validation fold', 'Repeat for all folds and average'],
+                        correctOrder: [0, 1, 2, 3, 4],
+                        explanation: 'Each fold serves as validation exactly once, ensuring all data is used for both training and validation.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'K-Fold CV helps detect overfitting.',
+                        correct: true,
+                        explanation: 'By testing on different subsets, CV reveals if the model generalizes well.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is a common value for K?',
+                        options: ['2', '5 or 10', '100', '1000'],
+                        correct: 1,
+                        explanation: '5 or 10-fold CV balances computational cost and reliable estimates.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Leave-One-Out CV is a special case where K equals the number of samples.',
+                        correct: true,
+                        explanation: 'LOOCV uses each single sample as validation, maximum K but computationally expensive.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is stratified K-Fold CV?',
+                        options: ['Random splitting', 'Maintaining class proportions in each fold', 'Using different K values', 'Sequential splitting'],
+                        correct: 1,
+                        explanation: 'Stratified CV ensures each fold has similar class distribution, important for imbalanced data.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'K-Fold CV provides a more reliable estimate than a single train-test split.',
+                        correct: true,
+                        explanation: 'Multiple evaluations reduce variance in performance estimates.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the trade-off with larger K?',
+                        options: ['Less accurate, faster', 'More accurate, slower', 'No difference', 'Less data needed'],
+                        correct: 1,
+                        explanation: 'Larger K means more training data per fold (better) but more iterations (slower).'
+                    }
+                ]
+            },
+            'learning-curves': {
+                title: 'Learning Curves',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What do learning curves plot?',
+                        options: ['Features vs target', 'Model performance vs training set size', 'Predictions vs actuals', 'Weights vs iterations'],
+                        correct: 1,
+                        explanation: 'Learning curves show how performance changes as more training data is added.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'A large gap between training and validation curves suggests overfitting.',
+                        correct: true,
+                        explanation: 'When training score is much better than validation, the model is not generalizing well.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does it mean when both curves have low scores and converge?',
+                        options: ['Overfitting', 'Underfitting', 'Perfect fit', 'Good generalization'],
+                        correct: 1,
+                        explanation: 'Both poor scores indicate the model is too simple to capture patterns (high bias).'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'If training and validation scores are both high and close, the model is likely performing well.',
+                        correct: true,
+                        explanation: 'Small gap and high scores indicate good fit and generalization.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What action should you take if learning curves show overfitting?',
+                        options: ['Increase model complexity', 'Add more training data or regularization', 'Remove features', 'Decrease training data'],
+                        correct: 1,
+                        explanation: 'More data or regularization can reduce overfitting and close the gap.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What do learning curves help diagnose?',
+                        options: ['Feature importance', 'Bias-variance trade-off', 'Data quality', 'Computation time'],
+                        correct: 1,
+                        explanation: 'They reveal whether the model suffers from high bias (underfitting) or high variance (overfitting).'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Learning curves can help decide if collecting more data would improve performance.',
+                        correct: true,
+                        explanation: 'If curves are converging, more data may not help much; if diverging, more data could reduce overfitting.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What typically happens to training score as training size increases?',
+                        options: ['Always increases', 'Usually decreases slightly', 'Stays constant', 'Becomes random'],
+                        correct: 1,
+                        explanation: 'More data makes it harder to fit perfectly, so training score typically decreases slightly.'
+                    }
+                ]
+            },
+            'gradient-descent': {
+                title: 'Gradient Descent',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the purpose of gradient descent?',
+                        options: ['Feature selection', 'Minimize loss function', 'Data preprocessing', 'Model evaluation'],
+                        correct: 1,
+                        explanation: 'Gradient descent iteratively adjusts parameters to find the minimum of the loss function.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'The gradient points in the direction of steepest ascent.',
+                        correct: true,
+                        explanation: 'That is why we move in the negative gradient direction to minimize the loss.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does the learning rate control?',
+                        options: ['Number of iterations', 'Step size in each update', 'Batch size', 'Model complexity'],
+                        correct: 1,
+                        explanation: 'Learning rate determines how large each parameter update is.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'A learning rate that is too high can cause divergence.',
+                        correct: true,
+                        explanation: 'Large steps can overshoot the minimum and cause instability.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What happens if the learning rate is too small?',
+                        options: ['Faster convergence', 'Very slow convergence', 'Better accuracy', 'Overfitting'],
+                        correct: 1,
+                        explanation: 'Tiny steps mean many iterations are needed to reach the minimum.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order the gradient descent process:',
+                        items: ['Initialize parameters', 'Compute gradient of loss', 'Update parameters in negative gradient direction', 'Repeat until convergence'],
+                        correctOrder: [0, 1, 2, 3],
+                        explanation: 'This iterative process gradually moves parameters toward optimal values.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is batch gradient descent?',
+                        options: ['Using one sample at a time', 'Using entire dataset for each update', 'Using mini-batches', 'Random sampling'],
+                        correct: 1,
+                        explanation: 'Batch GD computes gradient using all training data, giving stable but slow updates.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Stochastic gradient descent (SGD) uses one random sample per update.',
+                        correct: true,
+                        explanation: 'SGD is faster and can escape local minima but has noisy updates.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is mini-batch gradient descent?',
+                        options: ['Same as batch GD', 'Same as SGD', 'Compromise between batch and SGD', 'Random selection'],
+                        correct: 2,
+                        explanation: 'Mini-batch uses small subsets, balancing speed and stability.'
+                    }
+                ]
+            },
+            'advanced-optimizers': {
+                title: 'Advanced Optimizers',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does momentum in optimization help with?',
+                        options: ['Faster convergence by accumulating gradients', 'Reducing memory', 'Feature selection', 'Data augmentation'],
+                        correct: 0,
+                        explanation: 'Momentum accelerates SGD by dampening oscillations and speeding up convergence in relevant directions.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Adam optimizer combines momentum and adaptive learning rates.',
+                        correct: true,
+                        explanation: 'Adam (Adaptive Moment Estimation) uses both first and second moments of gradients.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does RMSprop adapt during training?',
+                        options: ['Batch size', 'Learning rate per parameter', 'Number of layers', 'Activation function'],
+                        correct: 1,
+                        explanation: 'RMSprop adjusts learning rate for each parameter based on recent gradients.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which optimizer is most commonly used for deep learning?',
+                        options: ['Batch GD', 'SGD', 'Adam', 'Momentum'],
+                        correct: 2,
+                        explanation: 'Adam is widely used due to its adaptive learning rates and good default performance.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'AdaGrad adapts learning rates but can become too small over time.',
+                        correct: true,
+                        explanation: 'AdaGrad accumulates squared gradients, which can cause learning rates to decay too much.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What problem does AdaDelta solve compared to AdaGrad?',
+                        options: ['Speed', 'Learning rate decay', 'Memory usage', 'Accuracy'],
+                        correct: 1,
+                        explanation: 'AdaDelta limits the window of accumulated gradients to prevent excessive decay.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'SGD with momentum can escape local minima more easily than vanilla SGD.',
+                        correct: true,
+                        explanation: 'Momentum helps SGD build velocity to overcome small local minima.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What are hyperparameters of Adam optimizer?',
+                        options: ['Only learning rate', 'Learning rate, beta1, beta2, epsilon', 'Only momentum', 'Only batch size'],
+                        correct: 1,
+                        explanation: 'Adam has learning rate and parameters controlling momentum (beta1) and RMSprop (beta2).'
+                    }
+                ]
+            },
+            'loss-functions': {
+                title: 'Loss Functions',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What loss function is typically used for binary classification?',
+                        options: ['MSE', 'Binary Cross-Entropy', 'Hinge Loss', 'MAE'],
+                        correct: 1,
+                        explanation: 'Binary cross-entropy (log loss) is ideal for binary classification with probabilities.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What loss is used for multi-class classification?',
+                        options: ['MSE', 'MAE', 'Categorical Cross-Entropy', 'Huber Loss'],
+                        correct: 2,
+                        explanation: 'Categorical cross-entropy works with one-hot encoded labels and softmax outputs.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Mean Squared Error is commonly used for regression tasks.',
+                        correct: true,
+                        explanation: 'MSE penalizes large errors and is differentiable, making it suitable for regression.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which loss function is more robust to outliers?',
+                        options: ['MSE', 'MAE', 'Cross-Entropy', 'Hinge'],
+                        correct: 1,
+                        explanation: 'MAE treats all errors equally, while MSE heavily penalizes outliers.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Hinge loss is used in Support Vector Machines.',
+                        correct: true,
+                        explanation: 'Hinge loss is designed for maximum margin classification.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the purpose of a loss function?',
+                        options: ['Visualize data', 'Quantify model error', 'Select features', 'Clean data'],
+                        correct: 1,
+                        explanation: 'Loss functions measure how far predictions are from actual values, guiding optimization.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Huber loss combines properties of MSE and MAE.',
+                        correct: true,
+                        explanation: 'Huber loss is quadratic for small errors and linear for large errors, balancing both.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which loss is sensitive to class imbalance?',
+                        options: ['Focal Loss addresses this', 'Weighted Cross-Entropy addresses this', 'Standard Cross-Entropy', 'All of the above'],
+                        correct: 3,
+                        explanation: 'Standard cross-entropy can be dominated by majority class; focal and weighted versions help.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'The goal of training is to minimize the loss function.',
+                        correct: true,
+                        explanation: 'Optimization algorithms adjust model parameters to reduce loss on training data.'
+                    }
+                ]
+            },
+            'grid-search': {
+                title: 'Grid Search',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is grid search used for?',
+                        options: ['Data cleaning', 'Feature selection', 'Hyperparameter tuning', 'Model deployment'],
+                        correct: 2,
+                        explanation: 'Grid search exhaustively tries all combinations of specified hyperparameter values.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Grid search tests every possible combination of hyperparameters in the specified grid.',
+                        correct: true,
+                        explanation: 'This exhaustive search guarantees finding the best combination within the grid.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is a disadvantage of grid search?',
+                        options: ['Not thorough enough', 'Computationally expensive', 'Cannot find optimal parameters', 'Too simple'],
+                        correct: 1,
+                        explanation: 'Grid search can be very slow with many hyperparameters or large value ranges.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Grid search is combined with cross-validation to prevent overfitting to validation set.',
+                        correct: true,
+                        explanation: 'GridSearchCV evaluates each combination using cross-validation for robust estimates.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'How does grid search select the best hyperparameters?',
+                        options: ['Randomly', 'Based on highest CV score', 'First combination', 'Last combination'],
+                        correct: 1,
+                        explanation: 'Grid search returns the combination with the best average cross-validation score.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order the grid search process:',
+                        items: ['Define hyperparameter grid', 'For each combination, perform cross-validation', 'Calculate average CV score', 'Select best combination'],
+                        correctOrder: [0, 1, 2, 3],
+                        explanation: 'Grid search systematically evaluates all combinations.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Grid search can optimize any number of hyperparameters simultaneously.',
+                        correct: true,
+                        explanation: 'Though computation grows exponentially with number of hyperparameters.'
+                    }
+                ]
+            },
+            'random-search': {
+                title: 'Random Search',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'How does random search differ from grid search?',
+                        options: ['More thorough', 'Samples random combinations instead of all', 'Slower', 'Less flexible'],
+                        correct: 1,
+                        explanation: 'Random search randomly samples from hyperparameter distributions.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Random search can be more efficient than grid search with many hyperparameters.',
+                        correct: true,
+                        explanation: 'Random search often finds good values faster by exploring more diverse combinations.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does random search require you to specify?',
+                        options: ['Exact values to try', 'Distributions to sample from', 'Number of features', 'Model architecture'],
+                        correct: 1,
+                        explanation: 'You define distributions (uniform, log-uniform, etc.) for each hyperparameter.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Random search is guaranteed to find the absolute best combination.',
+                        correct: false,
+                        explanation: 'Random search trades guaranteed optimality for efficiency and broader exploration.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'When is random search preferred over grid search?',
+                        options: ['Small hyperparameter space', 'Large hyperparameter space or continuous parameters', 'When time unlimited', 'Never'],
+                        correct: 1,
+                        explanation: 'Random search scales better and can handle continuous distributions.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Research shows random search often performs as well as grid search in less time.',
+                        correct: true,
+                        explanation: 'Bergstra & Bengio (2012) showed random search is surprisingly effective.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What parameter controls random search duration?',
+                        options: ['Grid size', 'Number of iterations', 'Batch size', 'Learning rate'],
+                        correct: 1,
+                        explanation: 'You specify how many random combinations to try (n_iter parameter).'
+                    }
+                ]
+            },
+            'neural-networks': {
+                title: 'Neural Networks',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the basic unit of a neural network?',
+                        options: ['Layer', 'Neuron/Node', 'Weight', 'Activation'],
+                        correct: 1,
+                        explanation: 'Neurons are the fundamental building blocks that receive inputs and produce outputs.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Neural networks are inspired by biological neurons in the brain.',
+                        correct: true,
+                        explanation: 'The architecture mimics how biological neurons process and transmit information.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the purpose of weights in a neural network?',
+                        options: ['Store data', 'Determine importance of inputs', 'Activate neurons', 'Clean data'],
+                        correct: 1,
+                        explanation: 'Weights scale the inputs and are learned during training to minimize loss.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is an activation function?',
+                        options: ['Data preprocessing step', 'Non-linear transformation applied to neuron output', 'Loss calculation', 'Optimization method'],
+                        correct: 1,
+                        explanation: 'Activation functions introduce non-linearity, enabling networks to learn complex patterns.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order the flow of information in a feedforward neural network:',
+                        items: ['Input layer receives data', 'Hidden layers process information', 'Weights multiply inputs', 'Activation functions applied', 'Output layer produces prediction'],
+                        correctOrder: [0, 2, 1, 3, 4],
+                        explanation: 'Data flows forward through layers with weighted connections and activations.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Deep learning refers to neural networks with multiple hidden layers.',
+                        correct: true,
+                        explanation: 'Deep networks have many layers, enabling hierarchical feature learning.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the vanishing gradient problem?',
+                        options: ['Gradients become too large', 'Gradients become very small in deep networks', 'No gradients computed', 'Gradients oscillate'],
+                        correct: 1,
+                        explanation: 'In deep networks, gradients can shrink exponentially, making early layers hard to train.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which activation function helps mitigate vanishing gradients?',
+                        options: ['Sigmoid', 'Tanh', 'ReLU', 'Linear'],
+                        correct: 2,
+                        explanation: 'ReLU maintains gradients for positive inputs, avoiding saturation issues of sigmoid/tanh.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Dropout is a regularization technique that randomly deactivates neurons during training.',
+                        correct: true,
+                        explanation: 'Dropout prevents overfitting by forcing the network to learn redundant representations.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the universal approximation theorem?',
+                        options: ['NNs can only approximate linear functions', 'NNs with one hidden layer can approximate any continuous function', 'NNs need infinite layers', 'NNs cannot approximate functions'],
+                        correct: 1,
+                        explanation: 'Even shallow networks have tremendous representational power, though depth helps in practice.'
+                    }
+                ]
+            },
+            'feature-scaling': {
+                title: 'Feature Scaling',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'Why is feature scaling important?',
+                        options: ['Makes data cleaner', 'Ensures features contribute proportionally', 'Removes outliers', 'Increases data size'],
+                        correct: 1,
+                        explanation: 'Scaling prevents features with large ranges from dominating distance-based or gradient-based algorithms.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does Min-Max scaling do?',
+                        options: ['Centers data at zero', 'Scales to range [0,1]', 'Removes outliers', 'Normalizes distribution'],
+                        correct: 1,
+                        explanation: 'Min-Max scaling: (x - min) / (max - min) transforms features to [0,1] range.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Standardization (Z-score normalization) centers data at mean 0 with standard deviation 1.',
+                        correct: true,
+                        explanation: 'Standardization: (x - mean) / std creates a standard normal distribution.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which algorithms require feature scaling?',
+                        options: ['Decision Trees', 'K-NN and SVM', 'Random Forest', 'Naive Bayes'],
+                        correct: 1,
+                        explanation: 'Distance-based (K-NN) and gradient-based (SVM, neural nets) algorithms benefit from scaling.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Tree-based algorithms like Random Forest require feature scaling.',
+                        correct: false,
+                        explanation: 'Trees make decisions based on thresholds, so they are scale-invariant.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'When should you use Robust Scaler?',
+                        options: ['No outliers present', 'When data has many outliers', 'For categorical data', 'Never'],
+                        correct: 1,
+                        explanation: 'Robust Scaler uses median and IQR, making it less sensitive to outliers than standardization.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Feature scaling should be fit on training data and applied to test data.',
+                        correct: true,
+                        explanation: 'Using test data to fit scaling would cause data leakage.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the difference between normalization and standardization?',
+                        options: ['Same thing', 'Normalization scales to [0,1], standardization to mean=0 std=1', 'Normalization is slower', 'No difference'],
+                        correct: 1,
+                        explanation: 'Normalization rescales range; standardization centers and scales by standard deviation.'
+                    }
+                ]
+            },
+            'encoding': {
+                title: 'Encoding Categorical Data',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is one-hot encoding?',
+                        options: ['Assigning numbers to categories', 'Creating binary columns for each category', 'Removing categories', 'Grouping categories'],
+                        correct: 1,
+                        explanation: 'One-hot creates a binary column for each category value (1 if present, 0 otherwise).'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Label encoding assigns integers to categorical values.',
+                        correct: true,
+                        explanation: 'Label encoding maps categories to integers (0, 1, 2, ...), but implies ordering.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'When should you avoid label encoding?',
+                        options: ['Always avoid it', 'For nominal (unordered) categories', 'For ordinal categories', 'For binary categories'],
+                        correct: 1,
+                        explanation: 'Label encoding implies order, which is incorrect for nominal categories like color or country.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'One-hot encoding can lead to high dimensionality with many categories.',
+                        correct: true,
+                        explanation: 'Each unique category becomes a column, which can create sparse, high-dimensional data.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is target encoding?',
+                        options: ['Encoding the target variable', 'Replacing categories with mean target value', 'Removing rare categories', 'Binary encoding'],
+                        correct: 1,
+                        explanation: 'Target encoding uses the average target value for each category as the encoded value.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Target encoding can lead to data leakage if not done carefully.',
+                        correct: true,
+                        explanation: 'Target encoding should be fit only on training data to avoid leakage.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which encoding preserves ordinal relationships?',
+                        options: ['One-hot encoding', 'Ordinal encoding', 'Binary encoding', 'Hash encoding'],
+                        correct: 1,
+                        explanation: 'Ordinal encoding maps ordered categories to integers that preserve the order.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is a limitation of one-hot encoding?',
+                        options: ['Cannot handle missing values', 'Creates dummy variable trap', 'Too slow', 'Loses information'],
+                        correct: 1,
+                        explanation: 'All one-hot columns are linearly dependent; drop one to avoid multicollinearity.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Frequency encoding replaces categories with their occurrence frequency.',
+                        correct: true,
+                        explanation: 'This captures how common each category is, which can be useful information.'
+                    }
+                ]
+            },
+            'missing-data': {
+                title: 'Handling Missing Data',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the simplest way to handle missing data?',
+                        options: ['Imputation', 'Deletion', 'Prediction', 'Interpolation'],
+                        correct: 1,
+                        explanation: 'Deleting rows or columns with missing values is simple but can lose valuable information.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Mean imputation replaces missing values with the feature mean.',
+                        correct: true,
+                        explanation: 'Mean imputation is simple but can reduce variance and ignore relationships.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Which imputation method is best for categorical data?',
+                        options: ['Mean imputation', 'Median imputation', 'Mode imputation', 'Linear interpolation'],
+                        correct: 2,
+                        explanation: 'Mode (most frequent value) is appropriate for categorical features.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Median imputation is more robust to outliers than mean imputation.',
+                        correct: true,
+                        explanation: 'Median is less affected by extreme values than mean.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is KNN imputation?',
+                        options: ['Clustering missing values', 'Using K nearest neighbors to estimate missing values', 'Removing K values', 'Random imputation'],
+                        correct: 1,
+                        explanation: 'KNN imputation uses similar observations to predict missing values.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order these imputation methods by complexity:',
+                        items: ['Deletion', 'Mean/Median/Mode', 'KNN Imputation', 'Multiple Imputation'],
+                        correctOrder: [0, 1, 2, 3],
+                        explanation: 'From simplest (deletion) to most complex (multiple imputation with uncertainty).'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'MICE (Multiple Imputation by Chained Equations) performs multiple imputations to account for uncertainty.',
+                        correct: true,
+                        explanation: 'MICE creates multiple complete datasets and pools results to handle uncertainty.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What should you check before choosing an imputation strategy?',
+                        options: ['Data size only', 'Missing data pattern (MCAR, MAR, MNAR)', 'Feature names', 'Model type only'],
+                        correct: 1,
+                        explanation: 'Understanding why data is missing (mechanism) helps choose appropriate handling.'
+                    }
+                ]
+            },
+            'pca': {
+                title: 'Principal Component Analysis',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the main goal of PCA?',
+                        options: ['Increase dimensions', 'Reduce dimensions while preserving variance', 'Clean data', 'Classify data'],
+                        correct: 1,
+                        explanation: 'PCA finds orthogonal components that capture maximum variance with fewer dimensions.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Principal components are linear combinations of original features.',
+                        correct: true,
+                        explanation: 'Each PC is a weighted sum of original features, creating new uncorrelated variables.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'How are principal components ordered?',
+                        options: ['Randomly', 'By variance explained (descending)', 'Alphabetically', 'By correlation'],
+                        correct: 1,
+                        explanation: 'PC1 explains most variance, PC2 second most, and so on.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'PCA requires features to be scaled before application.',
+                        correct: true,
+                        explanation: 'Features with larger scales would dominate the principal components without scaling.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What do the eigenvalues in PCA represent?',
+                        options: ['Number of features', 'Variance explained by each component', 'Error rates', 'Sample size'],
+                        correct: 1,
+                        explanation: 'Larger eigenvalues indicate components that capture more variance.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'PCA is an unsupervised technique.',
+                        correct: true,
+                        explanation: 'PCA does not use target labels; it only considers feature variance.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'How do you choose the number of components to keep?',
+                        options: ['Always keep all', 'Based on cumulative variance explained', 'Random selection', 'Keep only first component'],
+                        correct: 1,
+                        explanation: 'Common practice is to keep components explaining 95% or desired % of variance.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order the PCA process:',
+                        items: ['Standardize features', 'Compute covariance matrix', 'Find eigenvectors and eigenvalues', 'Select top k components', 'Transform data'],
+                        correctOrder: [0, 1, 2, 3, 4],
+                        explanation: 'This is the mathematical process for computing and applying PCA.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'PCA can be used for visualization by reducing to 2-3 dimensions.',
+                        correct: true,
+                        explanation: 'Projecting to 2D or 3D allows visual exploration of high-dimensional data.'
+                    }
+                ]
+            },
+            'tsne': {
+                title: 't-SNE',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does t-SNE stand for?',
+                        options: ['Time Series Network Embedding', 't-Distributed Stochastic Neighbor Embedding', 'Temporal Statistical Network', 'Tree-Structured Numerical Encoding'],
+                        correct: 1,
+                        explanation: 't-SNE is a non-linear dimensionality reduction technique for visualization.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 't-SNE is primarily used for visualization, not for feature reduction before modeling.',
+                        correct: true,
+                        explanation: 't-SNE is stochastic and not invertible, making it unsuitable for preprocessing.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does t-SNE preserve?',
+                        options: ['Global structure', 'Local neighborhoods', 'Distances exactly', 'Feature names'],
+                        correct: 1,
+                        explanation: 't-SNE focuses on keeping similar points close together in low dimensions.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 't-SNE is deterministic and produces the same results every time.',
+                        correct: false,
+                        explanation: 't-SNE involves randomness; different runs produce different embeddings.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the perplexity parameter in t-SNE?',
+                        options: ['Number of dimensions', 'Balance between local and global structure', 'Learning rate', 'Number of iterations'],
+                        correct: 1,
+                        explanation: 'Perplexity roughly corresponds to the number of close neighbors considered for each point.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 't-SNE is computationally expensive for large datasets.',
+                        correct: true,
+                        explanation: 't-SNE has O(n²) complexity, making it slow for datasets with many samples.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is a limitation of t-SNE?',
+                        options: ['Cannot reduce dimensions', 'Distances in embedding may not reflect true distances', 'Only works with 2 features', 'Requires labels'],
+                        correct: 1,
+                        explanation: 't-SNE distorts global distances; cluster sizes and distances between clusters can be misleading.'
+                    }
+                ]
+            },
+            'backpropagation': {
+                title: 'Backpropagation',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is backpropagation?',
+                        options: ['Forward pass algorithm', 'Algorithm for computing gradients', 'Data preprocessing', 'Activation function'],
+                        correct: 1,
+                        explanation: 'Backpropagation computes gradients of loss with respect to weights using chain rule.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order the training steps with backpropagation:',
+                        items: ['Forward pass: compute predictions', 'Calculate loss', 'Backward pass: compute gradients', 'Update weights using gradients'],
+                        correctOrder: [0, 1, 2, 3],
+                        explanation: 'This cycle repeats for each batch during training.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Backpropagation uses the chain rule from calculus.',
+                        correct: true,
+                        explanation: 'Chain rule allows gradients to propagate backwards through the network layers.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'Why is backpropagation important?',
+                        options: ['Makes predictions', 'Enables efficient gradient computation in deep networks', 'Preprocesses data', 'Validates models'],
+                        correct: 1,
+                        explanation: 'Without backprop, training deep networks would be computationally infeasible.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Backpropagation computes exact gradients, not approximations.',
+                        correct: true,
+                        explanation: 'Backprop computes exact derivatives through automatic differentiation.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What problem can occur during backpropagation in deep networks?',
+                        options: ['Exploding or vanishing gradients', 'Too fast convergence', 'No gradients', 'Perfect accuracy'],
+                        correct: 0,
+                        explanation: 'Gradients can become very large or small when propagating through many layers.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Gradient clipping helps prevent exploding gradients.',
+                        correct: true,
+                        explanation: 'Clipping limits gradient magnitude to prevent unstable updates.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the computational complexity advantage of backpropagation?',
+                        options: ['O(n³)', 'Computes all gradients in one backward pass', 'Requires multiple passes', 'No advantage'],
+                        correct: 1,
+                        explanation: 'Backprop efficiently computes all gradients in time proportional to forward pass.'
+                    }
+                ]
+            },
+            'cnn': {
+                title: 'Convolutional Neural Networks',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is a CNN primarily used for?',
+                        options: ['Time series', 'Image and spatial data', 'Text only', 'Tabular data'],
+                        correct: 1,
+                        explanation: 'CNNs excel at processing grid-like data with spatial hierarchies like images.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Convolutional layers use learnable filters/kernels to detect features.',
+                        correct: true,
+                        explanation: 'Filters slide across input, learning to detect edges, textures, and complex patterns.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the purpose of pooling layers?',
+                        options: ['Increase dimensions', 'Reduce spatial dimensions', 'Classify images', 'Normalize data'],
+                        correct: 1,
+                        explanation: 'Pooling downsamples feature maps, reducing computation and providing translation invariance.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Max pooling takes the maximum value in each pooling window.',
+                        correct: true,
+                        explanation: 'Max pooling keeps the strongest activation, preserving dominant features.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order typical CNN architecture layers:',
+                        items: ['Convolutional layer', 'Activation (ReLU)', 'Pooling layer', 'Fully connected layers', 'Output layer'],
+                        correctOrder: [0, 1, 2, 3, 4],
+                        explanation: 'CNNs stack conv-activation-pooling blocks followed by dense layers for classification.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does a convolutional filter/kernel do?',
+                        options: ['Deletes pixels', 'Detects specific patterns like edges', 'Increases image size', 'Removes color'],
+                        correct: 1,
+                        explanation: 'Filters learn to recognize local patterns through their weighted connections.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'CNNs have fewer parameters than fully connected networks for image processing.',
+                        correct: true,
+                        explanation: 'Weight sharing in convolutions dramatically reduces parameters compared to dense layers.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is stride in a CNN?',
+                        options: ['Filter size', 'Step size when sliding filter', 'Number of filters', 'Activation threshold'],
+                        correct: 1,
+                        explanation: 'Stride controls how many pixels the filter moves at each step.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Padding is used to preserve spatial dimensions after convolution.',
+                        correct: true,
+                        explanation: 'Zero padding around input prevents feature maps from shrinking too quickly.'
+                    }
+                ]
+            },
+            'system-architecture': {
+                title: 'System Architecture',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What are the main components of an ML system architecture?',
+                        options: ['Only models', 'Data pipeline, model serving, monitoring', 'Just databases', 'Only APIs'],
+                        correct: 1,
+                        explanation: 'Complete ML systems include data ingestion, processing, training, serving, and monitoring.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Microservices architecture allows independent scaling of ML components.',
+                        correct: true,
+                        explanation: 'Microservices enable scaling model serving independently from data processing.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the purpose of a feature store in ML architecture?',
+                        options: ['Store models', 'Centralize and serve features consistently', 'Store code', 'Monitor performance'],
+                        correct: 1,
+                        explanation: 'Feature stores provide consistent features for training and serving, reducing skew.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order the typical ML pipeline flow:',
+                        items: ['Data ingestion', 'Feature engineering', 'Model training', 'Model deployment', 'Monitoring & feedback'],
+                        correctOrder: [0, 1, 2, 3, 4],
+                        explanation: 'This represents the end-to-end ML workflow.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Model serving can be done via REST APIs, gRPC, or batch predictions.',
+                        correct: true,
+                        explanation: 'Different serving methods suit different latency and throughput requirements.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is model registry used for?',
+                        options: ['Data storage', 'Versioning and cataloging models', 'Feature engineering', 'User authentication'],
+                        correct: 1,
+                        explanation: 'Model registry tracks versions, metadata, and lineage of trained models.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Training and inference infrastructure should be the same for efficiency.',
+                        correct: false,
+                        explanation: 'Training needs GPUs and batch processing; inference often needs low-latency CPU serving.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the benefit of separating training and serving pipelines?',
+                        options: ['No benefits', 'Optimize each for different requirements', 'Increases complexity only', 'Slows everything down'],
+                        correct: 1,
+                        explanation: 'Training optimizes for throughput; serving optimizes for latency and availability.'
+                    }
+                ]
+            },
+            'scalability': {
+                title: 'Scalability & Performance',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is vertical scaling?',
+                        options: ['Adding more machines', 'Increasing resources on a single machine', 'Using cloud services', 'Load balancing'],
+                        correct: 1,
+                        explanation: 'Vertical scaling means adding CPU, RAM, or GPU to existing machines.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Horizontal scaling involves adding more machines to distribute workload.',
+                        correct: true,
+                        explanation: 'Horizontal scaling distributes computation across multiple machines for better fault tolerance.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is data parallelism in ML?',
+                        options: ['Using different models', 'Splitting data across machines', 'Sequential processing', 'Single GPU training'],
+                        correct: 1,
+                        explanation: 'Data parallelism distributes different data batches to multiple workers with same model.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Model parallelism splits the model itself across devices.',
+                        correct: true,
+                        explanation: 'Useful for very large models that do not fit in a single device memory.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is a bottleneck in ML pipelines?',
+                        options: ['Fastest component', 'Slowest component limiting throughput', 'Most accurate part', 'Data storage'],
+                        correct: 1,
+                        explanation: 'Bottlenecks limit overall system performance; common ones are data I/O and preprocessing.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Caching frequently accessed features can improve performance.',
+                        correct: true,
+                        explanation: 'Caching reduces redundant computation and data retrieval.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the purpose of load balancing?',
+                        options: ['Store more data', 'Distribute requests across servers', 'Train models faster', 'Reduce code'],
+                        correct: 1,
+                        explanation: 'Load balancers distribute inference requests to prevent server overload.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Batch inference is typically more efficient than real-time for throughput.',
+                        correct: true,
+                        explanation: 'Batch processing amortizes overhead and enables better hardware utilization.'
+                    }
+                ]
+            },
+            'realtime-batch': {
+                title: 'Real-time vs Batch Processing',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What characterizes real-time inference?',
+                        options: ['Processes in hours', 'Low-latency predictions on-demand', 'Daily batch jobs', 'No user interaction'],
+                        correct: 1,
+                        explanation: 'Real-time inference provides immediate predictions, typically in milliseconds to seconds.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Batch processing handles large volumes of data at scheduled intervals.',
+                        correct: true,
+                        explanation: 'Batch jobs process accumulated data periodically (hourly, daily, etc.).'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'When is batch processing preferred?',
+                        options: ['Chatbots', 'Recommendation system pre-computation', 'Fraud detection', 'Autocomplete'],
+                        correct: 1,
+                        explanation: 'Batch works well when predictions can be computed ahead of time and stored.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Real-time inference typically has higher latency requirements than batch.',
+                        correct: false,
+                        explanation: 'Real-time has LOWER latency requirements; batch can tolerate higher latency.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is a hybrid approach?',
+                        options: ['Only real-time', 'Only batch', 'Combining batch pre-computation with real-time serving', 'No processing'],
+                        correct: 2,
+                        explanation: 'Hybrid systems pre-compute with batch and fine-tune with real-time for efficiency.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Match processing type to use case (by latency requirement):',
+                        items: ['Real-time (ms)', 'Near real-time (seconds)', 'Batch (minutes-hours)', 'Offline (days)'],
+                        correctOrder: [0, 1, 2, 3],
+                        explanation: 'Different use cases have different latency tolerance levels.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Stream processing handles data continuously as it arrives.',
+                        correct: true,
+                        explanation: 'Stream processing is between real-time and batch, processing data in small windows.'
+                    }
+                ]
+            },
+            'ml-security': {
+                title: 'ML Security & Privacy',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is a model adversarial attack?',
+                        options: ['Training faster', 'Crafting inputs to fool the model', 'Data cleaning', 'Feature engineering'],
+                        correct: 1,
+                        explanation: 'Adversarial attacks create inputs that cause models to make incorrect predictions.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Differential privacy adds noise to protect individual data points.',
+                        correct: true,
+                        explanation: 'Differential privacy ensures individual records cannot be identified from model outputs.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is model inversion?',
+                        options: ['Training backwards', 'Extracting training data from model', 'Inverting predictions', 'Feature reversal'],
+                        correct: 1,
+                        explanation: 'Model inversion attacks reconstruct training data from model parameters or outputs.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Federated learning trains models without centralizing data.',
+                        correct: true,
+                        explanation: 'Federated learning keeps data on local devices, only sharing model updates.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is data poisoning?',
+                        options: ['Cleaning bad data', 'Injecting malicious data to corrupt model', 'Removing outliers', 'Data encryption'],
+                        correct: 1,
+                        explanation: 'Attackers insert corrupted data during training to manipulate model behavior.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Homomorphic encryption allows computation on encrypted data.',
+                        correct: true,
+                        explanation: 'This enables privacy-preserving inference without decrypting sensitive inputs.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is model stealing?',
+                        options: ['Copying code', 'Extracting model knowledge through queries', 'Data theft', 'Server hacking'],
+                        correct: 1,
+                        explanation: 'Attackers query models to recreate their functionality without access to training data.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Rate limiting API calls can help prevent model stealing.',
+                        correct: true,
+                        explanation: 'Limiting queries makes it harder and more expensive to extract model knowledge.'
+                    }
+                ]
+            },
+            'cicd': {
+                title: 'CI/CD for ML',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What does CI/CD stand for?',
+                        options: ['Code Integration/Code Deployment', 'Continuous Integration/Continuous Deployment', 'Central Intelligence/Central Data', 'Computer Interface/Computer Design'],
+                        correct: 1,
+                        explanation: 'CI/CD automates testing and deployment of code changes.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'CI/CD for ML includes automated model testing and validation.',
+                        correct: true,
+                        explanation: 'ML pipelines test model performance, data quality, and integration automatically.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is continuous training (CT)?',
+                        options: ['Training once', 'Automatically retraining models with new data', 'Manual updates', 'Testing models'],
+                        correct: 1,
+                        explanation: 'CT keeps models updated by automatically retraining on fresh data.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order the ML CI/CD pipeline:',
+                        items: ['Code commit triggers pipeline', 'Run data validation tests', 'Train model automatically', 'Validate model performance', 'Deploy if tests pass'],
+                        correctOrder: [0, 1, 2, 3, 4],
+                        explanation: 'Automated pipeline ensures quality at each stage before deployment.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Version control should track both code and data for ML projects.',
+                        correct: true,
+                        explanation: 'Data versioning (DVC, Git LFS) ensures reproducibility alongside code version control.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is A/B testing in ML deployment?',
+                        options: ['Testing two algorithms', 'Comparing new vs existing model in production', 'Alphabet testing', 'Testing on two datasets'],
+                        correct: 1,
+                        explanation: 'A/B testing directs traffic to different model versions to compare performance.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Blue-green deployment allows rolling back to previous model version quickly.',
+                        correct: true,
+                        explanation: 'Blue-green maintains two environments; switch traffic or rollback instantly.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What should trigger model retraining in CI/CD?',
+                        options: ['Never retrain', 'Performance degradation or new data', 'Random intervals', 'User requests'],
+                        correct: 1,
+                        explanation: 'Automated triggers based on model drift or data availability keep models current.'
+                    }
+                ]
+            },
+            'model-monitoring': {
+                title: 'Model Monitoring',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is model drift?',
+                        options: ['Model moving physically', 'Performance degradation over time', 'Training too long', 'Code changes'],
+                        correct: 1,
+                        explanation: 'Model drift occurs when real-world data distribution changes from training data.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Data drift detection compares incoming data distribution to training data.',
+                        correct: true,
+                        explanation: 'Monitoring statistical properties helps identify when data characteristics change.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is concept drift?',
+                        options: ['Changing model architecture', 'Relationship between features and target changes', 'Adding features', 'Data corruption'],
+                        correct: 1,
+                        explanation: 'Concept drift means the underlying patterns the model learned are no longer valid.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Monitoring should track both model performance metrics and system metrics.',
+                        correct: true,
+                        explanation: 'Track accuracy/precision AND latency, throughput, resource usage for complete picture.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What should you monitor for prediction quality?',
+                        options: ['Only accuracy', 'Prediction distribution, confidence scores, outliers', 'Server logs only', 'Code changes'],
+                        correct: 1,
+                        explanation: 'Multiple signals help detect issues: unusual predictions, low confidence, distribution shifts.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order the model monitoring workflow:',
+                        items: ['Collect predictions and features', 'Compare to baseline metrics', 'Detect drift or anomalies', 'Alert team', 'Retrain or rollback model'],
+                        correctOrder: [0, 1, 2, 3, 4],
+                        explanation: 'Continuous monitoring enables rapid response to model degradation.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Logging prediction inputs and outputs helps debug model issues.',
+                        correct: true,
+                        explanation: 'Logs enable root cause analysis and provide data for retraining.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is shadow deployment?',
+                        options: ['Hiding the model', 'Running new model alongside old without serving users', 'Dark mode', 'Secret testing'],
+                        correct: 1,
+                        explanation: 'Shadow mode evaluates new models on live data without affecting users.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Setting up alerts for sudden metric changes enables proactive intervention.',
+                        correct: true,
+                        explanation: 'Automated alerts notify teams of issues before significant user impact.'
+                    }
+                ]
+            },
+            'deployment': {
+                title: 'Model Deployment Strategies',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is canary deployment?',
+                        options: ['Bird detection', 'Gradual rollout to small subset first', 'Full immediate release', 'Random deployment'],
+                        correct: 1,
+                        explanation: 'Canary releases to small percentage of users first to detect issues early.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Shadow deployment runs new model in parallel without affecting production.',
+                        correct: true,
+                        explanation: 'Both models serve requests; only established model responses are returned to users.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the advantage of containerization (Docker) for ML deployment?',
+                        options: ['Faster training', 'Consistent environment across development and production', 'Better accuracy', 'More features'],
+                        correct: 1,
+                        explanation: 'Containers package code, dependencies, and environment for reproducible deployment.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order deployment risk from lowest to highest:',
+                        items: ['Shadow deployment', 'Canary (5% traffic)', 'Rolling deployment (50%)', 'Blue-green switch (100%)'],
+                        correctOrder: [0, 1, 2, 3],
+                        explanation: 'Risk increases with user exposure; gradual rollouts minimize impact.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Multi-armed bandit deployment dynamically adjusts traffic based on performance.',
+                        correct: true,
+                        explanation: 'Bandit algorithms optimize traffic allocation to better-performing model variants.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is model serving?',
+                        options: ['Training models', 'Making models available for predictions', 'Data collection', 'Feature engineering'],
+                        correct: 1,
+                        explanation: 'Serving exposes trained models through APIs or batch jobs for inference.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Kubernetes helps orchestrate and scale ML model containers.',
+                        correct: true,
+                        explanation: 'K8s manages containerized model deployments, scaling, and load balancing.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is edge deployment?',
+                        options: ['Cloud only', 'Deploying models on local devices', 'Edge detection', 'Network optimization'],
+                        correct: 1,
+                        explanation: 'Edge deployment runs models on devices (phones, IoT) for low latency and privacy.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Model compression techniques like quantization enable efficient edge deployment.',
+                        correct: true,
+                        explanation: 'Compression reduces model size and computational requirements for resource-constrained devices.'
+                    }
+                ]
+            },
+            'feature-stores': {
+                title: 'Feature Stores',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is a feature store?',
+                        options: ['Database for raw data', 'Centralized repository for ML features', 'Model storage', 'Code repository'],
+                        correct: 1,
+                        explanation: 'Feature stores manage, version, and serve features for both training and inference.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Feature stores help prevent training-serving skew.',
+                        correct: true,
+                        explanation: 'Using same features from store for training and serving ensures consistency.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is training-serving skew?',
+                        options: ['Skewed data', 'Difference between training and production feature computation', 'Model bias', 'Unbalanced classes'],
+                        correct: 1,
+                        explanation: 'Skew occurs when features are computed differently in training vs production.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Feature stores enable feature reuse across different models and teams.',
+                        correct: true,
+                        explanation: 'Centralized features reduce duplication and improve collaboration.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What are the two main types of feature serving?',
+                        options: ['Fast and slow', 'Online (real-time) and offline (batch)', 'Big and small', 'Old and new'],
+                        correct: 1,
+                        explanation: 'Online serving provides low-latency features; offline for batch training/inference.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order the feature store workflow:',
+                        items: ['Define and compute features', 'Store in feature store', 'Retrieve for training', 'Use same features for inference'],
+                        correctOrder: [0, 1, 2, 3],
+                        explanation: 'This workflow ensures consistency across the ML lifecycle.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Feature stores track feature lineage and versioning.',
+                        correct: true,
+                        explanation: 'Tracking helps reproduce experiments and manage feature evolution.'
+                    }
+                ]
+            },
+            'experiment-tracking': {
+                title: 'Experiment Tracking',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is experiment tracking in ML?',
+                        options: ['Tracking users', 'Logging parameters, metrics, and artifacts from training runs', 'Tracking bugs', 'Version control'],
+                        correct: 1,
+                        explanation: 'Experiment tracking records all details of training experiments for comparison and reproducibility.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Tools like MLflow, Weights & Biases help track experiments.',
+                        correct: true,
+                        explanation: 'These platforms log hyperparameters, metrics, models, and visualizations automatically.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What should be tracked in ML experiments?',
+                        options: ['Only accuracy', 'Hyperparameters, metrics, code version, data version, model artifacts', 'Just the model', 'Nothing'],
+                        correct: 1,
+                        explanation: 'Comprehensive tracking enables reproducibility and comparison across experiments.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Experiment tracking helps identify which hyperparameters improve performance.',
+                        correct: true,
+                        explanation: 'Comparing tracked experiments reveals relationships between parameters and results.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is the benefit of tracking data versions?',
+                        options: ['No benefit', 'Reproducibility and understanding data impact', 'Slows training', 'Increases costs'],
+                        correct: 1,
+                        explanation: 'Data versioning ensures experiments can be reproduced and helps debug data-related issues.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order the experiment tracking workflow:',
+                        items: ['Start experiment run', 'Log hyperparameters', 'Train model and log metrics', 'Save model artifacts', 'Compare with other runs'],
+                        correctOrder: [0, 1, 2, 3, 4],
+                        explanation: 'Systematic tracking at each stage enables effective experimentation.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Visualization of experiment results helps identify trends and best configurations.',
+                        correct: true,
+                        explanation: 'Plots and dashboards make it easier to compare and analyze experiments.'
+                    }
+                ]
+            },
+            'model-versioning': {
+                title: 'Model Versioning & Registry',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is a model registry?',
+                        options: ['Legal registration', 'Centralized catalog of trained models', 'Feature store', 'Data warehouse'],
+                        correct: 1,
+                        explanation: 'Model registry stores, versions, and manages metadata for trained models.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Model versioning tracks different iterations of trained models.',
+                        correct: true,
+                        explanation: 'Versioning enables rollback, comparison, and audit trails for models.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What metadata should be stored with models?',
+                        options: ['Only weights', 'Training data, hyperparameters, metrics, dependencies', 'Just accuracy', 'Nothing'],
+                        correct: 1,
+                        explanation: 'Comprehensive metadata ensures models are understandable and reproducible.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Model stages (staging, production, archived) help manage model lifecycle.',
+                        correct: true,
+                        explanation: 'Stages track where models are in the deployment pipeline.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is semantic versioning for models?',
+                        options: ['Random numbers', 'Version format like MAJOR.MINOR.PATCH', 'Date-based', 'No versioning'],
+                        correct: 1,
+                        explanation: 'Semantic versioning (e.g., 2.1.3) indicates compatibility and type of changes.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order the model lifecycle stages:',
+                        items: ['Development', 'Staging/validation', 'Production', 'Archived'],
+                        correctOrder: [0, 1, 2, 3],
+                        explanation: 'Models progress through validation before production and eventual archiving.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Model registry enables quick rollback to previous versions if issues occur.',
+                        correct: true,
+                        explanation: 'Versioned models can be instantly redeployed when current version fails.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is model lineage?',
+                        options: ['Model family tree', 'Tracking data, code, and parameters that produced a model', 'Model architecture', 'Model size'],
+                        correct: 1,
+                        explanation: 'Lineage provides complete provenance: what data and code created the model.'
+                    }
+                ]
+            },
+            'fairness-metrics': {
+                title: 'Fairness Metrics',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is demographic parity?',
+                        options: ['Equal accuracy', 'Equal positive prediction rate across groups', 'Equal size groups', 'Equal features'],
+                        correct: 1,
+                        explanation: 'Demographic parity means the probability of positive prediction is equal across protected groups.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Equalized odds requires equal TPR and FPR across groups.',
+                        correct: true,
+                        explanation: 'Equalized odds ensures similar true and false positive rates for all groups.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is disparate impact?',
+                        options: ['Equal treatment', 'Ratio of positive outcomes between groups', 'Same accuracy', 'Feature importance'],
+                        correct: 1,
+                        explanation: 'Disparate impact measures if selection rate for one group is significantly different from another.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'A model can have high accuracy but still be unfair.',
+                        correct: true,
+                        explanation: 'Overall accuracy can hide disparate performance across different demographic groups.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is calibration fairness?',
+                        options: ['Equal predictions', 'Predicted probabilities reflect true probabilities equally across groups', 'Same features', 'Equal errors'],
+                        correct: 1,
+                        explanation: 'Calibration means when model predicts 70% probability, it is correct 70% of time for all groups.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Different fairness metrics can conflict with each other.',
+                        correct: true,
+                        explanation: 'It is mathematically impossible to satisfy all fairness criteria simultaneously in many cases.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is individual fairness?',
+                        options: ['Group-level metrics', 'Similar individuals should get similar predictions', 'Everyone same prediction', 'Random fairness'],
+                        correct: 1,
+                        explanation: 'Individual fairness means similar people should be treated similarly by the model.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Measuring fairness requires defining protected attributes like race or gender.',
+                        correct: true,
+                        explanation: 'Fairness metrics compare outcomes across these sensitive demographic groups.'
+                    }
+                ]
+            },
+            'bias-detection': {
+                title: 'Bias Detection',
+                exercises: [
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is selection bias?',
+                        options: ['Choosing good features', 'Training data not representative of real-world', 'Model selection', 'Random sampling'],
+                        correct: 1,
+                        explanation: 'Selection bias occurs when training data systematically differs from deployment population.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Historical bias exists when training data reflects past societal biases.',
+                        correct: true,
+                        explanation: 'Models trained on historical data can perpetuate past discrimination.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is measurement bias?',
+                        options: ['Wrong metrics', 'Systematic errors in how features or labels are collected', 'Model errors', 'Prediction bias'],
+                        correct: 1,
+                        explanation: 'Measurement bias occurs when data collection systematically misrepresents reality.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Proxy variables can introduce bias even when protected attributes are removed.',
+                        correct: true,
+                        explanation: 'Features correlated with protected attributes (like ZIP code) can encode bias.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is label bias?',
+                        options: ['Wrong labels', 'Labels reflect biased human decisions', 'Too many labels', 'No labels'],
+                        correct: 1,
+                        explanation: 'When humans label data, their biases are encoded in the labels the model learns from.'
+                    },
+                    {
+                        type: 'ordering',
+                        question: 'Order bias detection workflow:',
+                        items: ['Identify protected attributes', 'Measure outcomes across groups', 'Calculate fairness metrics', 'Analyze root causes', 'Apply mitigation strategies'],
+                        correctOrder: [0, 1, 2, 3, 4],
+                        explanation: 'Systematic detection and analysis enables effective bias mitigation.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'Bias can be introduced during data collection, model training, or deployment.',
+                        correct: true,
+                        explanation: 'Bias can enter at any stage of the ML pipeline and requires vigilant monitoring.'
+                    },
+                    {
+                        type: 'multiple-choice',
+                        question: 'What is algorithmic bias mitigation?',
+                        options: ['Removing all algorithms', 'Techniques to reduce unfair model behavior', 'Using more data', 'Faster training'],
+                        correct: 1,
+                        explanation: 'Mitigation includes reweighting, adversarial debiasing, and fairness constraints.'
+                    }
+                ]
+            }
+        };
+
+        let currentTopic = null;
+        let draggedElement = null;
+
+        function loadTopic(topicId) {
+            currentTopic = topicId;
+            const topic = exerciseData[topicId];
+            
+            // Reset score
+            score.correct = 0;
+            score.attempted = 0;
+            updateScore();
+            
+            // Switch pages
+            document.getElementById('index-page').classList.remove('active');
+            document.getElementById('exercise-page').classList.add('active');
+            
+            // Update header
+            document.querySelector('h1').textContent = topic.title;
+            
+            // Generate exercises
+            const container = document.getElementById('exercises-container');
+            container.innerHTML = '';
+            
+            topic.exercises.forEach((ex, idx) => {
+                const card = createExerciseCard(ex, idx);
+                container.appendChild(card);
+            });
+            
+            // Setup drag and drop
+            setupDragAndDrop();
+        }
+
+        function goBack() {
+            document.getElementById('exercise-page').classList.remove('active');
+            document.getElementById('index-page').classList.add('active');
+            document.querySelector('h1').textContent = 'Machine Learning Exercise Platform';
+        }
+
+        function createExerciseCard(exercise, index) {
+            const card = document.createElement('div');
+            card.className = 'exercise-card';
+            card.id = `exercise-${index}`;
+            
+            let content = `
+                <div class="exercise-header">
+                    <span class="exercise-type">${exercise.type === 'multiple-choice' ? 'Multiple Choice' : 
+                                                   exercise.type === 'true-false' ? 'True/False' : 'Ordering'}</span>
+                    <span style="color: #999;">Question ${index + 1}</span>
+                </div>
+                <div class="question">${exercise.question}</div>
+            `;
+            
+            if (exercise.type === 'multiple-choice') {
+                content += `<div class="options" data-exercise="${index}" data-correct="${exercise.correct}">`;
+                exercise.options.forEach((option, i) => {
+                    content += `<div class="option" data-value="${i}">${option}</div>`;
+                });
+                content += `</div>
+                    <button class="check-btn" onclick="checkMultipleChoice(${index})">Check Answer</button>`;
+            } else if (exercise.type === 'true-false') {
+                content += `
+                    <div class="true-false-options" data-exercise="${index}" data-correct="${exercise.correct}">
+                        <button class="true-false-btn" data-value="true">True</button>
+                        <button class="true-false-btn" data-value="false">False</button>
+                    </div>
+                    <button class="check-btn" onclick="checkTrueFalse(${index})">Check Answer</button>`;
+            } else if (exercise.type === 'ordering') {
+                content += `<div class="ordering-container" id="ordering-${index}" data-correct="${exercise.correctOrder.join(',')}">`;
+                exercise.items.forEach((item, i) => {
+                    content += `
+                        <div class="ordering-item" draggable="true" data-id="${i}">
+                            <span class="drag-handle">☰</span>
+                            <span class="item-number">${i + 1}</span>
+                            <span>${item}</span>
+                        </div>`;
+                });
+                content += `</div>
+                    <button class="check-btn" onclick="checkOrdering(${index})">Check Order</button>`;
+            }
+            
+            content += `
+                <div class="feedback" id="feedback-${index}">
+                    <div class="feedback-text"></div>
+                    <div class="explanation"></div>
+                </div>`;
+            
+            card.innerHTML = content;
+            
+            // Add click handlers for options
+            if (exercise.type === 'multiple-choice') {
+                card.querySelectorAll('.option').forEach(option => {
+                    option.addEventListener('click', function() {
+                        if (this.style.pointerEvents === 'none') return;
+                        card.querySelectorAll('.option').forEach(opt => opt.classList.remove('selected'));
+                        this.classList.add('selected');
+                    });
+                });
+            } else if (exercise.type === 'true-false') {
+                card.querySelectorAll('.true-false-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        if (this.disabled) return;
+                        card.querySelectorAll('.true-false-btn').forEach(b => b.classList.remove('selected'));
+                        this.classList.add('selected');
+                    });
+                });
+            }
+            
+            return card;
+        }
+
+        function checkMultipleChoice(exerciseId) {
+            const topic = exerciseData[currentTopic];
+            const exercise = topic.exercises[exerciseId];
+            const container = document.querySelector(`[data-exercise="${exerciseId}"]`);
+            const options = container.querySelectorAll('.option');
+            const correctAnswer = exercise.correct;
+            const feedback = document.getElementById(`feedback-${exerciseId}`);
+            const btn = event.target;
+            
+            let selectedValue = null;
+            options.forEach(option => {
+                if (option.classList.contains('selected')) {
+                    selectedValue = parseInt(option.dataset.value);
+                }
+            });
+
+            if (selectedValue === null) {
+                alert('Please select an answer first!');
+                return;
+            }
+
+            score.attempted++;
+            const isCorrect = selectedValue === correctAnswer;
+            if (isCorrect) score.correct++;
+
+            options.forEach(option => {
+                const value = parseInt(option.dataset.value);
+                option.style.pointerEvents = 'none';
+                if (value === correctAnswer) {
+                    option.classList.add('correct');
+                } else if (value === selectedValue && !isCorrect) {
+                    option.classList.add('incorrect');
+                }
+            });
+
+            feedback.classList.add('show', isCorrect ? 'correct' : 'incorrect');
+            feedback.querySelector('.feedback-text').textContent = isCorrect ? '✓ Correct!' : '✗ Incorrect';
+            feedback.querySelector('.explanation').textContent = exercise.explanation;
+            
+            btn.disabled = true;
+            updateScore();
+        }
+
+        function checkTrueFalse(exerciseId) {
+            const topic = exerciseData[currentTopic];
+            const exercise = topic.exercises[exerciseId];
+            const container = document.querySelector(`[data-exercise="${exerciseId}"]`);
+            const buttons = container.querySelectorAll('.true-false-btn');
+            const correctAnswer = exercise.correct;
+            const feedback = document.getElementById(`feedback-${exerciseId}`);
+            const btn = event.target;
+            
+            let selectedValue = null;
+            buttons.forEach(button => {
+                if (button.classList.contains('selected')) {
+                    selectedValue = button.dataset.value === 'true';
+                }
+            });
+
+            if (selectedValue === null) {
+                alert('Please select an answer first!');
+                return;
+            }
+
+            score.attempted++;
+            const isCorrect = selectedValue === correctAnswer;
+            if (isCorrect) score.correct++;
+
+            buttons.forEach(button => {
+                button.disabled = true;
+                const value = button.dataset.value === 'true';
+                if (value === correctAnswer) {
+                    button.style.background = '#d4edda';
+                    button.style.borderColor = '#28a745';
+                } else if (value === selectedValue && !isCorrect) {
+                    button.style.background = '#f8d7da';
+                    button.style.borderColor = '#dc3545';
+                }
+            });
+
+            feedback.classList.add('show', isCorrect ? 'correct' : 'incorrect');
+            feedback.querySelector('.feedback-text').textContent = isCorrect ? '✓ Correct!' : '✗ Incorrect';
+            feedback.querySelector('.explanation').textContent = exercise.explanation;
+            
+            btn.disabled = true;
+            updateScore();
+        }
+
+        function setupDragAndDrop() {
+            document.querySelectorAll('.ordering-item').forEach(item => {
+                item.addEventListener('dragstart', function(e) {
+                    draggedElement = this;
+                    this.classList.add('dragging');
+                });
+
+                item.addEventListener('dragend', function() {
+                    this.classList.remove('dragging');
+                });
+
+                item.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    const container = this.parentElement;
+                    const afterElement = getDragAfterElement(container, e.clientY);
+                    if (afterElement == null) {
+                        container.appendChild(draggedElement);
+                    } else {
+                        container.insertBefore(draggedElement, afterElement);
+                    }
+                });
+            });
+        }
+
+        function getDragAfterElement(container, y) {
+            const draggableElements = [...container.querySelectorAll('.ordering-item:not(.dragging)')];
+            
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+                
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset: offset, element: child };
+                } else {
+                    return closest;
+                }
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+
+        function checkOrdering(exerciseId) {
+            const topic = exerciseData[currentTopic];
+            const exercise = topic.exercises[exerciseId];
+            const container = document.getElementById(`ordering-${exerciseId}`);
+            const items = container.querySelectorAll('.ordering-item');
+            const correctOrder = exercise.correctOrder;
+            const currentOrder = Array.from(items).map(item => parseInt(item.dataset.id));
+            
+            score.attempted++;
+            const isCorrect = JSON.stringify(currentOrder) === JSON.stringify(correctOrder);
+            if (isCorrect) score.correct++;
+
+            items.forEach(item => {
+                item.draggable = false;
+                item.style.cursor = 'default';
+            });
+
+            const feedback = document.getElementById(`feedback-${exerciseId}`);
+            feedback.classList.add('show', isCorrect ? 'correct' : 'incorrect');
+            feedback.querySelector('.feedback-text').textContent = isCorrect ? '✓ Correct order!' : '✗ Incorrect order';
+            feedback.querySelector('.explanation').textContent = exercise.explanation;
+            
+            event.target.disabled = true;
+            updateScore();
+        }
+
+        function updateScore() {
+            document.getElementById('correct-count').textContent = score.correct;
+            document.getElementById('attempted-count').textContent = score.attempted;
+            const accuracy = score.attempted > 0 ? Math.round((score.correct / score.attempted) * 100) : 0;
+            document.getElementById('accuracy').textContent = accuracy + '%';
+        }
+    </script>
+</body>
+</html>

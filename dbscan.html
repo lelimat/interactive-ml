@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DBSCAN Interactive Demo | Interactive ML</title>
+  <meta name="description" content="An interactive visual explanation of DBSCAN clustering: epsilon, minPts, core points, border points, and noise." />
+
+  <!-- Optional: replace/remove these with your common head include if you use one on interactive-ml.com -->
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      backdrop-filter: blur(8px);
+    }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap {
+      padding: 18px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      background:
+        linear-gradient(rgba(148, 163, 184, 0.15) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.15) 1px, transparent 1px),
+        #ffffff;
+      background-size: 36px 36px;
+      border: 1px solid var(--line);
+      cursor: crosshair;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+    button.danger {
+      color: var(--bad);
+    }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 14px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+    }
+
+    .stat b {
+      display: block;
+      font-size: 24px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .mini-card ul {
+      margin: 12px 0 0;
+      padding-left: 20px;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 900px;
+    }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 920px) {
+      .app, .explain { grid-template-columns: 1fr; }
+      .legend { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="eyebrow">Interactive ML · Unsupervised Learning</div>
+    <h1>DBSCAN: clustering by density</h1>
+    <p class="hero-copy">
+      Move the sliders and watch DBSCAN decide which points are <b>core points</b>,
+      which ones are <b>border points</b>, and which ones are treated as <b>noise</b>.
+      Unlike K-Means, DBSCAN does not need you to choose the number of clusters first.
+    </p>
+  </header>
+
+  <main>
+    <section class="app">
+      <div class="card">
+        <div class="canvas-wrap">
+          <canvas id="plot" width="760" height="520" aria-label="Interactive DBSCAN plot"></canvas>
+        </div>
+
+        <div class="legend">
+          <div class="legend-item"><span class="swatch" style="background:#16a34a"></span> Core point</div>
+          <div class="legend-item"><span class="swatch" style="background:#ca8a04"></span> Border point</div>
+          <div class="legend-item"><span class="swatch" style="background:#94a3b8"></span> Noise</div>
+        </div>
+
+        <div class="toolbar">
+          <select id="preset">
+            <option value="moons">Two moons</option>
+            <option value="blobs">Three blobs</option>
+            <option value="rings">Rings</option>
+            <option value="varied">Varying density</option>
+          </select>
+          <button id="reroll">Generate new data</button>
+          <button id="addNoise">Add noise</button>
+          <button id="clear" class="danger">Clear</button>
+        </div>
+      </div>
+
+      <aside class="card controls">
+        <div class="control">
+          <div class="control-head">
+            <label for="eps">epsilon radius</label>
+            <span class="value" id="epsValue"></span>
+          </div>
+          <input id="eps" type="range" min="10" max="95" value="42" />
+          <p class="hint">
+            Epsilon is the neighborhood radius. Bigger radius means more points become connected.
+          </p>
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="minPts">minPts</label>
+            <span class="value" id="minPtsValue"></span>
+          </div>
+          <input id="minPts" type="range" min="2" max="12" value="5" />
+          <p class="hint">
+            minPts is the minimum number of nearby points needed for a point to become a core point.
+          </p>
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="showRadius">show epsilon circles</label>
+            <input id="showRadius" type="checkbox" checked />
+          </div>
+          <p class="hint">
+            The faint circles show the local neighborhood around each core point.
+          </p>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><b id="clustersCount">0</b><span>clusters</span></div>
+          <div class="stat"><b id="coreCount">0</b><span>core points</span></div>
+          <div class="stat"><b id="borderCount">0</b><span>border points</span></div>
+          <div class="stat"><b id="noiseCount">0</b><span>noise points</span></div>
+        </div>
+
+        <div class="control">
+          <label>Try this</label>
+          <p class="hint">
+            Lower epsilon until clusters break apart. Then increase minPts and see how more points become noise.
+            Click anywhere on the plot to add your own points.
+          </p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="explain">
+      <article class="mini-card">
+        <h2>1. Core points</h2>
+        <p>
+          A point is a core point when it has at least <b>minPts</b> neighbors inside its
+          <b>epsilon</b> radius. Core points form the “dense” part of a cluster.
+        </p>
+      </article>
+
+      <article class="mini-card">
+        <h2>2. Border points</h2>
+        <p>
+          A border point is not dense enough by itself, but it is close to a core point.
+          DBSCAN assigns it to the nearby cluster.
+        </p>
+      </article>
+
+      <article class="mini-card">
+        <h2>3. Noise</h2>
+        <p>
+          A noise point is not a core point and is not close enough to any core point.
+          This is one of DBSCAN’s useful features: it can explicitly identify outliers.
+        </p>
+      </article>
+    </section>
+
+    <section class="callout">
+      <h2>When should you use DBSCAN?</h2>
+      <p>
+        DBSCAN is useful when clusters have irregular shapes, when you do not know the number
+        of clusters beforehand, and when outliers matter. It struggles when clusters have very
+        different densities, when the data is high-dimensional, or when choosing one global
+        epsilon value is hard.
+      </p>
+      <div class="pill-row">
+        <span class="pill">Good: arbitrary shapes</span>
+        <span class="pill">Good: outlier detection</span>
+        <span class="pill">No need to choose k</span>
+        <span class="pill">Hard: varying densities</span>
+        <span class="pill">Hard: high dimensions</span>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: DBSCAN stands for Density-Based Spatial Clustering of Applications with Noise.
+      The key idea is simple: clusters are dense regions separated by sparse regions.
+    </p>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("plot");
+    const ctx = canvas.getContext("2d");
+
+    const epsInput = document.getElementById("eps");
+    const minPtsInput = document.getElementById("minPts");
+    const epsValue = document.getElementById("epsValue");
+    const minPtsValue = document.getElementById("minPtsValue");
+    const showRadius = document.getElementById("showRadius");
+
+    const preset = document.getElementById("preset");
+    const rerollBtn = document.getElementById("reroll");
+    const addNoiseBtn = document.getElementById("addNoise");
+    const clearBtn = document.getElementById("clear");
+
+    const clustersCount = document.getElementById("clustersCount");
+    const coreCount = document.getElementById("coreCount");
+    const borderCount = document.getElementById("borderCount");
+    const noiseCount = document.getElementById("noiseCount");
+
+    let points = [];
+    const palette = ["#2563eb", "#7c3aed", "#db2777", "#ea580c", "#059669", "#0891b2", "#4f46e5", "#be123c"];
+
+    function randn() {
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    function addPoint(x, y) {
+      points.push({
+        x, y,
+        cluster: -99,
+        type: "unvisited",
+        neighbors: []
+      });
+    }
+
+    function generateBlobs() {
+      points = [];
+      const centers = [[210, 170], [520, 180], [390, 375]];
+      centers.forEach(([cx, cy]) => {
+        for (let i = 0; i < 58; i++) {
+          addPoint(cx + randn() * 42, cy + randn() * 34);
+        }
+      });
+      addRandomNoise(22, false);
+      run();
+    }
+
+    function generateMoons() {
+      points = [];
+      for (let i = 0; i < 110; i++) {
+        const t = Math.PI * Math.random();
+        const r = 150 + randn() * 7;
+        addPoint(360 + Math.cos(t) * r + randn() * 4, 250 - Math.sin(t) * r + randn() * 4);
+      }
+      for (let i = 0; i < 110; i++) {
+        const t = Math.PI * Math.random();
+        const r = 150 + randn() * 7;
+        addPoint(405 - Math.cos(t) * r + randn() * 4, 300 + Math.sin(t) * r + randn() * 4);
+      }
+      addRandomNoise(18, false);
+      run();
+    }
+
+    function generateRings() {
+      points = [];
+      for (let i = 0; i < 125; i++) {
+        const t = Math.PI * 2 * Math.random();
+        const r = 80 + randn() * 8;
+        addPoint(370 + Math.cos(t) * r, 260 + Math.sin(t) * r);
+      }
+      for (let i = 0; i < 170; i++) {
+        const t = Math.PI * 2 * Math.random();
+        const r = 175 + randn() * 9;
+        addPoint(370 + Math.cos(t) * r, 260 + Math.sin(t) * r);
+      }
+      addRandomNoise(16, false);
+      run();
+    }
+
+    function generateVaried() {
+      points = [];
+      for (let i = 0; i < 120; i++) {
+        addPoint(245 + randn() * 24, 255 + randn() * 24);
+      }
+      for (let i = 0; i < 120; i++) {
+        addPoint(515 + randn() * 68, 260 + randn() * 58);
+      }
+      addRandomNoise(24, false);
+      run();
+    }
+
+    function addRandomNoise(n = 20, rerun = true) {
+      for (let i = 0; i < n; i++) {
+        addPoint(40 + Math.random() * (canvas.width - 80), 40 + Math.random() * (canvas.height - 80));
+      }
+      if (rerun) run();
+    }
+
+    function dist(a, b) {
+      const dx = a.x - b.x;
+      const dy = a.y - b.y;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    function regionQuery(idx, eps) {
+      const neighbors = [];
+      for (let j = 0; j < points.length; j++) {
+        if (dist(points[idx], points[j]) <= eps) neighbors.push(j);
+      }
+      return neighbors;
+    }
+
+    function dbscan(eps, minPts) {
+      points.forEach(p => {
+        p.cluster = -99;
+        p.type = "unvisited";
+        p.neighbors = [];
+      });
+
+      for (let i = 0; i < points.length; i++) {
+        points[i].neighbors = regionQuery(i, eps);
+      }
+
+      points.forEach(p => {
+        if (p.neighbors.length >= minPts) p.type = "core";
+      });
+
+      let clusterId = 0;
+
+      for (let i = 0; i < points.length; i++) {
+        if (points[i].cluster !== -99 || points[i].type !== "core") continue;
+
+        points[i].cluster = clusterId;
+        const seeds = [...points[i].neighbors];
+        const seen = new Set(seeds);
+
+        while (seeds.length > 0) {
+          const current = seeds.shift();
+
+          if (points[current].cluster === -1) {
+            points[current].cluster = clusterId;
+          }
+
+          if (points[current].cluster !== -99) continue;
+
+          points[current].cluster = clusterId;
+
+          if (points[current].type === "core") {
+            for (const n of points[current].neighbors) {
+              if (!seen.has(n)) {
+                seeds.push(n);
+                seen.add(n);
+              }
+            }
+          }
+        }
+
+        clusterId++;
+      }
+
+      points.forEach((p, idx) => {
+        if (p.cluster === -99) {
+          const touchesCore = p.neighbors.some(n => points[n].type === "core" && points[n].cluster >= 0);
+          if (touchesCore) {
+            p.type = "border";
+            const coreNeighbor = p.neighbors.find(n => points[n].type === "core" && points[n].cluster >= 0);
+            p.cluster = points[coreNeighbor].cluster;
+          } else {
+            p.type = "noise";
+            p.cluster = -1;
+          }
+        } else if (p.type !== "core") {
+          p.type = "border";
+        }
+      });
+
+      return clusterId;
+    }
+
+    function drawPoint(p) {
+      let fill = "#94a3b8";
+      if (p.cluster >= 0) fill = palette[p.cluster % palette.length];
+      if (p.type === "noise") fill = "#94a3b8";
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.type === "core" ? 6.8 : 5.4, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+
+      ctx.lineWidth = p.type === "core" ? 2.5 : 2;
+      if (p.type === "core") ctx.strokeStyle = "#16a34a";
+      else if (p.type === "border") ctx.strokeStyle = "#ca8a04";
+      else ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const eps = Number(epsInput.value);
+
+      if (showRadius.checked) {
+        points.forEach(p => {
+          if (p.type === "core") {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, eps, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(37, 99, 235, 0.035)";
+            ctx.fill();
+            ctx.strokeStyle = "rgba(37, 99, 235, 0.16)";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        });
+      }
+
+      points.forEach(drawPoint);
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "600 14px Inter, system-ui, sans-serif";
+      ctx.fillText("Click to add points", 18, canvas.height - 18);
+    }
+
+    function updateStats(clusterTotal) {
+      clustersCount.textContent = clusterTotal;
+      coreCount.textContent = points.filter(p => p.type === "core").length;
+      borderCount.textContent = points.filter(p => p.type === "border").length;
+      noiseCount.textContent = points.filter(p => p.type === "noise").length;
+    }
+
+    function run() {
+      const eps = Number(epsInput.value);
+      const minPts = Number(minPtsInput.value);
+      epsValue.textContent = eps;
+      minPtsValue.textContent = minPts;
+      const clusters = dbscan(eps, minPts);
+      updateStats(clusters);
+      draw();
+    }
+
+    function generateSelected() {
+      if (preset.value === "blobs") generateBlobs();
+      else if (preset.value === "rings") generateRings();
+      else if (preset.value === "varied") generateVaried();
+      else generateMoons();
+    }
+
+    canvas.addEventListener("click", event => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      addPoint((event.clientX - rect.left) * scaleX, (event.clientY - rect.top) * scaleY);
+      run();
+    });
+
+    epsInput.addEventListener("input", run);
+    minPtsInput.addEventListener("input", run);
+    showRadius.addEventListener("change", draw);
+    preset.addEventListener("change", generateSelected);
+    rerollBtn.addEventListener("click", generateSelected);
+    addNoiseBtn.addEventListener("click", () => addRandomNoise(20, true));
+    clearBtn.addEventListener("click", () => { points = []; run(); });
+
+    generateSelected();
+  </script>
+</body>
+</html>

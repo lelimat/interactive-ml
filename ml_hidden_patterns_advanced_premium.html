@@ -1,0 +1,223 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>How ML Learns Hidden Patterns</title>
+<style>
+:root{
+  --bg:#090d18;--panel:#12182a;--panel2:#171f35;--text:#f5f3ff;--muted:#aaa9c3;
+  --accent:#b78cff;--accent2:#53d7ff;--good:#4adeb0;--warn:#ffd166;--bad:#ff6b91;
+  --border:rgba(255,255,255,.10);--shadow:0 24px 70px rgba(0,0,0,.38)
+}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--text);background:
+radial-gradient(circle at 8% 2%,rgba(183,140,255,.16),transparent 28%),
+radial-gradient(circle at 90% 14%,rgba(83,215,255,.11),transparent 28%),var(--bg)}
+.wrap{width:min(1200px,92vw);margin:auto}.hero{padding:72px 0 34px}
+.eyebrow{display:inline-flex;padding:8px 12px;border-radius:999px;border:1px solid var(--border);color:var(--accent);background:rgba(183,140,255,.08);font-size:13px;font-weight:800;letter-spacing:.04em}
+h1{font-size:clamp(42px,7vw,78px);line-height:.98;margin:22px 0 18px;max-width:980px}.lead{font-size:clamp(18px,2.2vw,24px);line-height:1.5;color:var(--muted);max-width:820px}
+.btn{display:inline-block;border:0;border-radius:14px;padding:13px 18px;font-weight:900;cursor:pointer;text-decoration:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#0a0d18}
+.btn.secondary{background:transparent;color:var(--text);border:1px solid var(--border)}.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.section{padding:34px 0 70px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}.card{background:linear-gradient(180deg,rgba(23,31,53,.96),rgba(18,24,42,.96));border:1px solid var(--border);border-radius:24px;box-shadow:var(--shadow)}.pad{padding:24px}
+.card h2{margin:0 0 8px;font-size:24px}.sub{margin:0 0 20px;color:var(--muted)}
+.control{padding:14px 0;border-bottom:1px solid var(--border)}.control:last-child{border-bottom:0}.control-head{display:flex;justify-content:space-between;font-weight:750;margin-bottom:9px}.value{color:var(--accent2)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.switchline{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:16px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid var(--border);margin-top:16px}
+.toggle{position:relative;width:54px;height:30px}.toggle input{display:none}.slider{position:absolute;inset:0;border-radius:999px;background:#3a4157;cursor:pointer}.slider:before{content:"";position:absolute;width:22px;height:22px;left:4px;top:4px;border-radius:50%;background:white;transition:.2s}.toggle input:checked+.slider{background:linear-gradient(90deg,var(--accent),var(--accent2))}.toggle input:checked+.slider:before{transform:translateX(24px)}
+.metric{display:flex;align-items:flex-end;gap:12px}.metric strong{font-size:62px}.badge{padding:7px 10px;border-radius:999px;font-weight:800;font-size:12px;background:rgba(255,255,255,.06)}
+.contrib{display:grid;gap:12px;margin-top:18px}.row{display:grid;grid-template-columns:125px 1fr 64px;gap:10px;align-items:center}.track{height:12px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}.fill{height:100%;border-radius:999px;transition:.35s width}.pos{background:linear-gradient(90deg,var(--good),var(--accent2))}.neg{background:linear-gradient(90deg,var(--warn),var(--bad))}
+.insight{margin-top:18px;padding:16px;border-radius:16px;background:rgba(183,140,255,.08);border:1px solid rgba(183,140,255,.22);line-height:1.5}
+.chart{height:360px}.chart svg{width:100%;height:100%}.heatcell{transition:.2s opacity}.axistext{fill:var(--muted);font-size:12px}.marker{fill:white;stroke:#0a0d18;stroke-width:3}
+.compare{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.model{padding:18px;border:1px solid var(--border);border-radius:18px;background:rgba(255,255,255,.025)}.model h3{margin:0 0 8px}.model-score{font-size:34px;font-weight:900}
+.counter{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)}.counter:last-child{border-bottom:0}
+.footer-card{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:28px}
+@media(max-width:900px){.grid,.compare{grid-template-columns:1fr}.footer-card{flex-direction:column;align-items:flex-start}.hero{padding-top:48px}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">LEVEL 2 · HIDDEN PATTERNS</span>
+    <h1>Why one feature’s effect depends on another</h1>
+    <p class="lead">Explore feature interactions, local explanations, heatmaps, model disagreement, and counterfactual reasoning—all in one interactive story.</p>
+    <div class="hero-actions">
+      <a class="btn" href="#lab">Open the lab</a>
+      <a class="btn secondary" href="ml_predictions_basic_premium.html">← Back to beginner level</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+<section id="lab" class="section">
+  <div class="grid">
+    <div class="card pad">
+      <h2>1. Configure the applicant</h2>
+      <p class="sub">Interactions are enabled by default. Turn them off to compare against the simple model.</p>
+      <div class="control"><div class="control-head"><span>Annual income</span><span id="incomeValue" class="value"></span></div><input id="income" type="range" min="20" max="200" value="95"/></div>
+      <div class="control"><div class="control-head"><span>Existing debt</span><span id="debtValue" class="value"></span></div><input id="debt" type="range" min="0" max="150" value="45"/></div>
+      <div class="control"><div class="control-head"><span>Late payments</span><span id="lateValue" class="value"></span></div><input id="late" type="range" min="0" max="10" value="2"/></div>
+      <div class="control"><div class="control-head"><span>Requested loan</span><span id="loanValue" class="value"></span></div><input id="loan" type="range" min="5" max="150" value="60"/></div>
+      <div class="switchline">
+        <div><b>Enable feature interactions</b><div class="sub" style="margin:4px 0 0">Income × debt and late payments × loan size</div></div>
+        <label class="toggle"><input id="interactions" type="checkbox" checked><span class="slider"></span></label>
+      </div>
+    </div>
+
+    <div class="card pad">
+      <h2>2. Local prediction explanation</h2>
+      <p class="sub">These contributions explain this specific applicant, not the model globally.</p>
+      <div class="metric"><strong id="score">0%</strong><span id="decision" class="badge"></span></div>
+      <div id="contributions" class="contrib"></div>
+      <div id="insight" class="insight"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="grid">
+    <div class="card pad">
+      <h2>3. Income × debt interaction heatmap</h2>
+      <p class="sub">The same income can lead to a very different prediction depending on debt.</p>
+      <div class="chart"><svg id="heatmap" viewBox="0 0 560 360" aria-label="Interaction heatmap"></svg></div>
+    </div>
+
+    <div class="card pad">
+      <h2>4. Compare model behavior</h2>
+      <p class="sub">Different model families can interpret the same applicant differently.</p>
+      <div class="compare">
+        <div class="model"><h3>Linear model</h3><div id="linearScore" class="model-score"></div><p class="sub">Independent weighted effects.</p></div>
+        <div class="model"><h3>Decision tree</h3><div id="treeScore" class="model-score"></div><p class="sub">Rule-like thresholds and abrupt jumps.</p></div>
+        <div class="model"><h3>Neural-style model</h3><div id="neuralScore" class="model-score"></div><p class="sub">Smooth nonlinear interactions.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="card pad">
+    <h2>5. Counterfactual explorer</h2>
+    <p class="sub">Counterfactuals ask: “What is the smallest realistic change that would improve the outcome?”</p>
+    <div id="counterfactuals"></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="card footer-card">
+    <div>
+      <span class="eyebrow">KEY IDEA</span>
+      <h2>Feature importance is contextual</h2>
+      <p class="sub">A feature can remain unchanged while its contribution changes because the surrounding evidence changed.</p>
+    </div>
+    <a class="btn" href="ml_predictions_basic_premium.html">Review the simple model</a>
+  </div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const inputs={income:$("income"),debt:$("debt"),late:$("late"),loan:$("loan")};
+const fmtK=v=>"$"+Number(v).toLocaleString()+"k";
+const clamp=(x,a=0,b=100)=>Math.max(a,Math.min(b,x));
+const sigmoid=x=>1/(1+Math.exp(-x));
+
+function components(v,withInteractions=true){
+  let income=(v.income-80)*.032;
+  let debt=-(v.debt-25)*.03;
+  let late=-v.late*.40;
+  let loan=-(v.loan-35)*.018;
+  let interaction=0;
+  if(withInteractions){
+    const dti=v.debt/Math.max(v.income,1);
+    interaction += -Math.max(0,dti-.28)*2.3;
+    interaction += -(v.late/10)*(v.loan/150)*2.1;
+    interaction += Math.max(0,(v.income-v.loan)/200)*.55;
+  }
+  const logit=.35+income+debt+late+loan+interaction;
+  return {p:sigmoid(logit)*100,contrib:{Income:income,Debt:debt,"Late payments":late,"Loan amount":loan,Interactions:interaction}};
+}
+function treeModel(v){
+  let s=50;
+  if(v.income>110)s+=22; else if(v.income<55)s-=18;
+  if(v.debt>70)s-=24; else if(v.debt<20)s+=12;
+  if(v.late>=4)s-=26; else if(v.late===0)s+=8;
+  if(v.loan>85)s-=15;
+  if(v.debt/v.income>.65)s-=18;
+  return clamp(s);
+}
+function neuralModel(v){
+  const x=.7+(v.income-80)*.027-(v.debt-25)*.025-v.late*.34-(v.loan-35)*.014
+          -Math.pow(v.debt/Math.max(v.income,1),1.35)*1.8
+          +Math.tanh((v.income-v.loan)/60)*.42
+          -(v.late*v.loan)/900;
+  return sigmoid(x)*100;
+}
+function values(){return {income:+inputs.income.value,debt:+inputs.debt.value,late:+inputs.late.value,loan:+inputs.loan.value}}
+function renderContrib(c){
+  const max=3.4;
+  $("contributions").innerHTML=Object.entries(c).map(([k,v])=>{
+    const pct=Math.min(Math.abs(v)/max*100,100),sign=v>=0?"+":"";
+    return `<div class="row"><span>${k}</span><div class="track"><div class="fill ${v>=0?"pos":"neg"}" style="width:${pct}%"></div></div><b>${sign}${v.toFixed(2)}</b></div>`;
+  }).join("");
+}
+function colorFor(p){
+  const hue=clamp(p,0,100)*1.2;
+  return `hsl(${hue} 75% 55%)`;
+}
+function drawHeatmap(v,withInteractions){
+  const svg=$("heatmap"),W=560,H=360,pad=54,cols=18,rows=12,cw=(W-2*pad)/cols,ch=(H-2*pad)/rows;
+  let html="";
+  for(let r=0;r<rows;r++){
+    const debt=150-r*(150/(rows-1));
+    for(let c=0;c<cols;c++){
+      const income=20+c*(180/(cols-1));
+      const p=components({...v,income,debt},withInteractions).p;
+      html+=`<rect class="heatcell" x="${pad+c*cw}" y="${pad+r*ch}" width="${cw+.5}" height="${ch+.5}" fill="${colorFor(p)}" opacity=".78"><title>Income ${fmtK(income.toFixed(0))}, Debt ${fmtK(debt.toFixed(0))}: ${p.toFixed(0)}%</title></rect>`;
+    }
+  }
+  const mx=pad+(v.income-20)/180*(W-2*pad),my=pad+(150-v.debt)/150*(H-2*pad);
+  html+=`<circle class="marker" cx="${mx}" cy="${my}" r="8"/><text class="axistext" x="${W/2-25}" y="${H-10}">Income →</text><text class="axistext" x="8" y="${H/2}" transform="rotate(-90 18 ${H/2})">Debt →</text>`;
+  html+=`<text class="axistext" x="${mx+10}" y="${my-10}">Current applicant</text>`;
+  svg.innerHTML=html;
+}
+function renderCounterfactuals(v,p){
+  const candidates=[
+    {label:"Increase income by $15k",next:{...v,income:Math.min(200,v.income+15)}},
+    {label:"Reduce debt by $15k",next:{...v,debt:Math.max(0,v.debt-15)}},
+    {label:"Request $15k less",next:{...v,loan:Math.max(5,v.loan-15)}},
+    {label:"Remove one late payment",next:{...v,late:Math.max(0,v.late-1)}}
+  ].map(x=>({...x,newP:components(x.next,true).p}))
+   .sort((a,b)=>(b.newP-p)-(a.newP-p));
+  $("counterfactuals").innerHTML=candidates.map(x=>{
+    const d=x.newP-p;
+    return `<div class="counter"><div><b>${x.label}</b><div class="sub" style="margin:4px 0 0">Estimated new approval: ${x.newP.toFixed(0)}%</div></div><span class="badge" style="color:${d>=0?'var(--good)':'var(--bad)'}">${d>=0?"+":""}${d.toFixed(1)} pts</span></div>`;
+  }).join("");
+}
+function update(){
+  const v=values(),on=$("interactions").checked;
+  $("incomeValue").textContent=fmtK(v.income);$("debtValue").textContent=fmtK(v.debt);$("lateValue").textContent=v.late;$("loanValue").textContent=fmtK(v.loan);
+  const r=components(v,on),p=r.p;
+  $("score").textContent=p.toFixed(0)+"%";$("decision").textContent=p>=70?"Likely approved":p>=45?"Needs review":"Likely declined";
+  $("decision").style.color=p>=70?"var(--good)":p>=45?"var(--warn)":"var(--bad)";
+  renderContrib(r.contrib);
+  const dti=v.debt/Math.max(v.income,1);
+  $("insight").innerHTML=on
+    ? (dti>.55
+      ?"<b>Strong interaction:</b> debt is high relative to income, so the model discounts some of the positive income signal."
+      : v.late>=3 && v.loan>70
+      ?"<b>Strong interaction:</b> late payments become more concerning because the requested loan is large."
+      :"<b>Moderate interaction:</b> the applicant’s features reinforce one another without a single dominant penalty.")
+    :"<b>Interactions are off.</b> Every feature now contributes independently, like the beginner model.";
+  drawHeatmap(v,on);
+  $("linearScore").textContent=components(v,false).p.toFixed(0)+"%";
+  $("treeScore").textContent=treeModel(v).toFixed(0)+"%";
+  $("neuralScore").textContent=neuralModel(v).toFixed(0)+"%";
+  renderCounterfactuals(v,p);
+}
+Object.values(inputs).forEach(x=>x.addEventListener("input",update));
+$("interactions").addEventListener("change",update);
+update();
+</script>
+</body>
+</html>

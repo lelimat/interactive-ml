@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+        <!-- Google tag (gtag.js) -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-51FDLQBX48');
+        </script>
+<title>Learn Support Vector Machines</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .visualization-card {
+            grid-column: span 2;
+        }
+        
+        .card h2 {
+            color: #4a5568;
+            margin-bottom: 15px;
+            font-size: 1.4rem;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 8px;
+        }
+        
+        .canvas-container {
+            position: relative;
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            margin: 20px 0;
+            cursor: crosshair;
+        }
+        
+        #svmCanvas {
+            display: block;
+            border-radius: 8px;
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+            margin: 20px 0;
+        }
+        
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .class-btn {
+            padding: 8px 16px;
+            font-size: 0.9rem;
+        }
+        
+        .class-btn.active {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            box-shadow: 0 0 0 3px rgba(72, 187, 120, 0.3);
+        }
+        
+        input[type="range"] {
+            width: 120px;
+            margin: 0 10px;
+        }
+        
+        .info-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(66, 153, 225, 0.1);
+            border-radius: 8px;
+            border-left: 4px solid #4299e1;
+        }
+        
+        .step {
+            margin: 15px 0;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+        }
+        
+        .step h3 {
+            color: #2d3748;
+            margin-bottom: 8px;
+        }
+        
+        .legend {
+            display: flex;
+            gap: 20px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+        }
+        
+        .color-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid #333;
+        }
+        
+        .status {
+            margin: 15px 0;
+            padding: 10px;
+            border-radius: 6px;
+            font-weight: 500;
+            text-align: center;
+        }
+        
+        @media (max-width: 768px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .visualization-card {
+                grid-column: span 1;
+            }
+            
+            .controls {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Interactive SVM Learning Tool</h1>
+            <p>Click on the canvas to add data points and watch how Support Vector Machines find the optimal decision boundary!</p>
+        </div>
+        
+        <div class="content-grid">
+            <div class="card">
+                <h2>📚 What is an SVM?</h2>
+                <p><strong>Support Vector Machine (SVM)</strong> is a powerful machine learning algorithm used for classification and regression tasks.</p>
+                
+                <div class="step">
+                    <h3>🎯 Goal</h3>
+                    <p>Find the best line (or hyperplane) that separates different classes of data points with the maximum possible margin.</p>
+                </div>
+                
+                <div class="step">
+                    <h3>🔍 Support Vectors</h3>
+                    <p>The data points closest to the decision boundary. These are the most important points that define the boundary.</p>
+                </div>
+                
+                <div class="step">
+                    <h3>📏 Margin</h3>
+                    <p>The distance between the decision boundary and the nearest data points from each class. SVM maximizes this margin.</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>🎮 How to Use This Tool</h2>
+                
+                <div class="step">
+                    <h3>1. Add Data Points</h3>
+                    <p>Select a class (Red or Blue) and click on the canvas to add points of that class.</p>
+                </div>
+                
+                <div class="step">
+                    <h3>2. Train the SVM</h3>
+                    <p>Click "Train SVM" to see the algorithm find the optimal decision boundary.</p>
+                </div>
+                
+                <div class="step">
+                    <h3>3. Adjust Parameters</h3>
+                    <p>Use the C parameter slider to see how it affects the decision boundary and margin.</p>
+                </div>
+                
+                <div class="step">
+                    <h3>4. Experiment!</h3>
+                    <p>Try different arrangements of points and see how the SVM adapts.</p>
+                </div>
+            </div>
+            
+            <div class="card visualization-card">
+                <h2>🔬 Interactive SVM Visualization</h2>
+                
+                <div class="controls">
+                    <div class="control-group">
+                        <span>Select Class:</span>
+                        <button class="class-btn active" data-class="red">🔴 Class A</button>
+                        <button class="class-btn" data-class="blue">🔵 Class B</button>
+                    </div>
+                    
+                    <button onclick="trainSVM()">🧠 Train SVM</button>
+                    <button onclick="clearCanvas()">🗑️ Clear All</button>
+                    
+                    <div class="control-group">
+                        <span>C Parameter:</span>
+                        <input type="range" id="cParameter" min="0.1" max="10" step="0.1" value="1">
+                        <span id="cValue">1.0</span>
+                    </div>
+                </div>
+                
+                <div class="canvas-container">
+                    <canvas id="svmCanvas" width="800" height="500"></canvas>
+                </div>
+                
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="color-dot" style="background-color: #ff6b6b;"></div>
+                        <span>Class A Points</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="color-dot" style="background-color: #4ecdc4;"></div>
+                        <span>Class B Points</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="color-dot" style="background-color: #45b7d1; border-width: 4px;"></div>
+                        <span>Support Vectors</span>
+                    </div>
+                    <div class="legend-item">
+                        <div style="width: 20px; height: 3px; background-color: #333;"></div>
+                        <span>Decision Boundary</span>
+                    </div>
+                    <div class="legend-item">
+                        <div style="width: 20px; height: 2px; background-color: #666; border-top: 1px dashed #666;"></div>
+                        <span>Margin</span>
+                    </div>
+                </div>
+                
+                <div id="status" class="status" style="background-color: #e6f3ff; color: #1a365d;">
+                    Click on the canvas to add data points. Select different classes using the buttons above.
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>🧮 Key Concepts</h2>
+                
+                <div class="info-section">
+                    <h3>💡 C Parameter</h3>
+                    <p><strong>Low C (0.1-1):</strong> Creates a softer margin, allows some misclassification but generalizes better.</p>
+                    <p><strong>High C (5-10):</strong> Creates a harder margin, tries to classify all points correctly but may overfit.</p>
+                </div>
+                
+                <div class="info-section">
+                    <h3>🎯 Advantages of SVMs</h3>
+                    <p>• Effective in high-dimensional spaces<br>
+                    • Memory efficient (uses support vectors only)<br>
+                    • Versatile (different kernel functions)<br>
+                    • Works well with small datasets</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>🔬 Try These Experiments</h2>
+                
+                <div class="step">
+                    <h3>Experiment 1: Linear Separation</h3>
+                    <p>Create two clearly separated clusters and see how SVM finds the optimal boundary.</p>
+                </div>
+                
+                <div class="step">
+                    <h3>Experiment 2: Overlapping Classes</h3>
+                    <p>Add points that overlap between classes and observe how different C values handle this.</p>
+                </div>
+                
+                <div class="step">
+                    <h3>Experiment 3: Outliers</h3>
+                    <p>Add an outlier point and see how it affects the decision boundary with different C values.</p>
+                </div>
+                
+                <div class="step">
+                    <h3>Experiment 4: Unbalanced Data</h3>
+                    <p>Create many more points of one class than the other and observe the behavior.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('svmCanvas');
+        const ctx = canvas.getContext('2d');
+        const cSlider = document.getElementById('cParameter');
+        const cValue = document.getElementById('cValue');
+        const status = document.getElementById('status');
+        
+        let currentClass = 'red';
+        let dataPoints = [];
+        let supportVectors = [];
+        let decisionBoundary = null;
+        let margin = null;
+        
+        // Event listeners
+        canvas.addEventListener('click', addPoint);
+        cSlider.addEventListener('input', updateC);
+        
+        document.querySelectorAll('.class-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.class-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                currentClass = e.target.dataset.class;
+                updateStatus(`Now adding ${currentClass === 'red' ? '🔴 Class A' : '🔵 Class B'} points. Click on the canvas!`);
+            });
+        });
+        
+        function addPoint(e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            dataPoints.push({
+                x: x,
+                y: y,
+                class: currentClass
+            });
+            
+            drawCanvas();
+            updateStatus(`Added ${currentClass === 'red' ? '🔴 Class A' : '🔵 Class B'} point. Total points: ${dataPoints.length}`);
+        }
+        
+        function updateC() {
+            const c = parseFloat(cSlider.value);
+            cValue.textContent = c.toFixed(1);
+            
+            if (dataPoints.length >= 4) {
+                trainSVM();
+            }
+        }
+        
+        function trainSVM() {
+            if (dataPoints.length < 4) {
+                updateStatus('❌ Please add at least 4 points (2 of each class) to train the SVM.');
+                return;
+            }
+            
+            const redPoints = dataPoints.filter(p => p.class === 'red');
+            const bluePoints = dataPoints.filter(p => p.class === 'blue');
+            
+            if (redPoints.length === 0 || bluePoints.length === 0) {
+                updateStatus('❌ Please add points from both classes to train the SVM.');
+                return;
+            }
+            
+            // Simple linear SVM implementation for demonstration
+            const c = parseFloat(cSlider.value);
+            const result = simpleLinearSVM(dataPoints, c);
+            
+            if (result) {
+                decisionBoundary = result.boundary;
+                margin = result.margin;
+                supportVectors = result.supportVectors;
+                drawCanvas();
+                updateStatus(`✅ SVM trained! Found ${supportVectors.length} support vectors with C=${c.toFixed(1)}.`);
+            } else {
+                updateStatus('❌ Could not find a good linear separation. Try adjusting the data points.');
+            }
+        }
+        
+        function simpleLinearSVM(points, c) {
+            // Simplified SVM for educational purposes
+            const redPoints = points.filter(p => p.class === 'red');
+            const bluePoints = points.filter(p => p.class === 'blue');
+            
+            // Find rough centers
+            const redCenter = {
+                x: redPoints.reduce((sum, p) => sum + p.x, 0) / redPoints.length,
+                y: redPoints.reduce((sum, p) => sum + p.y, 0) / redPoints.length
+            };
+            
+            const blueCenter = {
+                x: bluePoints.reduce((sum, p) => sum + p.x, 0) / bluePoints.length,
+                y: bluePoints.reduce((sum, p) => sum + p.y, 0) / bluePoints.length
+            };
+            
+            // Create decision boundary perpendicular to line between centers
+            const dx = blueCenter.x - redCenter.x;
+            const dy = blueCenter.y - redCenter.y;
+            const length = Math.sqrt(dx * dx + dy * dy);
+            
+            if (length === 0) return null;
+            
+            const midX = (redCenter.x + blueCenter.x) / 2;
+            const midY = (redCenter.y + blueCenter.y) / 2;
+            
+            // Perpendicular direction
+            const perpX = -dy / length;
+            const perpY = dx / length;
+            
+            const boundary = {
+                x1: midX - perpX * 400,
+                y1: midY - perpY * 400,
+                x2: midX + perpX * 400,
+                y2: midY + perpY * 400,
+                normal: { x: perpX, y: perpY },
+                point: { x: midX, y: midY }
+            };
+            
+            // Find support vectors (closest points to boundary)
+            const distances = points.map(p => {
+                const toPoint = { x: p.x - midX, y: p.y - midY };
+                const distance = Math.abs(toPoint.x * perpX + toPoint.y * perpY);
+                return { point: p, distance: distance };
+            });
+            
+            distances.sort((a, b) => a.distance - b.distance);
+            
+            // Select support vectors with some logic based on C parameter
+            const maxSupportVectors = Math.min(6, Math.max(2, Math.floor(points.length * (2 - c) / 2)));
+            const supportVecs = distances.slice(0, maxSupportVectors).map(d => d.point);
+            
+            // Calculate margin based on C parameter
+            const minDistance = distances[0].distance;
+            const marginWidth = Math.max(10, minDistance * (2 - c + 0.5));
+            
+            return {
+                boundary: boundary,
+                supportVectors: supportVecs,
+                margin: marginWidth
+            };
+        }
+        
+        function clearCanvas() {
+            dataPoints = [];
+            supportVectors = [];
+            decisionBoundary = null;
+            margin = null;
+            drawCanvas();
+            updateStatus('Canvas cleared. Click to add data points!');
+        }
+        
+        function drawCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid
+            ctx.strokeStyle = '#f0f0f0';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= canvas.width; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+            for (let i = 0; i <= canvas.height; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+            
+            // Draw margin if exists
+            if (decisionBoundary && margin) {
+                const normal = decisionBoundary.normal;
+                const point = decisionBoundary.point;
+                
+                // Upper margin
+                ctx.strokeStyle = '#cccccc';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.moveTo(point.x - normal.x * margin - normal.y * 400, point.y - normal.y * margin + normal.x * 400);
+                ctx.lineTo(point.x - normal.x * margin + normal.y * 400, point.y - normal.y * margin - normal.x * 400);
+                ctx.stroke();
+                
+                // Lower margin
+                ctx.beginPath();
+                ctx.moveTo(point.x + normal.x * margin - normal.y * 400, point.y + normal.y * margin + normal.x * 400);
+                ctx.lineTo(point.x + normal.x * margin + normal.y * 400, point.y + normal.y * margin - normal.x * 400);
+                ctx.stroke();
+                
+                ctx.setLineDash([]);
+            }
+            
+            // Draw decision boundary
+            if (decisionBoundary) {
+                ctx.strokeStyle = '#333333';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(decisionBoundary.x1, decisionBoundary.y1);
+                ctx.lineTo(decisionBoundary.x2, decisionBoundary.y2);
+                ctx.stroke();
+            }
+            
+            // Draw data points
+            dataPoints.forEach(point => {
+                const isSupport = supportVectors.some(sv => sv.x === point.x && sv.y === point.y);
+                
+                ctx.fillStyle = point.class === 'red' ? '#ff6b6b' : '#4ecdc4';
+                ctx.strokeStyle = isSupport ? '#45b7d1' : '#333333';
+                ctx.lineWidth = isSupport ? 4 : 2;
+                
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, isSupport ? 12 : 8, 0, 2 * Math.PI);
+                ctx.fill();
+                ctx.stroke();
+            });
+        }
+        
+        function updateStatus(message) {
+            status.textContent = message;
+            status.style.backgroundColor = message.includes('❌') ? '#fde2e2' : 
+                                          message.includes('✅') ? '#e6fffa' : '#e6f3ff';
+            status.style.color = message.includes('❌') ? '#c53030' : 
+                                message.includes('✅') ? '#00695c' : '#1a365d';
+        }
+        
+        // Initialize
+        drawCanvas();
+        updateStatus('Welcome! Click on the canvas to add data points. Select different classes using the buttons above.');
+    </script>
+</body>
+</html>

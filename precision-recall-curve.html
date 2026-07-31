@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+      <!-- Google tag (gtag.js) -->
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+      <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+
+        gtag('config', 'G-51FDLQBX48');
+      </script>
+<title>Interactive ML | Precision-Recall Curve</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --line: #cbd5e1;
+      --blue: #2563eb;
+      --blue-soft: #dbeafe;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --red: #be123c;
+      --red-soft: #ffe4e6;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a, #1d4ed8);
+      color: white;
+      border-radius: 28px;
+      padding: 32px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.14);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 42px;
+      line-height: 1.1;
+    }
+
+    .hero p {
+      max-width: 800px;
+      margin: 0;
+      color: #dbeafe;
+      font-size: 17px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 24px;
+    }
+
+    .top-grid { grid-template-columns: 1.15fr 1fr; margin-bottom: 24px; }
+    .middle-grid { grid-template-columns: 0.9fr 0.9fr 1.2fr; margin-bottom: 24px; }
+    .bottom-grid { grid-template-columns: 1fr 1fr; margin-bottom: 24px; }
+    .footer-grid { grid-template-columns: repeat(3, 1fr); }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px;
+    }
+
+    .card h2 {
+      margin: 0 0 16px;
+      font-size: 28px;
+    }
+
+    .plot-wrap {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 12px;
+      overflow-x: auto;
+    }
+
+    .plot-wrap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 520px;
+    }
+
+    .controls {
+      background: #f8fafc;
+      border-radius: 18px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+
+    .controls-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    input[type="range"] { width: 100%; margin: 8px 0 14px; }
+
+    .buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 1px solid transparent;
+      border-radius: 14px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--blue);
+      color: white;
+    }
+
+    button.secondary {
+      background: white;
+      color: var(--text);
+      border-color: var(--line);
+    }
+
+    button.ghost {
+      background: transparent;
+      color: var(--text);
+      border-color: transparent;
+    }
+
+    .dataset-btn.active {
+      background: var(--blue);
+      color: white;
+      border-color: var(--blue);
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .stat {
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .stat .label {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .stat .value {
+      font-size: 30px;
+      font-weight: bold;
+      margin-top: 4px;
+    }
+
+    .green { background: var(--green-soft); }
+    .red { background: var(--red-soft); }
+    .blue { background: var(--blue-soft); }
+    .amber { background: var(--amber-soft); }
+
+    .examples {
+      display: grid;
+      gap: 10px;
+    }
+
+    .example-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 14px;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      background: white;
+      flex-wrap: wrap;
+    }
+
+    .example-row.active {
+      background: #eff6ff;
+      border-color: #93c5fd;
+    }
+
+    .example-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    .pill.green-text { background: #f0fdf4; color: var(--green); }
+    .pill.red-text { background: #fff1f2; color: var(--red); }
+
+    .bubble {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f1f5f9;
+      font-weight: bold;
+    }
+
+    .info-box {
+      background: #f8fafc;
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .info-title { font-weight: bold; margin-bottom: 6px; }
+    .highlight { background: #eff6ff; color: #1e3a8a; }
+    .muted { color: var(--muted); font-size: 14px; }
+    .small { font-size: 13px; color: var(--muted); }
+    .checks { display: grid; gap: 10px; }
+    .check { border-radius: 18px; border: 1px solid; padding: 12px; font-size: 14px; }
+    .check.pass { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .check.fail { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
+
+    svg text { font-family: Arial, Helvetica, sans-serif; }
+
+    @media (max-width: 1100px) {
+      .top-grid, .middle-grid, .bottom-grid, .footer-grid {
+        grid-template-columns: 1fr;
+      }
+      h1 { font-size: 34px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <!-- <div class="badge">Interactive ML</div> -->
+      <h1>Understand the Precision-Recall Curve</h1>
+      <p>
+        This interactive page shows, step by step, how a precision-recall curve is built. It uses simple language so people can understand what precision, recall, and threshold mean.
+      </p>
+    </section>
+
+    <section class="grid top-grid">
+      <div class="card">
+        <h2>Score distributions and threshold</h2>
+        <div class="plot-wrap">
+          <svg id="histogramPlot" viewBox="0 0 560 280" aria-label="Histogram of positive and negative scores"></svg>
+        </div>
+        <p class="muted" style="margin-top:12px;">
+          This histogram shows where the positive and negative examples are located on the score axis. The vertical line is the current threshold.
+        </p>
+        <div class="controls">
+          <div class="controls-top">
+            <div>
+              <div><strong>Choose a dataset shape</strong></div>
+              <div class="small">Try easier and harder cases to see how the precision-recall curve changes.</div>
+            </div>
+          </div>
+          <div class="buttons">
+            <button class="secondary dataset-btn" data-dataset="separable">Clearly separable</button>
+            <button class="secondary dataset-btn" data-dataset="medium">Some overlap</button>
+            <button class="secondary dataset-btn" data-dataset="overlap">Heavy overlap</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Step-by-step precision-recall plot</h2>
+        <div class="plot-wrap">
+          <svg id="prPlot" viewBox="0 0 560 380" aria-label="Precision recall plot"></svg>
+        </div>
+        <div class="controls">
+          <div class="controls-top">
+            <div>
+              <div><strong id="stepLabel">Step 0</strong></div>
+              <div class="small">Move one example at a time from highest score to lowest score.</div>
+            </div>
+            <div class="small">Threshold: <strong id="thresholdLabel">&gt; 0.97</strong></div>
+          </div>
+          <input id="stepSlider" type="range" min="0" max="10" step="1" value="0" />
+          <div class="buttons">
+            <button class="secondary" id="prevBtn">Previous step</button>
+            <button id="nextBtn">Next step</button>
+            <button class="ghost" id="resetBtn">Reset</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid middle-grid">
+      <div class="card">
+        <h2>What is happening now?</h2>
+        <div id="stepExplanation" class="muted" style="line-height:1.7;"></div>
+      </div>
+
+      <div class="card">
+        <h2>Current numbers</h2>
+        <div class="mini-grid">
+          <div class="stat green">
+            <div class="label">True positives</div>
+            <div class="value" id="tpValue">0</div>
+          </div>
+          <div class="stat red">
+            <div class="label">False positives</div>
+            <div class="value" id="fpValue">0</div>
+          </div>
+          <div class="stat blue">
+            <div class="label">Precision</div>
+            <div class="value" id="precisionValue">100%</div>
+          </div>
+          <div class="stat amber">
+            <div class="label">Recall</div>
+            <div class="value" id="recallValue">0%</div>
+          </div>
+        </div>
+        <div class="info-box" style="margin-top:12px; margin-bottom:0;">
+          <div><strong>False negatives:</strong> <span id="fnValue">0</span></div>
+          <div><strong>Predicted positives:</strong> <span id="predPosValue">0</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>The ranked examples</h2>
+        <p class="muted">
+          The model gives each example a score. We sort from highest to lowest. As we move down the list, we keep adding examples to the predicted-positive group.
+        </p>
+        <div id="examplesList" class="examples"></div>
+      </div>
+    </section>
+
+    <section class="grid bottom-grid">
+      <div class="card">
+        <h2>Easy explanation of the parts</h2>
+        <div class="info-box">
+          <div class="info-title">Precision</div>
+          <div>Out of everything the model predicted as positive, how much was actually correct?</div>
+        </div>
+        <div class="info-box">
+          <div class="info-title">Recall</div>
+          <div>Out of all the real positives that existed, how many did the model find?</div>
+        </div>
+        <div class="info-box">
+          <div class="info-title">Threshold</div>
+          <div>The threshold is the cutoff score. A higher threshold is stricter. A lower threshold includes more examples as positive.</div>
+        </div>
+        <div class="info-box">
+          <div class="info-title">Why the curve moves</div>
+          <div>Each time we lower the threshold, we include one more example. If that example is truly positive, recall goes up. If it is actually negative, precision usually drops.</div>
+        </div>
+        <div class="info-box highlight" style="margin-bottom:0;">
+          <div class="info-title">Main intuition</div>
+          <div>A strong model keeps precision high while recall increases. In plain English: it finds more of the right cases without making too many wrong alerts.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Key observation</h2>
+        <p class="muted">What this dataset teaches about precision‑recall behavior.</p>
+        <div id="observationBox" class="info-box highlight" style="margin-bottom:0;"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Why precision-recall is useful</h2>
+      <div class="grid footer-grid">
+        <div class="info-box" style="margin-bottom:0;">
+          <div class="info-title">Helpful when positives are rare</div>
+          <div>Precision-recall curves are especially useful for cases like fraud, disease detection, or retrieval problems where the positive class is uncommon.</div>
+        </div>
+        <div class="info-box" style="margin-bottom:0;">
+          <div class="info-title">Shows the trade-off clearly</div>
+          <div>It helps people see the balance between catching more true positives and avoiding false alarms.</div>
+        </div>
+        <div class="info-box" style="margin-bottom:0;">
+          <div class="info-title">Good for choosing a threshold</div>
+          <div>Teams can pick a threshold depending on whether they care more about caution, coverage, or a balance of both.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const DATASETS = {
+      separable: [
+        { score: 0.97, actual: 1, name: 'A' },
+        { score: 0.93, actual: 1, name: 'B' },
+        { score: 0.90, actual: 1, name: 'C' },
+        { score: 0.86, actual: 1, name: 'D' },
+        { score: 0.79, actual: 1, name: 'E' },
+        { score: 0.58, actual: 0, name: 'F' },
+        { score: 0.49, actual: 0, name: 'G' },
+        { score: 0.37, actual: 0, name: 'H' },
+        { score: 0.24, actual: 0, name: 'I' },
+        { score: 0.14, actual: 0, name: 'J' }
+      ],
+      medium: [
+        { score: 0.97, actual: 1, name: 'A' },
+        { score: 0.91, actual: 0, name: 'B' },
+        { score: 0.86, actual: 1, name: 'C' },
+        { score: 0.81, actual: 1, name: 'D' },
+        { score: 0.73, actual: 0, name: 'E' },
+        { score: 0.64, actual: 1, name: 'F' },
+        { score: 0.55, actual: 0, name: 'G' },
+        { score: 0.40, actual: 1, name: 'H' },
+        { score: 0.30, actual: 0, name: 'I' },
+        { score: 0.18, actual: 0, name: 'J' }
+      ],
+      overlap: [
+        { score: 0.95, actual: 1, name: 'A' },
+        { score: 0.90, actual: 0, name: 'B' },
+        { score: 0.84, actual: 1, name: 'C' },
+        { score: 0.79, actual: 0, name: 'D' },
+        { score: 0.71, actual: 1, name: 'E' },
+        { score: 0.66, actual: 0, name: 'F' },
+        { score: 0.60, actual: 1, name: 'G' },
+        { score: 0.53, actual: 0, name: 'H' },
+        { score: 0.46, actual: 1, name: 'I' },
+        { score: 0.39, actual: 0, name: 'J' }
+      ]
+    };
+
+    function pct(value) {
+      return Math.round(value * 100) + '%';
+    }
+
+    function computeCurve(data) {
+      const totalPositives = data.filter(item => item.actual === 1).length;
+      let tp = 0;
+      let fp = 0;
+      const points = [{
+        threshold: 1.01,
+        precision: 1,
+        recall: 0,
+        tp: 0,
+        fp: 0,
+        fn: totalPositives,
+        chosen: [],
+        latest: null
+      }];
+
+      data.forEach((item, index) => {
+        if (item.actual === 1) tp += 1;
+        else fp += 1;
+
+        const precision = tp + fp === 0 ? 1 : tp / (tp + fp);
+        const recall = totalPositives === 0 ? 0 : tp / totalPositives;
+
+        points.push({
+          threshold: item.score,
+          precision,
+          recall,
+          tp,
+          fp,
+          fn: totalPositives - tp,
+          chosen: data.slice(0, index + 1).map(x => x.name),
+          latest: item
+        });
+      });
+
+      return { points, totalPositives };
+    }
+
+    function runSelfChecks() {
+      const results = [];
+      const push = (name, pass, details) => results.push({ name, pass, details });
+
+      const medium = computeCurve(DATASETS.medium);
+      push('curve length includes starting point', medium.points.length === DATASETS.medium.length + 1, `expected ${DATASETS.medium.length + 1}, got ${medium.points.length}`);
+      push('starting point is precision 1 recall 0', medium.points[0].precision === 1 && medium.points[0].recall === 0, `got precision=${medium.points[0].precision}, recall=${medium.points[0].recall}`);
+      const lastMedium = medium.points[medium.points.length - 1];
+      push('ending recall is 100%', Math.abs(lastMedium.recall - 1) < 1e-9, `got recall=${lastMedium.recall}`);
+      push('ending tp matches total positives', lastMedium.tp === medium.totalPositives, `got tp=${lastMedium.tp}, totalPositives=${medium.totalPositives}`);
+
+      const separable = computeCurve(DATASETS.separable);
+      push('separable first five predictions are all true positives', separable.points[5].tp === 5 && separable.points[5].fp === 0, `got tp=${separable.points[5].tp}, fp=${separable.points[5].fp}`);
+
+      const overlap = computeCurve(DATASETS.overlap);
+      push('overlap dataset creates false positives early', overlap.points[2].fp >= 1, `got fp=${overlap.points[2].fp}`);
+
+      const firstMediumThreshold = medium.points[1].threshold;
+      push('first medium threshold matches top score', Math.abs(firstMediumThreshold - 0.97) < 1e-9, `got threshold=${firstMediumThreshold}`);
+
+      return results;
+    }
+
+    let currentDataset = 'medium';
+    let step = 0;
+
+    const stepSlider = document.getElementById('stepSlider');
+    const stepLabel = document.getElementById('stepLabel');
+    const thresholdLabel = document.getElementById('thresholdLabel');
+    const stepExplanation = document.getElementById('stepExplanation');
+    const tpValue = document.getElementById('tpValue');
+    const fpValue = document.getElementById('fpValue');
+    const precisionValue = document.getElementById('precisionValue');
+    const recallValue = document.getElementById('recallValue');
+    const fnValue = document.getElementById('fnValue');
+    const predPosValue = document.getElementById('predPosValue');
+    const examplesList = document.getElementById('examplesList');
+    const histogramPlot = document.getElementById('histogramPlot');
+    const prPlot = document.getElementById('prPlot');
+    const observationBox = document.getElementById('observationBox');
+
+    function getCurrentState() {
+      const samples = DATASETS[currentDataset];
+      const { points, totalPositives } = computeCurve(samples);
+      return { samples, points, totalPositives, point: points[step] };
+    }
+
+    
+    function renderExplanation(point, step, totalPositives) {
+      if (step === 0) {
+        stepExplanation.innerHTML = `
+          <p>We start with a very strict threshold. The model is not labeling anything as positive yet.</p>
+          <p>Recall is <strong>0%</strong> because we have not found any real positives yet. Precision is shown as <strong>100%</strong> here so the curve starts at the left side of the chart.</p>
+        `;
+        return;
+      }
+
+      const latest = point.latest;
+      stepExplanation.innerHTML = `
+        <p>At this step, we lowered the threshold enough to include point <strong>${latest.name}</strong> with score <strong>${latest.score.toFixed(2)}</strong>.</p>
+        <p>${latest.actual === 1 ? 'This new example was a real positive.' : 'This new example was actually a negative.'}</p>
+        <p>Now we have <strong>${point.tp}</strong> true positives and <strong>${point.fp}</strong> false positives among the predicted positives.</p>
+        <p>So <strong>precision = ${point.tp} / ${point.tp + point.fp} = ${pct(point.precision)}</strong> and <strong>recall = ${point.tp} / ${totalPositives} = ${pct(point.recall)}</strong>.</p>
+      `;
+    }
+
+    function renderExamples(samples) {
+      examplesList.innerHTML = '';
+      samples.forEach((item, index) => {
+        const active = index < step;
+        const row = document.createElement('div');
+        row.className = `example-row${active ? ' active' : ''}`;
+        row.innerHTML = `
+          <div class="example-left">
+            <div class="bubble">${item.name}</div>
+            <div>
+              <div><strong>Score: ${item.score.toFixed(2)}</strong></div>
+              <div class="small">${active ? 'Included in predicted positives' : 'Not yet included'}</div>
+            </div>
+          </div>
+          <div>
+            <span class="pill ${item.actual === 1 ? 'green-text' : 'red-text'}">${item.actual === 1 ? 'Actual positive' : 'Actual negative'}</span>
+          </div>
+        `;
+        examplesList.appendChild(row);
+      });
+    }
+
+    function renderHistogram(samples, point) {
+      const width = 560;
+      const height = 280;
+      const margin = 42;
+      const innerW = width - 2 * margin;
+      const innerH = height - 2 * margin;
+      const bins = 10;
+      const binWidth = 1 / bins;
+      const posCounts = new Array(bins).fill(0);
+      const negCounts = new Array(bins).fill(0);
+      const threshold = point.latest ? point.threshold : 1.0;
+
+      samples.forEach(item => {
+        let idx = Math.min(bins - 1, Math.floor(item.score / binWidth));
+        if (item.score === 1) idx = bins - 1;
+        if (item.actual === 1) posCounts[idx] += 1;
+        else negCounts[idx] += 1;
+      });
+
+      const maxCount = Math.max(1, ...posCounts, ...negCounts);
+      const x = score => margin + score * innerW;
+      const barW = (innerW / bins) * 0.38;
+      const yTop = count => margin + innerH / 2 - (count / maxCount) * (innerH / 2 - 12);
+      const yBottom = count => margin + innerH / 2 + (count / maxCount) * (innerH / 2 - 12);
+      const thresholdX = x(threshold);
+
+      let svg = '';
+      svg += `<rect x="0" y="0" width="${width}" height="${height}" fill="white" rx="20"></rect>`;
+      svg += `<line x1="${margin}" y1="${margin + innerH / 2}" x2="${width - margin}" y2="${margin + innerH / 2}" stroke="#94a3b8" stroke-width="1.5"></line>`;
+      svg += `<line x1="${margin}" y1="${height - margin}" x2="${width - margin}" y2="${height - margin}" stroke="#334155" stroke-width="2"></line>`;
+
+      [0, 0.25, 0.5, 0.75, 1].forEach(tick => {
+        svg += `<line x1="${x(tick)}" y1="${margin}" x2="${x(tick)}" y2="${height - margin}" stroke="#e2e8f0" stroke-dasharray="4 4"></line>`;
+        svg += `<text x="${x(tick)}" y="${height - margin + 20}" text-anchor="middle" font-size="12" fill="#64748b">${tick}</text>`;
+      });
+
+      for (let i = 0; i < bins; i++) {
+        const centerScore = (i + 0.5) * binWidth;
+        const centerX = x(centerScore);
+        const posHeightY = yTop(posCounts[i]);
+        const negHeightY = yBottom(negCounts[i]);
+
+        if (posCounts[i] > 0) {
+          svg += `<rect x="${centerX - barW - 2}" y="${posHeightY}" width="${barW}" height="${margin + innerH / 2 - posHeightY}" fill="#86efac" stroke="#15803d" rx="4"></rect>`;
+        }
+        if (negCounts[i] > 0) {
+          svg += `<rect x="${centerX + 2}" y="${margin + innerH / 2}" width="${barW}" height="${negHeightY - (margin + innerH / 2)}" fill="#fda4af" stroke="#be123c" rx="4"></rect>`;
+        }
+      }
+
+      svg += `<line x1="${thresholdX}" y1="${margin}" x2="${thresholdX}" y2="${height - margin}" stroke="#2563eb" stroke-width="3" stroke-dasharray="8 6"></line>`;
+      svg += `<text x="${Math.min(width - 70, thresholdX + 6)}" y="${margin + 14}" font-size="12" fill="#1d4ed8">Threshold</text>`;
+      svg += `<text x="${width / 2}" y="${height - 8}" text-anchor="middle" font-size="14" fill="#334155">Model score → higher means more confidence</text>`;
+      svg += `<text x="${margin + 4}" y="${margin + 14}" font-size="12" fill="#15803d">Positives</text>`;
+      svg += `<text x="${margin + 4}" y="${height - margin - 10}" font-size="12" fill="#be123c">Negatives</text>`;
+      histogramPlot.innerHTML = svg;
+    }
+
+    function renderPRPlot(points) {
+      const width = 560;
+      const height = 380;
+      const margin = 50;
+      const innerW = width - 2 * margin;
+      const innerH = height - 2 * margin;
+      const shown = points.slice(0, step + 1);
+      const current = shown[shown.length - 1];
+      const x = recall => margin + recall * innerW;
+      const y = precision => height - margin - precision * innerH;
+      const path = shown.map((p, i) => `${i === 0 ? 'M' : 'L'} ${x(p.recall)} ${y(p.precision)}`).join(' ');
+
+      let svg = '';
+      svg += `<rect x="0" y="0" width="${width}" height="${height}" fill="white" rx="20"></rect>`;
+      [0, 0.25, 0.5, 0.75, 1].forEach(tick => {
+        svg += `<line x1="${x(tick)}" y1="${margin}" x2="${x(tick)}" y2="${height - margin}" stroke="#e2e8f0" stroke-dasharray="4 4"></line>`;
+        svg += `<line x1="${margin}" y1="${y(tick)}" x2="${width - margin}" y2="${y(tick)}" stroke="#e2e8f0" stroke-dasharray="4 4"></line>`;
+        svg += `<text x="${x(tick)}" y="${height - margin + 24}" text-anchor="middle" font-size="12" fill="#64748b">${tick}</text>`;
+        svg += `<text x="${margin - 12}" y="${y(tick) + 4}" text-anchor="end" font-size="12" fill="#64748b">${tick}</text>`;
+      });
+
+      svg += `<line x1="${margin}" y1="${height - margin}" x2="${width - margin}" y2="${height - margin}" stroke="#334155" stroke-width="2"></line>`;
+      svg += `<line x1="${margin}" y1="${height - margin}" x2="${margin}" y2="${margin}" stroke="#334155" stroke-width="2"></line>`;
+      svg += `<text x="${width / 2}" y="${height - 8}" text-anchor="middle" font-size="14" fill="#334155">Recall → How many real positives we found</text>`;
+      svg += `<text x="18" y="${height / 2}" text-anchor="middle" transform="rotate(-90 18 ${height / 2})" font-size="14" fill="#334155">Precision → How often positive predictions are correct</text>`;
+      svg += `<path d="${path}" fill="none" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round"></path>`;
+
+      shown.forEach((p, i) => {
+        svg += `<circle cx="${x(p.recall)}" cy="${y(p.precision)}" r="${i === shown.length - 1 ? 7 : 5}" fill="#2563eb"></circle>`;
+      });
+
+      svg += `<line x1="${x(current.recall)}" y1="${height - margin}" x2="${x(current.recall)}" y2="${y(current.precision)}" stroke="#93c5fd" stroke-dasharray="5 5"></line>`;
+      svg += `<line x1="${margin}" y1="${y(current.precision)}" x2="${x(current.recall)}" y2="${y(current.precision)}" stroke="#93c5fd" stroke-dasharray="5 5"></line>`;
+      svg += `<rect x="380" y="18" width="150" height="62" rx="14" fill="#f8fafc" stroke="#cbd5e1"></rect>`;
+      svg += `<text x="455" y="40" text-anchor="middle" font-size="12" font-weight="bold" fill="#334155">Current point</text>`;
+      svg += `<text x="455" y="58" text-anchor="middle" font-size="12" fill="#475569">Precision: ${pct(current.precision)}</text>`;
+      svg += `<text x="455" y="74" text-anchor="middle" font-size="12" fill="#475569">Recall: ${pct(current.recall)}</text>`;
+      prPlot.innerHTML = svg;
+    }
+
+    function getObservation(dataset){
+      if(dataset==='separable'){
+        return `The positive scores are mostly higher than the negative scores. Because of this separation, the model can increase recall without introducing many false positives. The precision‑recall curve stays close to the top‑right corner.`;
+      }
+      if(dataset==='medium'){
+        return `Some negatives have higher scores than positives. As the threshold moves left, false positives start appearing. This causes precision to drop while recall increases.`;
+      }
+      if(dataset==='overlap'){
+        return `The positive and negative score distributions overlap heavily. This makes it difficult for the model to distinguish the classes, so precision drops quickly as recall increases.`;
+      }
+      return '';
+    }
+
+    function updateUI() {
+      const { samples, points, totalPositives, point } = getCurrentState();
+      stepLabel.textContent = `Step ${step} of ${points.length - 1}`;
+      thresholdLabel.textContent = step === 0 ? `> ${samples[0].score.toFixed(2)}` : `≥ ${point.threshold.toFixed(2)}`;
+      tpValue.textContent = point.tp;
+      fpValue.textContent = point.fp;
+      precisionValue.textContent = pct(point.precision);
+      recallValue.textContent = pct(point.recall);
+      fnValue.textContent = point.fn;
+      predPosValue.textContent = point.tp + point.fp;
+      stepSlider.max = points.length - 1;
+      stepSlider.value = step;
+
+      renderExplanation(point, step, totalPositives);
+      renderExamples(samples);
+      renderHistogram(samples, point);
+      renderPRPlot(points);
+      observationBox.textContent = getObservation(currentDataset);
+
+      document.querySelectorAll('.dataset-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.dataset === currentDataset);
+      });
+    }
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      step = Math.max(0, step - 1);
+      updateUI();
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      const { points } = getCurrentState();
+      step = Math.min(points.length - 1, step + 1);
+      updateUI();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      step = 0;
+      updateUI();
+    });
+
+    stepSlider.addEventListener('input', (event) => {
+      step = Number(event.target.value);
+      updateUI();
+    });
+
+    document.querySelectorAll('.dataset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentDataset = btn.dataset.dataset;
+        step = 0;
+        updateUI();
+      });
+    });
+
+    
+    updateUI();
+  </script>
+</body>
+</html>

@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+        <!-- Google tag (gtag.js) -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-51FDLQBX48');
+        </script>
+<title>Interactive Linear Regression</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .chart-section {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .controls-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .control-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #4a5568;
+        }
+
+        .parameter-control {
+            margin-bottom: 20px;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .control-value {
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #e2e8f0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .equation-display {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #2d3748;
+            border-left: 4px solid #667eea;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .metric-item {
+            text-align: center;
+            padding: 15px;
+            background: #f7fafc;
+            border-radius: 8px;
+        }
+
+        .metric-label {
+            font-size: 0.9rem;
+            color: #718096;
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #2d3748;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e0;
+            transform: translateY(-2px);
+        }
+
+        .instructions ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .instructions li {
+            padding: 8px 0;
+            color: #4a5568;
+            position: relative;
+            padding-left: 20px;
+        }
+
+        .instructions li:before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .educational-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .concept-section {
+            margin-bottom: 30px;
+        }
+
+        .concept-title {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #2d3748;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .concept-content {
+            color: #4a5568;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .concept-list {
+            background: #f7fafc;
+            border-radius: 8px;
+            padding: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .concept-list ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .concept-list li {
+            padding: 8px 0;
+            position: relative;
+            padding-left: 25px;
+        }
+
+        .concept-list li:before {
+            content: "•";
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .formula {
+            background: #edf2f7;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            text-align: center;
+            margin: 15px 0;
+            border: 2px solid #e2e8f0;
+        }
+
+        .chart-container {
+            position: relative;
+        }
+
+        #chart {
+            display: block;
+            margin: 0 auto;
+        }
+
+        .grid-line {
+            stroke: #e2e8f0;
+            stroke-width: 1;
+        }
+
+        .axis {
+            font-size: 12px;
+        }
+
+        .axis-label {
+            font-size: 14px;
+            font-weight: bold;
+            fill: #4a5568;
+        }
+
+        .data-point {
+            fill: #667eea;
+            stroke: white;
+            stroke-width: 2;
+            cursor: pointer;
+        }
+
+        .data-point:hover {
+            fill: #5a67d8;
+            r: 8;
+        }
+
+        .regression-line {
+            stroke: #e53e3e;
+            stroke-width: 3;
+            fill: none;
+            cursor: move;
+        }
+
+        .regression-line:hover {
+            stroke: #c53030;
+            stroke-width: 4;
+        }
+
+        .error-line {
+            stroke: #fc8181;
+            stroke-width: 1;
+            stroke-dasharray: 3,3;
+            opacity: 0.7;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls-panel {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+            
+            .control-card {
+                flex: 1;
+                min-width: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="title">Interactive Linear Regression</div>
+            <div class="subtitle">Learn the fundamentals of machine learning through hands-on exploration</div>
+        </div>
+
+        <div class="educational-content">
+            <div class="concept-section">
+                <div class="concept-title">
+                    <span>🎯</span>
+                    <span>What is Linear Regression?</span>
+                </div>
+                <div class="concept-content">
+                    Linear regression is one of the simplest and most fundamental algorithms in machine learning. It tries to find the best straight line that fits through your data points. Think of it like drawing the "line of best fit" you might remember from school, but with mathematical precision.
+                </div>
+                <div class="formula">y = mx + b</div>
+                <div class="concept-content">
+                    This equation represents our line, where <strong>m</strong> is the slope and <strong>b</strong> is the y-intercept.
+                </div>
+            </div>
+
+            <div class="concept-section">
+                <div class="concept-title">
+                    <span>📊</span>
+                    <span>Key Components</span>
+                </div>
+                <div class="concept-list">
+                    <ul>
+                        <li><strong>Slope (m):</strong> How steep the line is. A positive slope means the line goes up from left to right, negative means it goes down. The steeper the slope, the more Y changes for each unit of X.</li>
+                        <li><strong>Intercept (b):</strong> Where the line crosses the Y-axis (when X = 0). This is the starting value of your prediction.</li>
+                        <li><strong>Blue Points:</strong> Your actual data - the real observations you're trying to understand.</li>
+                        <li><strong>Red Line:</strong> Your model's prediction line. You can drag it or use sliders to adjust it.</li>
+                        <li><strong>Dashed Lines:</strong> These show the "errors" - how far off your predictions are from the actual data points.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="concept-section">
+                <div class="concept-title">
+                    <span>📏</span>
+                    <span>Error Metrics - How Good is Your Line?</span>
+                </div>
+                <div class="concept-content">
+                    These metrics tell you how well your line fits the data. Lower numbers generally mean better fit:
+                </div>
+                <div class="concept-list">
+                    <ul>
+                        <li><strong>MSE (Mean Squared Error):</strong> Takes each error, squares it, then averages them. Squaring makes big errors much more important than small ones.</li>
+                        <li><strong>RMSE (Root Mean Squared Error):</strong> The square root of MSE. This brings the units back to the same scale as your Y values, making it easier to interpret.</li>
+                        <li><strong>MAE (Mean Absolute Error):</strong> Simply averages the absolute size of all errors. Treats all errors equally, unlike MSE.</li>
+                        <li><strong>R² (R-squared):</strong> Goes from 0 to 1 (or negative if your line is really bad). 1.0 means perfect fit, 0.0 means your line is no better than just using the average Y value.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="concept-section">
+                <div class="concept-title">
+                    <span>🎮</span>
+                    <span>Try This Learning Exercise</span>
+                </div>
+                <div class="concept-list">
+                    <ul>
+                        <li>Start by manually adjusting the sliders to try to make the red line fit the blue points as closely as possible</li>
+                        <li>Watch how the error metrics change as you adjust the line</li>
+                        <li>Try dragging the red line directly with your mouse for intuitive control</li>
+                        <li>Click "Optimal" to see the mathematically perfect solution</li>
+                        <li>Generate new data and repeat - notice how different datasets need different lines</li>
+                        <li>Challenge: Can you get R² above 0.8? Above 0.9?</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="chart-section">
+                <div class="chart-container">
+                    <svg id="chart"></svg>
+                </div>
+            </div>
+            
+            <div class="controls-panel">
+                <div class="control-card">
+                    <div class="card-title">
+                        <span>⚙️</span>
+                        <span>Parameters</span>
+                    </div>
+                    
+                    <div class="parameter-control">
+                        <div class="control-label">
+                            <span>Slope (m) </span>
+                            <span class="control-value" id="slope-value"> 1.00</span>
+                        </div>
+                        <input type="range" id="slope-slider" min="-3" max="3" step="0.1" value="1" class="slider">
+                    </div>
+                    
+                    <div class="parameter-control">
+                        <div class="control-label">
+                            <span>Intercept (b) </span>
+                            <span class="control-value" id="intercept-value"> 0.00</span>
+                        </div>
+                        <input type="range" id="intercept-slider" min="-5" max="5" step="0.1" value="0" class="slider">
+                    </div>
+                    
+                    <div class="equation-display">
+                        y = <span id="equation">1.00x + 0.00</span>
+                    </div>
+                </div>
+                
+                <div class="control-card">
+                    <div class="card-title">
+                        <span>📊</span>
+                        <span>Error Metrics</span>
+                    </div>
+                    
+                    <div class="metrics-grid">
+                        <div class="metric-item">
+                            <div class="metric-label">MSE</div>
+                            <div class="metric-value" id="mse-value">0.00</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-label">RMSE</div>
+                            <div class="metric-value" id="rmse-value">0.00</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-label">MAE</div>
+                            <div class="metric-value" id="mae-value">0.00</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-label">R²</div>
+                            <div class="metric-value" id="r2-value">0.00</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="control-card">
+                    <div class="card-title">
+                        <span>🎯</span>
+                        <span>Actions</span>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" onclick="findOptimalLine()">
+                            <span>🎯</span>
+                            <span>Optimal</span>
+                        </button>
+                        <button class="btn btn-secondary" onclick="generateNewData()">
+                            <span>🎲</span>
+                            <span>New Data</span>
+                        </button>
+                        <button class="btn btn-secondary" onclick="resetLine()">
+                            <span>🔄</span>
+                            <span>Reset</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="control-card instructions">
+                    <div class="card-title">
+                        <span>💡</span>
+                        <span>Quick Tips</span>
+                    </div>
+                    <ul>
+                        <li>Use sliders for precise parameter control</li>
+                        <li>Drag the regression line for intuitive adjustment</li>
+                        <li>Watch error lines update in real-time</li>
+                        <li>Try to minimize the error metrics</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Set up dimensions and margins
+        const margin = {top: 20, right: 20, bottom: 60, left: 60};
+        const width = 700 - margin.left - margin.right;
+        const height = 500 - margin.top - margin.bottom;
+        
+        // Create SVG
+        const svg = d3.select("#chart")
+            .attr("width", width + margin.left + margin.right)
+            .attr("height", height + margin.top + margin.bottom);
+        
+        const g = svg.append("g")
+            .attr("transform", `translate(${margin.left},${margin.top})`);
+        
+        // Create scales
+        const xScale = d3.scaleLinear().range([0, width]);
+        const yScale = d3.scaleLinear().range([height, 0]);
+        
+        // Create axes
+        const xAxis = d3.axisBottom(xScale).ticks(8).tickSize(6);
+        const yAxis = d3.axisLeft(yScale).ticks(8).tickSize(6);
+        
+        // Add grid lines
+        const xGrid = g.append("g")
+            .attr("class", "grid")
+            .attr("transform", `translate(0,${height})`);
+        
+        const yGrid = g.append("g")
+            .attr("class", "grid");
+        
+        // Add axes
+        const gX = g.append("g")
+            .attr("class", "axis")
+            .attr("transform", `translate(0,${height})`);
+        
+        const gY = g.append("g")
+            .attr("class", "axis");
+        
+        // Add axis labels
+        g.append("text")
+            .attr("class", "axis-label")
+            .attr("transform", `translate(${width/2}, ${height + 45})`)
+            .style("text-anchor", "middle")
+            .text("X Values");
+        
+        g.append("text")
+            .attr("class", "axis-label")
+            .attr("transform", "rotate(-90)")
+            .attr("y", 0 - margin.left + 20)
+            .attr("x", 0 - (height / 2))
+            .style("text-anchor", "middle")
+            .text("Y Values");
+        
+        // Initialize data and parameters
+        let data = [];
+        let slope = 1;
+        let intercept = 0;
+        let isDragging = false;
+        let optimalSlope, optimalIntercept;
+        
+        // Add event listeners for sliders
+        document.getElementById('slope-slider').addEventListener('input', function(e) {
+            slope = parseFloat(e.target.value);
+            updateChart();
+        });
+        
+        document.getElementById('intercept-slider').addEventListener('input', function(e) {
+            intercept = parseFloat(e.target.value);
+            updateChart();
+        });
+        
+        // Generate initial data
+        generateData();
+        
+        function generateData() {
+            data = [];
+            // Generate points with some noise around a line
+            const trueSlope = Math.random() * 2 + 0.5;
+            const trueIntercept = Math.random() * 4 - 2;
+            
+            for (let i = 0; i < 15; i++) {
+                const x = Math.random() * 10;
+                const noise = (Math.random() - 0.5) * 3;
+                const y = trueSlope * x + trueIntercept + noise;
+                data.push({x: x, y: y});
+            }
+            
+            // Calculate optimal line using least squares
+            calculateOptimalLine();
+            
+            // Set initial line to be somewhat off from optimal
+            slope = optimalSlope + (Math.random() - 0.5) * 1;
+            intercept = optimalIntercept + (Math.random() - 0.5) * 2;
+            
+            // Clamp values to slider ranges
+            slope = Math.max(-3, Math.min(3, slope));
+            intercept = Math.max(-5, Math.min(5, intercept));
+            
+            updateChart();
+        }
+        
+        function calculateOptimalLine() {
+            const n = data.length;
+            const sumX = d3.sum(data, d => d.x);
+            const sumY = d3.sum(data, d => d.y);
+            const sumXY = d3.sum(data, d => d.x * d.y);
+            const sumXX = d3.sum(data, d => d.x * d.x);
+            
+            optimalSlope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
+            optimalIntercept = (sumY - optimalSlope * sumX) / n;
+        }
+        
+        function updateChart() {
+            // Update scales
+            const xExtent = d3.extent(data, d => d.x);
+            const yExtent = d3.extent(data, d => d.y);
+            
+            // Add some padding to the domains
+            const xPadding = (xExtent[1] - xExtent[0]) * 0.1;
+            const yPadding = (yExtent[1] - yExtent[0]) * 0.1;
+            
+            xScale.domain([xExtent[0] - xPadding, xExtent[1] + xPadding]);
+            yScale.domain([yExtent[0] - yPadding, yExtent[1] + yPadding]);
+            
+            // Update grid
+            xGrid.call(d3.axisBottom(xScale).tickSize(-height).tickFormat(""))
+                .selectAll("line").attr("class", "grid-line");
+            
+            yGrid.call(d3.axisLeft(yScale).tickSize(-width).tickFormat(""))
+                .selectAll("line").attr("class", "grid-line");
+            
+            // Update axes
+            gX.transition().duration(300).call(xAxis);
+            gY.transition().duration(300).call(yAxis);
+            
+            // Update data points
+            const circles = g.selectAll(".data-point")
+                .data(data);
+            
+            circles.enter()
+                .append("circle")
+                .attr("class", "data-point")
+                .attr("r", 6)
+                .merge(circles)
+                .transition()
+                .duration(300)
+                .attr("cx", d => xScale(d.x))
+                .attr("cy", d => yScale(d.y));
+            
+            circles.exit().remove();
+            
+            // Update regression line
+            const lineData = [
+                {x: xScale.domain()[0], y: slope * xScale.domain()[0] + intercept},
+                {x: xScale.domain()[1], y: slope * xScale.domain()[1] + intercept}
+            ];
+            
+            const line = d3.line()
+                .x(d => xScale(d.x))
+                .y(d => yScale(d.y));
+            
+            let regressionLine = g.select(".regression-line");
+            if (regressionLine.empty()) {
+                regressionLine = g.append("path")
+                    .attr("class", "regression-line")
+                    .call(d3.drag()
+                        .on("start", dragStart)
+                        .on("drag", dragging)
+                        .on("end", dragEnd));
+            }
+            
+            regressionLine
+                .transition()
+                .duration(isDragging ? 0 : 300)
+                .attr("d", line(lineData));
+            
+            // Update error lines
+            updateErrorLines();
+            updateDisplay();
+        }
+        
+        function updateErrorLines() {
+            const errorLines = g.selectAll(".error-line")
+                .data(data);
+            
+            errorLines.enter()
+                .append("line")
+                .attr("class", "error-line")
+                .merge(errorLines)
+                .transition()
+                .duration(isDragging ? 0 : 200)
+                .attr("x1", d => xScale(d.x))
+                .attr("y1", d => yScale(d.y))
+                .attr("x2", d => xScale(d.x))
+                .attr("y2", d => yScale(slope * d.x + intercept));
+            
+            errorLines.exit().remove();
+        }
+        
+        function updateDisplay() {
+            // Calculate errors
+            const errors = data.map(d => {
+                const predicted = slope * d.x + intercept;
+                return d.y - predicted;
+            });
+            
+            const mse = d3.mean(errors, d => d * d);
+            const rmse = Math.sqrt(mse);
+            const mae = d3.mean(errors, d => Math.abs(d));
+            
+            // Calculate R²
+            const yMean = d3.mean(data, d => d.y);
+            const totalSumSquares = d3.sum(data, d => Math.pow(d.y - yMean, 2));
+            const residualSumSquares = d3.sum(errors, d => d * d);
+            const r2 = 1 - (residualSumSquares / totalSumSquares);
+            
+            // Update display
+            document.getElementById('slope-value').textContent = slope.toFixed(2);
+            document.getElementById('intercept-value').textContent = intercept.toFixed(2);
+            document.getElementById('equation').textContent = 
+                `${slope.toFixed(2)}x ${intercept >= 0 ? '+' : ''} ${intercept.toFixed(2)}`;
+            document.getElementById('mse-value').textContent = mse.toFixed(3);
+            document.getElementById('rmse-value').textContent = rmse.toFixed(3);
+            document.getElementById('mae-value').textContent = mae.toFixed(3);
+            document.getElementById('r2-value').textContent = r2.toFixed(3);
+            
+            // Update sliders to match current values (without triggering events)
+            if (!isDragging) {
+                document.getElementById('slope-slider').value = slope;
+                document.getElementById('intercept-slider').value = intercept;
+            }
+        }
+        
+        function dragStart(event) {
+            isDragging = true;
+            event.sourceEvent.stopPropagation();
+        }
+        
+        function dragging(event) {
+            const [mouseX, mouseY] = d3.pointer(event, g.node());
+            
+            // Calculate new slope and intercept based on mouse position
+            const x1 = xScale.domain()[0];
+            const x2 = xScale.domain()[1];
+            const y1 = yScale.invert(mouseY + (mouseX - xScale(x1)) * (yScale(slope * x1 + intercept) - mouseY) / (xScale(x2) - xScale(x1)));
+            const y2 = yScale.invert(mouseY + (mouseX - xScale(x2)) * (yScale(slope * x2 + intercept) - mouseY) / (xScale(x1) - xScale(x2)));
+            
+            slope = (y2 - y1) / (x2 - x1);
+            intercept = y1 - slope * x1;
+            
+            // Clamp to slider ranges
+            slope = Math.max(-3, Math.min(3, slope));
+            intercept = Math.max(-5, Math.min(5, intercept));
+            
+            updateChart();
+        }
+        
+        function dragEnd(event) {
+            isDragging = false;
+        }
+        
+        function generateNewData() {
+            generateData();
+        }
+        
+        function findOptimalLine() {
+            // Clamp optimal values to slider ranges for better UX
+            slope = Math.max(-3, Math.min(3, optimalSlope));
+            intercept = Math.max(-5, Math.min(5, optimalIntercept));
+            updateChart();
+        }
+        
+        function resetLine() {
+            slope = 1;
+            intercept = 0;
+            updateChart();
+        }
+        
+        // Initialize the chart
+        updateChart();
+    </script>
+</body>
+</html>

@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+        <!-- Google tag (gtag.js) -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-51FDLQBX48');
+        </script>
+<title>Interactive Polynomial Regression</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .controls {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            height: fit-content;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        .control-group h3 {
+            margin-bottom: 15px;
+            color: #4a5568;
+            font-size: 1.1rem;
+        }
+
+        .slider-container {
+            margin-bottom: 15px;
+        }
+
+        .slider-container label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #2d3748;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 5px;
+            background: #e2e8f0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .value-display {
+            background: #f7fafc;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            color: #2d3748;
+            text-align: center;
+            margin-top: 8px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e0;
+            transform: translateY(-2px);
+        }
+
+        .equation {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 1rem;
+            border-left: 4px solid #667eea;
+            margin-top: 15px;
+        }
+
+        .info-panel {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            grid-column: 1 / -1;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .info-card {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .info-card h4 {
+            color: #2d3748;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .info-card p {
+            color: #4a5568;
+            line-height: 1.6;
+        }
+
+        canvas {
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .container {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔢 Polynomial Regression Explorer</h1>
+            <p>Discover how polynomial degree affects curve fitting - click to add points and watch the magic happen!</p>
+        </div>
+
+        <div class="main-content">
+            <div class="chart-container">
+                <canvas id="chart" width="600" height="400"></canvas>
+            </div>
+
+            <div class="controls">
+                <div class="control-group">
+                    <h3>🎛️ Model Settings</h3>
+                    
+                    <div class="slider-container">
+                        <label for="degree">Polynomial Degree:</label>
+                        <input type="range" id="degree" class="slider" min="1" max="8" value="2">
+                        <div class="value-display" id="degreeValue">2</div>
+                    </div>
+
+                    <div class="slider-container">
+                        <label for="noise">Noise Level:</label>
+                        <input type="range" id="noise" class="slider" min="0" max="50" value="10">
+                        <div class="value-display" id="noiseValue">10</div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>📊 Data Controls</h3>
+                    <div class="button-group">
+                        <button class="btn btn-primary" onclick="generateSampleData()">Generate Sample</button>
+                        <button class="btn btn-secondary" onclick="clearData()">Clear Points</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>📈 Current Equation</h3>
+                    <div class="equation" id="equation">Click to add data points!</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <div class="info-grid">
+                <div class="info-card">
+                    <h4>🎯 How to Use</h4>
+                    <p>Click anywhere on the chart to add data points. Adjust the polynomial degree to see how it affects the fitted curve. Higher degrees can capture more complex patterns but may overfit.</p>
+                </div>
+                
+                <div class="info-card">
+                    <h4>🧮 Polynomial Degrees</h4>
+                    <p>Degree 1 = Linear, Degree 2 = Quadratic, Degree 3 = Cubic, etc. Higher degrees create more flexible curves that can fit complex data but may not generalize well.</p>
+                </div>
+                
+                <div class="info-card">
+                    <h4>⚠️ Overfitting Warning</h4>
+                    <p>When the polynomial degree is too high relative to the number of data points, the model may overfit - fitting noise rather than the underlying pattern.</p>
+                </div>
+                
+                <div class="info-card">
+                    <h4>🔬 Real-World Applications</h4>
+                    <p>Polynomial regression is used in engineering, economics, biology, and physics to model non-linear relationships between variables.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('chart');
+        const ctx = canvas.getContext('2d');
+        const degreeSlider = document.getElementById('degree');
+        const noiseSlider = document.getElementById('noise');
+        const degreeValue = document.getElementById('degreeValue');
+        const noiseValue = document.getElementById('noiseValue');
+        const equationDiv = document.getElementById('equation');
+
+        let dataPoints = [];
+        let coefficients = [];
+
+        // Initialize
+        updateDisplay();
+        generateSampleData();
+
+        // Event listeners
+        degreeSlider.addEventListener('input', updateDisplay);
+        noiseSlider.addEventListener('input', updateDisplay);
+
+        canvas.addEventListener('click', function(e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / canvas.width) * 10 - 5; // Scale to -5 to 5
+            const y = (1 - (e.clientY - rect.top) / canvas.height) * 10 - 5; // Scale to -5 to 5, flip Y
+            
+            dataPoints.push({x: x, y: y});
+            updateDisplay();
+        });
+
+        function updateDisplay() {
+            degreeValue.textContent = degreeSlider.value;
+            noiseValue.textContent = noiseSlider.value;
+            
+            if (dataPoints.length > 0) {
+                fitPolynomial();
+            }
+            draw();
+        }
+
+        function generateSampleData() {
+            dataPoints = [];
+            const numPoints = 12;
+            const noise = parseFloat(noiseSlider.value) / 100;
+            
+            // Generate points following a sine wave with noise
+            for (let i = 0; i < numPoints; i++) {
+                const x = (i / (numPoints - 1)) * 8 - 4; // Range from -4 to 4
+                const y = 2 * Math.sin(x * 0.8) + 0.5 * x + (Math.random() - 0.5) * noise * 8;
+                dataPoints.push({x: x, y: y});
+            }
+            
+            updateDisplay();
+        }
+
+        function clearData() {
+            dataPoints = [];
+            coefficients = [];
+            updateDisplay();
+        }
+
+        function fitPolynomial() {
+            const degree = parseInt(degreeSlider.value);
+            const n = dataPoints.length;
+            
+            if (n <= degree) {
+                coefficients = [];
+                return;
+            }
+
+            // Build Vandermonde matrix
+            const X = [];
+            const y = [];
+            
+            for (let i = 0; i < n; i++) {
+                const row = [];
+                for (let j = 0; j <= degree; j++) {
+                    row.push(Math.pow(dataPoints[i].x, j));
+                }
+                X.push(row);
+                y.push(dataPoints[i].y);
+            }
+
+            // Solve normal equations: (X^T * X) * coeffs = X^T * y
+            coefficients = solveNormalEquations(X, y);
+        }
+
+        function solveNormalEquations(X, y) {
+            const n = X.length;
+            const m = X[0].length;
+            
+            // Compute X^T * X
+            const XTX = [];
+            for (let i = 0; i < m; i++) {
+                XTX[i] = [];
+                for (let j = 0; j < m; j++) {
+                    let sum = 0;
+                    for (let k = 0; k < n; k++) {
+                        sum += X[k][i] * X[k][j];
+                    }
+                    XTX[i][j] = sum;
+                }
+            }
+            
+            // Compute X^T * y
+            const XTy = [];
+            for (let i = 0; i < m; i++) {
+                let sum = 0;
+                for (let k = 0; k < n; k++) {
+                    sum += X[k][i] * y[k];
+                }
+                XTy[i] = sum;
+            }
+            
+            // Solve using Gaussian elimination
+            return gaussianElimination(XTX, XTy);
+        }
+
+        function gaussianElimination(A, b) {
+            const n = A.length;
+            
+            // Forward elimination
+            for (let i = 0; i < n; i++) {
+                // Find pivot
+                let maxRow = i;
+                for (let k = i + 1; k < n; k++) {
+                    if (Math.abs(A[k][i]) > Math.abs(A[maxRow][i])) {
+                        maxRow = k;
+                    }
+                }
+                
+                // Swap rows
+                [A[i], A[maxRow]] = [A[maxRow], A[i]];
+                [b[i], b[maxRow]] = [b[maxRow], b[i]];
+                
+                // Make all rows below this one 0 in current column
+                for (let k = i + 1; k < n; k++) {
+                    if (Math.abs(A[i][i]) < 1e-10) continue;
+                    const factor = A[k][i] / A[i][i];
+                    for (let j = i; j < n; j++) {
+                        A[k][j] -= factor * A[i][j];
+                    }
+                    b[k] -= factor * b[i];
+                }
+            }
+            
+            // Back substitution
+            const x = new Array(n);
+            for (let i = n - 1; i >= 0; i--) {
+                x[i] = b[i];
+                for (let j = i + 1; j < n; j++) {
+                    x[i] -= A[i][j] * x[j];
+                }
+                if (Math.abs(A[i][i]) > 1e-10) {
+                    x[i] /= A[i][i];
+                } else {
+                    x[i] = 0;
+                }
+            }
+            
+            return x;
+        }
+
+        function evaluatePolynomial(x) {
+            if (coefficients.length === 0) return 0;
+            
+            let result = 0;
+            for (let i = 0; i < coefficients.length; i++) {
+                result += coefficients[i] * Math.pow(x, i);
+            }
+            return result;
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid
+            ctx.strokeStyle = '#f0f0f0';
+            ctx.lineWidth = 1;
+            
+            for (let i = 0; i <= 10; i++) {
+                const x = (i / 10) * canvas.width;
+                const y = (i / 10) * canvas.height;
+                
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            
+            // Draw axes
+            ctx.strokeStyle = '#ddd';
+            ctx.lineWidth = 2;
+            
+            // X-axis
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height / 2);
+            ctx.lineTo(canvas.width, canvas.height / 2);
+            ctx.stroke();
+            
+            // Y-axis
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 0);
+            ctx.lineTo(canvas.width / 2, canvas.height);
+            ctx.stroke();
+            
+            // Draw polynomial curve
+            if (coefficients.length > 0) {
+                ctx.strokeStyle = '#667eea';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                
+                let firstPoint = true;
+                for (let px = 0; px <= canvas.width; px += 2) {
+                    const x = (px / canvas.width) * 10 - 5; // Scale to -5 to 5
+                    const y = evaluatePolynomial(x);
+                    const py = canvas.height - ((y + 5) / 10) * canvas.height; // Scale and flip Y
+                    
+                    if (py >= -50 && py <= canvas.height + 50) { // Only draw if reasonable
+                        if (firstPoint) {
+                            ctx.moveTo(px, py);
+                            firstPoint = false;
+                        } else {
+                            ctx.lineTo(px, py);
+                        }
+                    }
+                }
+                ctx.stroke();
+            }
+            
+            // Draw data points
+            dataPoints.forEach(point => {
+                const px = ((point.x + 5) / 10) * canvas.width; // Scale from -5,5 to 0,canvas.width
+                const py = canvas.height - ((point.y + 5) / 10) * canvas.height; // Scale and flip Y
+                
+                ctx.fillStyle = '#e53e3e';
+                ctx.beginPath();
+                ctx.arc(px, py, 6, 0, 2 * Math.PI);
+                ctx.fill();
+                
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+            
+            // Update equation display
+            updateEquation();
+        }
+
+        function updateEquation() {
+            if (coefficients.length === 0) {
+                equationDiv.textContent = "Click to add data points!";
+                return;
+            }
+            
+            let equation = "y = ";
+            let terms = [];
+            
+            for (let i = coefficients.length - 1; i >= 0; i--) {
+                const coeff = coefficients[i];
+                if (Math.abs(coeff) < 1e-10) continue;
+                
+                let term = "";
+                if (coeff > 0 && terms.length > 0) term += "+ ";
+                if (coeff < 0) term += "- ";
+                
+                const absCoeff = Math.abs(coeff);
+                if (absCoeff !== 1 || i === 0) {
+                    term += absCoeff.toFixed(3);
+                }
+                
+                if (i > 0) {
+                    if (absCoeff === 1 && i > 0) term += "x";
+                    else term += "x";
+                    if (i > 1) term += "^" + i;
+                }
+                
+                if (term) terms.push(term);
+            }
+            
+            equation += terms.join(" ");
+            if (terms.length === 0) equation += "0";
+            
+            equationDiv.textContent = equation;
+        }
+    </script>
+</body>
+</html>

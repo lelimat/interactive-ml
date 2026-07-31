@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+        <!-- Google tag (gtag.js) -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-51FDLQBX48');
+        </script>
+<title>Understanding Embeddings - Interactive Tutorial</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+        
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .section:hover {
+            transform: translateY(-5px);
+        }
+        
+        .section h2 {
+            color: #5a67d8;
+            margin-bottom: 20px;
+            font-size: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .section h3 {
+            color: #4a5568;
+            margin: 20px 0 10px 0;
+            font-size: 1.3rem;
+        }
+        
+        .interactive-demo {
+            background: #f7fafc;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            border-left: 4px solid #5a67d8;
+        }
+        
+        .word-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin: 20px 0;
+        }
+        
+        .word-item {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+        
+        .word-item:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .word-item.selected {
+            background: linear-gradient(45deg, #48bb78, #38a169);
+            transform: scale(1.05);
+        }
+        
+        .embedding-viz {
+            width: 100%;
+            height: 400px;
+            background: #1a202c;
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        
+        .dot {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            transition: all 0.5s ease;
+            cursor: pointer;
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+        
+        .dot.word { background: #4299e1; }
+        .dot.movie { background: #ed8936; }
+        .dot.restaurant { background: #48bb78; }
+        
+        .dot:hover {
+            transform: scale(1.5);
+            z-index: 10;
+            box-shadow: 0 0 20px rgba(255,255,255,0.6);
+        }
+        
+        .dot.selected {
+            transform: scale(1.8);
+            box-shadow: 0 0 30px rgba(255,255,255,0.8);
+            border: 3px solid #fff;
+            z-index: 15;
+        }
+        
+        .dot.similar {
+            transform: scale(1.3);
+            box-shadow: 0 0 15px rgba(72, 187, 120, 0.6);
+            border: 2px solid #48bb78;
+            z-index: 12;
+        }
+        
+        .dot.dissimilar {
+            opacity: 0.3;
+            transform: scale(0.8);
+        }
+        
+        .vector-arrow {
+            position: absolute;
+            transform-origin: 0 50%;
+            height: 2px;
+            background: linear-gradient(90deg, rgba(255,255,255,0.8), rgba(255,255,255,0.3));
+            z-index: 5;
+            transition: all 0.5s ease;
+        }
+        
+        .vector-arrow::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: -3px;
+            width: 0;
+            height: 0;
+            border-left: 8px solid rgba(255,255,255,0.8);
+            border-top: 4px solid transparent;
+            border-bottom: 4px solid transparent;
+        }
+        
+        .similarity-line {
+            position: absolute;
+            height: 1px;
+            background: rgba(72, 187, 120, 0.6);
+            transform-origin: 0 50%;
+            z-index: 3;
+            transition: all 0.5s ease;
+        }
+        
+        .distance-label {
+            position: absolute;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            z-index: 20;
+            pointer-events: none;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+        
+        .btn-secondary:hover {
+            background: #cbd5e0;
+        }
+        
+        .similarity-display {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .similarity-item {
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+        
+        .tooltip {
+            position: absolute;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 1000;
+            transform: translate(-50%, -100%);
+            margin-top: -10px;
+        }
+        
+        .movie-grid, .restaurant-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .item-card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        
+        .item-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .item-card.selected {
+            border-color: #5a67d8;
+            background: #edf2f7;
+        }
+        
+        .recommendations {
+            background: #f0fff4;
+            border: 2px solid #48bb78;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 { font-size: 2rem; }
+            .section { padding: 20px; }
+            .controls { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Understanding Embeddings</h1>
+            <p>An interactive journey through the world of vector representations</p>
+        </div>
+
+        <!-- Section 1: What are Embeddings? -->
+        <div class="section">
+            <h2>🧠 What are Embeddings?</h2>
+            <p>Embeddings are numerical representations of data that capture semantic meaning. Think of them as coordinates in a multi-dimensional space where similar items are placed close together.</p>
+            
+            <div class="interactive-demo">
+                <h3>🎯 Try it: Click on words to see their relationships</h3>
+                <div class="word-grid" id="wordGrid">
+                    <div class="word-item" data-word="king" data-vector="[0.8, 0.6, 0.2]">King</div>
+                    <div class="word-item" data-word="queen" data-vector="[0.7, 0.8, 0.3]">Queen</div>
+                    <div class="word-item" data-word="man" data-vector="[0.6, 0.2, 0.1]">Man</div>
+                    <div class="word-item" data-word="woman" data-vector="[0.5, 0.4, 0.2]">Woman</div>
+                    <div class="word-item" data-word="cat" data-vector="[0.2, 0.1, 0.8]">Cat</div>
+                    <div class="word-item" data-word="dog" data-vector="[0.3, 0.2, 0.7]">Dog</div>
+                    <div class="word-item" data-word="happy" data-vector="[0.1, 0.9, 0.4]">Happy</div>
+                    <div class="word-item" data-word="joy" data-vector="[0.2, 0.8, 0.5]">Joy</div>
+                </div>
+                
+                <div class="controls">
+                    <button class="btn btn-secondary" onclick="toggleVectors('movie')">Show/Hide Vectors</button>
+                    <button class="btn btn-secondary" onclick="toggleGrid('movie')">Show/Hide Grid</button>
+                    <button class="btn btn-secondary" onclick="clearSelection('movie')">Clear Selection</button>
+                </div>
+                
+                <div class="similarity-display" id="similarities"></div>
+                
+                <div class="embedding-viz" id="wordViz">
+                    <div class="tooltip" id="tooltip" style="display: none;"></div>
+                </div>
+                
+                <div class="controls">
+                    <button class="btn btn-secondary" onclick="toggleVectors('word')">Show/Hide Vectors</button>
+                    <button class="btn btn-secondary" onclick="toggleGrid('word')">Show/Hide Grid</button>
+                    <button class="btn btn-secondary" onclick="clearSelection('word')">Clear Selection</button>
+                </div>
+                
+                <div class="similarity-display" id="similarities"></div>
+            </div>
+        </div>
+
+        <!-- Section 2: Movie Recommendations -->
+        <div class="section">
+            <h2>🎬 Movie Embeddings</h2>
+            <p>Movies can be represented as embeddings based on genre, plot, cast, and user ratings. Similar movies cluster together in the embedding space.</p>
+            
+            <div class="interactive-demo">
+                <h3>🎯 Select a movie to see recommendations</h3>
+                <div class="movie-grid" id="movieGrid">
+                    <div class="item-card" data-item="inception" data-vector="[0.9, 0.2, 0.8, 0.7]" data-genres="Sci-Fi, Thriller">
+                        <strong>Inception</strong><br>
+                        <small>Sci-Fi, Thriller</small>
+                    </div>
+                    <div class="item-card" data-item="dark-knight" data-vector="[0.8, 0.3, 0.9, 0.6]" data-genres="Action, Crime">
+                        <strong>The Dark Knight</strong><br>
+                        <small>Action, Crime</small>
+                    </div>
+                    <div class="item-card" data-item="titanic" data-vector="[0.2, 0.9, 0.3, 0.8]" data-genres="Romance, Drama">
+                        <strong>Titanic</strong><br>
+                        <small>Romance, Drama</small>
+                    </div>
+                    <div class="item-card" data-item="avengers" data-vector="[0.7, 0.1, 0.8, 0.4]" data-genres="Action, Adventure">
+                        <strong>Avengers</strong><br>
+                        <small>Action, Adventure</small>
+                    </div>
+                    <div class="item-card" data-item="notebook" data-vector="[0.1, 0.8, 0.2, 0.9]" data-genres="Romance, Drama">
+                        <strong>The Notebook</strong><br>
+                        <small>Romance, Drama</small>
+                    </div>
+                    <div class="item-card" data-item="matrix" data-vector="[0.9, 0.1, 0.7, 0.5]" data-genres="Sci-Fi, Action">
+                        <strong>The Matrix</strong><br>
+                        <small>Sci-Fi, Action</small>
+                    </div>
+                </div>
+                
+                <div class="embedding-viz" id="movieViz"></div>
+                
+                <div class="controls">
+                    <button class="btn btn-secondary" onclick="toggleVectors('movie')">Show/Hide Vectors</button>
+                    <button class="btn btn-secondary" onclick="toggleGrid('movie')">Show/Hide Grid</button>
+                    <button class="btn btn-secondary" onclick="clearSelection('movie')">Clear Selection</button>
+                </div>
+                
+                <div class="recommendations" id="movieRecs" style="display: none;"></div>
+            </div>
+        </div>
+
+        <!-- Section 3: Restaurant Recommendations -->
+        <div class="section">
+            <h2>🍕 Restaurant Embeddings</h2>
+            <p>Restaurants can be embedded based on cuisine type, price range, ambiance, and customer reviews to power recommendation systems.</p>
+            
+            <div class="interactive-demo">
+                <h3>🎯 Choose a restaurant to find similar ones</h3>
+                <div class="restaurant-grid" id="restaurantGrid">
+                    <div class="item-card" data-item="pizza-palace" data-vector="[0.8, 0.3, 0.6, 0.4]" data-type="Italian, Casual">
+                        <strong>Pizza Palace</strong><br>
+                        <small>Italian, Casual, $$</small>
+                    </div>
+                    <div class="item-card" data-item="sushi-zen" data-vector="[0.2, 0.9, 0.7, 0.8]" data-type="Japanese, Fine Dining">
+                        <strong>Sushi Zen</strong><br>
+                        <small>Japanese, Fine Dining, $$$$</small>
+                    </div>
+                    <div class="item-card" data-item="burger-joint" data-vector="[0.9, 0.2, 0.4, 0.3]" data-type="American, Fast Food">
+                        <strong>Burger Joint</strong><br>
+                        <small>American, Fast Food, $</small>
+                    </div>
+                    <div class="item-card" data-item="le-bistro" data-vector="[0.3, 0.8, 0.9, 0.7]" data-type="French, Fine Dining">
+                        <strong>Le Bistro</strong><br>
+                        <small>French, Fine Dining, $$$$</small>
+                    </div>
+                    <div class="item-card" data-item="taco-fiesta" data-vector="[0.7, 0.4, 0.3, 0.2]" data-type="Mexican, Casual">
+                        <strong>Taco Fiesta</strong><br>
+                        <small>Mexican, Casual, $$</small>
+                    </div>
+                    <div class="item-card" data-item="noodle-house" data-vector="[0.4, 0.6, 0.5, 0.4]" data-type="Asian, Casual">
+                        <strong>Noodle House</strong><br>
+                        <small>Asian, Casual, $$</small>
+                    </div>
+                </div>
+                
+                <div class="embedding-viz" id="restaurantViz"></div>
+                
+                <div class="controls">
+                    <button class="btn btn-secondary" onclick="toggleVectors('restaurant')">Show/Hide Vectors</button>
+                    <button class="btn btn-secondary" onclick="toggleGrid('restaurant')">Show/Hide Grid</button>
+                    <button class="btn btn-secondary" onclick="clearSelection('restaurant')">Clear Selection</button>
+                </div>
+                
+                <div class="recommendations" id="restaurantRecs" style="display: none;"></div>
+            </div>
+        </div>
+
+        <!-- Controls Section -->
+        <div class="section">
+            <h2>🎮 Experiment with Embeddings</h2>
+            <div class="controls">
+                <button class="btn btn-primary" onclick="resetAll()">Reset All</button>
+                <button class="btn btn-secondary" onclick="showAllVectors()">Show All Vectors</button>
+                <button class="btn btn-secondary" onclick="explainSimilarity()">How Similarity Works</button>
+            </div>
+            
+            <div id="explanation" style="display: none; margin-top: 20px; padding: 20px; background: #f0f7ff; border-radius: 10px; border-left: 4px solid #4299e1;">
+                <h3>🔍 How Similarity is Calculated</h3>
+                <p>Similarity between embeddings is typically calculated using <strong>cosine similarity</strong>:</p>
+                <p><strong>Formula:</strong> similarity = (A · B) / (|A| × |B|)</p>
+                <p>This measures the angle between two vectors, where 1.0 means identical direction (very similar) and 0.0 means perpendicular (unrelated).</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedWord = null;
+        let selectedMovie = null;
+        let selectedRestaurant = null;
+        let vectorsVisible = { word: false, movie: false, restaurant: false };
+        let gridVisible = { word: false, movie: false, restaurant: false };
+        
+        function createGrid(vizId) {
+            const viz = document.getElementById(vizId);
+            const gridSpacing = 50;
+            
+            // Create vertical lines
+            for (let x = 0; x <= 400; x += gridSpacing) {
+                const line = document.createElement('div');
+                line.style.position = 'absolute';
+                line.style.left = x + 'px';
+                line.style.top = '0px';
+                line.style.width = '1px';
+                line.style.height = '400px';
+                line.style.background = 'rgba(255,255,255,0.1)';
+                line.className = 'grid-line';
+                viz.appendChild(line);
+            }
+            
+            // Create horizontal lines
+            for (let y = 0; y <= 400; y += gridSpacing) {
+                const line = document.createElement('div');
+                line.style.position = 'absolute';
+                line.style.left = '0px';
+                line.style.top = y + 'px';
+                line.style.width = '400px';
+                line.style.height = '1px';
+                line.style.background = 'rgba(255,255,255,0.1)';
+                line.className = 'grid-line';
+                viz.appendChild(line);
+            }
+        }
+        
+        function createVectorArrow(viz, vector, label, color = 'rgba(255,255,255,0.8)') {
+            const arrow = document.createElement('div');
+            arrow.className = 'vector-arrow';
+            
+            const endX = vector[0] * 350 + 25;
+            const endY = vector[1] * 350 + 25;
+            const length = Math.sqrt(endX * endX + endY * endY);
+            const angle = Math.atan2(endY, endX) * 180 / Math.PI;
+            
+            arrow.style.left = '25px';
+            arrow.style.top = '25px';
+            arrow.style.width = length + 'px';
+            arrow.style.transform = `rotate(${angle}deg)`;
+            arrow.style.background = `linear-gradient(90deg, ${color}, transparent)`;
+            arrow.dataset.label = label;
+            
+            viz.appendChild(arrow);
+            return arrow;
+        }
+        
+        function drawSimilarityLines(viz, selectedDot, similarDots) {
+            // Clear existing lines
+            viz.querySelectorAll('.similarity-line, .distance-label').forEach(el => el.remove());
+            
+            const selectedRect = selectedDot.getBoundingClientRect();
+            const vizRect = viz.getBoundingClientRect();
+            const selectedX = parseFloat(selectedDot.style.left);
+            const selectedY = parseFloat(selectedDot.style.top);
+            
+            similarDots.forEach(dot => {
+                const dotX = parseFloat(dot.style.left);
+                const dotY = parseFloat(dot.style.top);
+                
+                const line = document.createElement('div');
+                line.className = 'similarity-line';
+                
+                const length = Math.sqrt((dotX - selectedX) ** 2 + (dotY - selectedY) ** 2);
+                const angle = Math.atan2(dotY - selectedY, dotX - selectedX) * 180 / Math.PI;
+                
+                line.style.left = selectedX + 'px';
+                line.style.top = selectedY + 'px';
+                line.style.width = length + 'px';
+                line.style.transform = `rotate(${angle}deg)`;
+                
+                // Add distance label
+                const label = document.createElement('div');
+                label.className = 'distance-label';
+                label.textContent = `${length.toFixed(0)}px`;
+                label.style.left = (selectedX + dotX) / 2 + 'px';
+                label.style.top = (selectedY + dotY) / 2 - 10 + 'px';
+                
+                viz.appendChild(line);
+                viz.appendChild(label);
+            });
+        }
+        
+        // Word embedding visualization
+        function initWordViz() {
+            const viz = document.getElementById('wordViz');
+            const words = document.querySelectorAll('#wordGrid .word-item');
+            
+            createGrid('wordViz');
+            
+            words.forEach((word, index) => {
+                const dot = document.createElement('div');
+                dot.className = 'dot word';
+                const vector = JSON.parse(word.dataset.vector);
+                dot.style.left = (vector[0] * 350 + 25) + 'px';
+                dot.style.top = (vector[1] * 350 + 25) + 'px';
+                dot.dataset.word = word.dataset.word;
+                dot.dataset.vector = word.dataset.vector;
+                
+                dot.addEventListener('mouseenter', showTooltip);
+                dot.addEventListener('mouseleave', hideTooltip);
+                dot.addEventListener('click', () => selectDot(dot, 'word'));
+                
+                viz.appendChild(dot);
+            });
+        }
+        
+        // Movie embedding visualization
+        function initMovieViz() {
+            const viz = document.getElementById('movieViz');
+            const movies = document.querySelectorAll('#movieGrid .item-card');
+            
+            createGrid('movieViz');
+            
+            movies.forEach((movie, index) => {
+                const dot = document.createElement('div');
+                dot.className = 'dot movie';
+                const vector = JSON.parse(movie.dataset.vector);
+                dot.style.left = (vector[0] * 350 + 25) + 'px';
+                dot.style.top = (vector[1] * 350 + 25) + 'px';
+                dot.dataset.item = movie.dataset.item;
+                dot.dataset.vector = movie.dataset.vector;
+                dot.dataset.genres = movie.dataset.genres;
+                
+                dot.addEventListener('mouseenter', showTooltip);
+                dot.addEventListener('mouseleave', hideTooltip);
+                dot.addEventListener('click', () => selectDot(dot, 'movie'));
+                
+                viz.appendChild(dot);
+            });
+        }
+        
+        // Restaurant embedding visualization
+        function initRestaurantViz() {
+            const viz = document.getElementById('restaurantViz');
+            const restaurants = document.querySelectorAll('#restaurantGrid .item-card');
+            
+            createGrid('restaurantViz');
+            
+            restaurants.forEach((restaurant, index) => {
+                const dot = document.createElement('div');
+                dot.className = 'dot restaurant';
+                const vector = JSON.parse(restaurant.dataset.vector);
+                dot.style.left = (vector[0] * 350 + 25) + 'px';
+                dot.style.top = (vector[1] * 350 + 25) + 'px';
+                dot.dataset.item = restaurant.dataset.item;
+                dot.dataset.vector = restaurant.dataset.vector;
+                dot.dataset.type = restaurant.dataset.type;
+                
+                dot.addEventListener('mouseenter', showTooltip);
+                dot.addEventListener('mouseleave', hideTooltip);
+                dot.addEventListener('click', () => selectDot(dot, 'restaurant'));
+                
+                viz.appendChild(dot);
+            });
+        }
+        
+        function selectDot(selectedDot, type) {
+            const vizId = type + 'Viz';
+            const viz = document.getElementById(vizId);
+            
+            // Clear previous selections
+            viz.querySelectorAll('.dot').forEach(dot => {
+                dot.classList.remove('selected', 'similar', 'dissimilar');
+            });
+            
+            // Mark selected dot
+            selectedDot.classList.add('selected');
+            
+            // Calculate similarities and highlight similar dots
+            const selectedVector = JSON.parse(selectedDot.dataset.vector);
+            const similarities = [];
+            
+            viz.querySelectorAll('.dot').forEach(dot => {
+                if (dot !== selectedDot) {
+                    const vector = JSON.parse(dot.dataset.vector);
+                    const similarity = calculateSimilarity(selectedVector, vector);
+                    similarities.push({ dot, similarity });
+                }
+            });
+            
+            // Sort by similarity and highlight top 3 as similar, rest as dissimilar
+            similarities.sort((a, b) => b.similarity - a.similarity);
+            const topSimilar = similarities.slice(0, 3);
+            const dissimilar = similarities.slice(3);
+            
+            topSimilar.forEach(item => item.dot.classList.add('similar'));
+            dissimilar.forEach(item => item.dot.classList.add('dissimilar'));
+            
+            // Draw similarity lines to most similar items
+            drawSimilarityLines(viz, selectedDot, topSimilar.map(item => item.dot));
+            
+            // Show vector if enabled
+            if (vectorsVisible[type]) {
+                viz.querySelectorAll('.vector-arrow').forEach(arrow => arrow.remove());
+                createVectorArrow(viz, selectedVector, selectedDot.dataset.word || selectedDot.dataset.item);
+            }
+            
+            // Update similarity display
+            if (type === 'word') {
+                showSimilarities(selectedVector, selectedDot.dataset.word, document.querySelectorAll('#wordGrid .word-item'), 'similarities');
+            }
+        }
+        
+        function showTooltip(e) {
+            const tooltip = document.getElementById('tooltip');
+            const word = e.target.dataset.word || e.target.dataset.item;
+            const vector = e.target.dataset.vector;
+            const extra = e.target.dataset.genres || e.target.dataset.type || '';
+            
+            tooltip.innerHTML = `<strong>${word}</strong><br>Vector: ${vector}<br>${extra}`;
+            tooltip.style.display = 'block';
+            tooltip.style.left = e.target.style.left;
+            tooltip.style.top = e.target.style.top;
+        }
+        
+        function hideTooltip() {
+            document.getElementById('tooltip').style.display = 'none';
+        }
+        
+        function calculateSimilarity(vec1, vec2) {
+            const dotProduct = vec1.reduce((sum, a, i) => sum + a * vec2[i], 0);
+            const magnitude1 = Math.sqrt(vec1.reduce((sum, a) => sum + a * a, 0));
+            const magnitude2 = Math.sqrt(vec2.reduce((sum, a) => sum + a * a, 0));
+            return dotProduct / (magnitude1 * magnitude2);
+        }
+        
+        function showSimilarities(selectedVector, selectedItem, items, containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            const similarities = [];
+            items.forEach(item => {
+                if (item.dataset.item !== selectedItem && item.dataset.word !== selectedItem) {
+                    const vector = JSON.parse(item.dataset.vector);
+                    const similarity = calculateSimilarity(selectedVector, vector);
+                    similarities.push({
+                        name: item.dataset.item || item.dataset.word,
+                        similarity: similarity,
+                        element: item
+                    });
+                }
+            });
+            
+            similarities.sort((a, b) => b.similarity - a.similarity);
+            
+            similarities.slice(0, 3).forEach(sim => {
+                const simItem = document.createElement('div');
+                simItem.className = 'similarity-item';
+                simItem.style.background = `linear-gradient(45deg, rgba(72, 187, 120, ${sim.similarity}), rgba(56, 161, 105, ${sim.similarity}))`;
+                simItem.innerHTML = `
+                    <strong>${sim.name}</strong>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${sim.similarity * 100}%; background: #48bb78;"></div>
+                    </div>
+                    <small>Similarity: ${(sim.similarity * 100).toFixed(1)}%</small>
+                `;
+                container.appendChild(simItem);
+            });
+        }
+        
+        // Event listeners
+        document.getElementById('wordGrid').addEventListener('click', function(e) {
+            if (!e.target.classList.contains('word-item')) return;
+            
+            // Reset previous selection
+            document.querySelectorAll('#wordGrid .word-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            
+            e.target.classList.add('selected');
+            selectedWord = e.target.dataset.word;
+            const vector = JSON.parse(e.target.dataset.vector);
+            
+            showSimilarities(vector, selectedWord, document.querySelectorAll('#wordGrid .word-item'), 'similarities');
+        });
+        
+        document.getElementById('movieGrid').addEventListener('click', function(e) {
+            const card = e.target.closest('.item-card');
+            if (!card) return;
+            
+            document.querySelectorAll('#movieGrid .item-card').forEach(item => {
+                item.classList.remove('selected');
+            });
+            
+            card.classList.add('selected');
+            selectedMovie = card.dataset.item;
+            const vector = JSON.parse(card.dataset.vector);
+            
+            const recs = document.getElementById('movieRecs');
+            recs.style.display = 'block';
+            recs.innerHTML = '<h3>🎬 Movies you might like:</h3>';
+            
+            showSimilarities(vector, selectedMovie, document.querySelectorAll('#movieGrid .item-card'), 'movieRecs');
+        });
+        
+        document.getElementById('restaurantGrid').addEventListener('click', function(e) {
+            const card = e.target.closest('.item-card');
+            if (!card) return;
+            
+            document.querySelectorAll('#restaurantGrid .item-card').forEach(item => {
+                item.classList.remove('selected');
+            });
+            
+            card.classList.add('selected');
+            selectedRestaurant = card.dataset.item;
+            const vector = JSON.parse(card.dataset.vector);
+            
+            const recs = document.getElementById('restaurantRecs');
+            recs.style.display = 'block';
+            recs.innerHTML = '<h3>🍴 Restaurants you might enjoy:</h3>';
+            
+            showSimilarities(vector, selectedRestaurant, document.querySelectorAll('#restaurantGrid .item-card'), 'restaurantRecs');
+        });
+        
+        function resetAll() {
+            clearSelection('word');
+            clearSelection('movie');
+            clearSelection('restaurant');
+            document.getElementById('explanation').style.display = 'none';
+            
+            // Reset vector and grid visibility
+            vectorsVisible = { word: false, movie: false, restaurant: false };
+            gridVisible = { word: false, movie: false, restaurant: false };
+            
+            ['wordViz', 'movieViz', 'restaurantViz'].forEach(vizId => {
+                const viz = document.getElementById(vizId);
+                viz.querySelectorAll('.vector-arrow').forEach(arrow => arrow.remove());
+                viz.querySelectorAll('.grid-line').forEach(line => line.style.display = 'none');
+            });
+        }
+        
+        function toggleVectors(type) {
+            vectorsVisible[type] = !vectorsVisible[type];
+            const vizId = type + 'Viz';
+            const viz = document.getElementById(vizId);
+            
+            if (vectorsVisible[type]) {
+                // Show all vectors
+                viz.querySelectorAll('.dot').forEach(dot => {
+                    const vector = JSON.parse(dot.dataset.vector);
+                    const label = dot.dataset.word || dot.dataset.item;
+                    createVectorArrow(viz, vector, label);
+                });
+            } else {
+                // Hide all vectors
+                viz.querySelectorAll('.vector-arrow').forEach(arrow => arrow.remove());
+            }
+        }
+        
+        function toggleGrid(type) {
+            gridVisible[type] = !gridVisible[type];
+            const vizId = type + 'Viz';
+            const viz = document.getElementById(vizId);
+            
+            viz.querySelectorAll('.grid-line').forEach(line => {
+                line.style.display = gridVisible[type] ? 'block' : 'none';
+            });
+        }
+        
+        function clearSelection(type) {
+            const vizId = type + 'Viz';
+            const viz = document.getElementById(vizId);
+            
+            viz.querySelectorAll('.dot').forEach(dot => {
+                dot.classList.remove('selected', 'similar', 'dissimilar');
+            });
+            
+            viz.querySelectorAll('.similarity-line, .distance-label').forEach(el => el.remove());
+            
+            if (type === 'word') {
+                document.getElementById('similarities').innerHTML = '';
+            } else if (type === 'movie') {
+                document.getElementById('movieRecs').style.display = 'none';
+            } else if (type === 'restaurant') {
+                document.getElementById('restaurantRecs').style.display = 'none';
+            }
+        }
+        
+        function showAllVectors() {
+            const allDots = document.querySelectorAll('.dot');
+            allDots.forEach(dot => {
+                dot.style.transform = 'scale(1.5)';
+                dot.style.boxShadow = '0 0 20px rgba(255,255,255,0.8)';
+                setTimeout(() => {
+                    dot.style.transform = 'scale(1)';
+                    dot.style.boxShadow = 'none';
+                }, 1000);
+            });
+        }
+        
+        function explainSimilarity() {
+            const explanation = document.getElementById('explanation');
+            explanation.style.display = explanation.style.display === 'none' ? 'block' : 'none';
+        }
+        
+        // Initialize visualizations
+        document.addEventListener('DOMContentLoaded', function() {
+            initWordViz();
+            initMovieViz();
+            initRestaurantViz();
+        });
+    </script>
+</body>
+</html>

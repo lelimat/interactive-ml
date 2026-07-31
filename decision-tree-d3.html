@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+      <!-- Google tag (gtag.js) -->
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+      <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+
+        gtag('config', 'G-51FDLQBX48');
+      </script>
+<title>Decision Tree Visualizer</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    .node circle {
+      fill: #fff;
+      stroke: steelblue;
+      stroke-width: 3px;
+    }
+    .node text {
+      font: 14px sans-serif;
+    }
+    .link {
+      fill: none;
+      stroke: #ccc;
+      stroke-width: 2px;
+    }
+  </style>
+</head>
+<body>
+  <h2>Interactive Decision Tree</h2>
+  <button onclick="nextStep()">Next Step</button>
+  <svg width="800" height="500"></svg>
+
+  <script>
+    const svg = d3.select("svg"),
+          width = +svg.attr("width"),
+          height = +svg.attr("height");
+
+    const g = svg.append("g").attr("transform", "translate(40,40)");
+
+    const treeLayout = d3.tree().size([width - 100, height - 100]);
+
+    const treeSteps = [
+      {
+        name: "Outlook",
+        children: []
+      },
+      {
+        name: "Outlook",
+        children: [
+          { name: "Sunny" },
+          { name: "Overcast" },
+          { name: "Rain" }
+        ]
+      },
+      {
+        name: "Outlook",
+        children: [
+          {
+            name: "Sunny",
+            children: [
+              { name: "High → No" },
+              { name: "Normal → Yes" }
+            ]
+          },
+          { name: "Overcast → Yes" },
+          {
+            name: "Rain",
+            children: [
+              { name: "Mild → Yes" },
+              {
+                name: "Cool",
+                children: [
+                  { name: "Normal → No" },
+                  { name: "Normal → Yes" }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    let step = 0;
+
+    function nextStep() {
+      if (step >= treeSteps.length) {
+        alert("Tree complete!");
+        return;
+      }
+
+      g.selectAll("*").remove(); // Clear previous
+
+      const root = d3.hierarchy(treeSteps[step]);
+      treeLayout(root);
+
+      // Draw links
+      g.selectAll(".link")
+        .data(root.links())
+        .join("path")
+        .attr("class", "link")
+        .attr("d", d3.linkVertical()
+                    .x(d => d.x)
+                    .y(d => d.y));
+
+      // Draw nodes
+      const node = g.selectAll(".node")
+        .data(root.descendants())
+        .join("g")
+        .attr("class", "node")
+        .attr("transform", d => `translate(${d.x},${d.y})`);
+
+      node.append("circle")
+        .attr("r", 20);
+
+      node.append("text")
+        .attr("dy", 5)
+        .attr("text-anchor", "middle")
+        .text(d => d.data.name);
+
+      step++;
+    }
+
+    // Optional: draw the first step automatically
+    nextStep();
+  </script>
+</body>
+</html>

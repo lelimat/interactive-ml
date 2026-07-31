@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+        <!-- Google tag (gtag.js) -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-51FDLQBX48');
+        </script>
+<title>Interactive Confusion Matrix Tutorial</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #4a5568;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #718096;
+            margin-bottom: 40px;
+            font-size: 1.2rem;
+        }
+
+        .controls {
+            background: #f7fafc;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .control-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .control-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        label {
+            font-weight: 600;
+            color: #4a5568;
+            font-size: 14px;
+        }
+
+        input[type="range"] {
+            width: 120px;
+            height: 6px;
+            border-radius: 3px;
+            background: #e2e8f0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .value-display {
+            background: white;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-weight: bold;
+            color: #667eea;
+            border: 1px solid #e2e8f0;
+        }
+
+        .visualization {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .confusion-matrix {
+            background: #f7fafc;
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .matrix-title {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #4a5568;
+            font-size: 1.3rem;
+        }
+
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: 120px 140px 140px;
+            grid-template-rows: 40px 80px 80px;
+            gap: 2px;
+            margin: 0 auto;
+            max-width: fit-content;
+        }
+
+        .matrix-cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .matrix-header {
+            background: #4a5568;
+            color: white;
+            font-size: 14px;
+        }
+
+        .matrix-label {
+            background: #718096;
+            color: white;
+            font-size: 14px;
+        }
+
+        .matrix-value {
+            background: white;
+            border: 2px solid #e2e8f0;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tp { background: #48bb78 !important; color: white; }
+        .fp { background: #f56565 !important; color: white; }
+        .fn { background: #ed8936 !important; color: white; }
+        .tn { background: #4299e1 !important; color: white; }
+
+        .matrix-value:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .metrics {
+            background: #f7fafc;
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .metrics-title {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #4a5568;
+            font-size: 1.3rem;
+        }
+
+        .metric-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            background: white;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+
+        .metric-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .metric-name {
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .metric-value {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 1.1rem;
+        }
+
+        .charts-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            background: #f7fafc;
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #e2e8f0;
+            height: 400px;
+        }
+
+        .chart-title {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #4a5568;
+            font-size: 1.3rem;
+        }
+
+        .chart-wrapper {
+            height: 300px;
+            position: relative;
+        }
+
+        .explanation {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 30px;
+        }
+
+        .explanation h3 {
+            margin-bottom: 15px;
+            font-size: 1.4rem;
+        }
+
+        .explanation p {
+            margin-bottom: 10px;
+            line-height: 1.7;
+        }
+
+        .scenario-selector {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .scenario-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 25px;
+            background: #e2e8f0;
+            color: #4a5568;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .scenario-btn:hover {
+            background: #cbd5e0;
+            transform: translateY(-2px);
+        }
+
+        .scenario-btn.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .visualization {
+                grid-template-columns: 1fr;
+            }
+            
+            .charts-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .matrix-grid {
+                grid-template-columns: 100px 120px 120px;
+                grid-template-rows: 35px 70px 70px;
+            }
+            
+            .matrix-value {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Interactive Confusion Matrix Tutorial</h1>
+        <p class="subtitle">Learn precision, recall, and other classification metrics through interactive visualization</p>
+
+        <div class="scenario-selector">
+            <button class="scenario-btn active" onclick="setScenario('custom')">Custom Values</button>
+            <button class="scenario-btn" onclick="setScenario('medical')">Medical Diagnosis</button>
+            <button class="scenario-btn" onclick="setScenario('spam')">Spam Detection</button>
+            <button class="scenario-btn" onclick="setScenario('quality')">Quality Control</button>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <div class="control-item">
+                    <label for="tp">True Positives (TP)</label>
+                    <input type="range" id="tp" min="0" max="100" value="75">
+                    <span class="value-display" id="tp-value">75</span>
+                </div>
+                <div class="control-item">
+                    <label for="fp">False Positives (FP)</label>
+                    <input type="range" id="fp" min="0" max="100" value="15">
+                    <span class="value-display" id="fp-value">15</span>
+                </div>
+                <div class="control-item">
+                    <label for="fn">False Negatives (FN)</label>
+                    <input type="range" id="fn" min="0" max="100" value="20">
+                    <span class="value-display" id="fn-value">20</span>
+                </div>
+                <div class="control-item">
+                    <label for="tn">True Negatives (TN)</label>
+                    <input type="range" id="tn" min="0" max="100" value="90">
+                    <span class="value-display" id="tn-value">90</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="visualization">
+            <div class="confusion-matrix">
+                <div class="matrix-title">Confusion Matrix</div>
+                <div class="matrix-grid">
+                    <div class="matrix-cell matrix-header"></div>
+                    <div class="matrix-cell matrix-header">Predicted Positive</div>
+                    <div class="matrix-cell matrix-header">Predicted Negative</div>
+                    <div class="matrix-cell matrix-label">Actual Positive</div>
+                    <div class="matrix-cell matrix-value tp" id="matrix-tp">75</div>
+                    <div class="matrix-cell matrix-value fn" id="matrix-fn">20</div>
+                    <div class="matrix-cell matrix-label">Actual Negative</div>
+                    <div class="matrix-cell matrix-value fp" id="matrix-fp">15</div>
+                    <div class="matrix-cell matrix-value tn" id="matrix-tn">90</div>
+                </div>
+            </div>
+
+            <div class="metrics">
+                <div class="metrics-title">Key Metrics</div>
+                <div class="metric-item">
+                    <span class="metric-name">Precision</span>
+                    <span class="metric-value" id="precision">83.3%</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-name">Recall (Sensitivity)</span>
+                    <span class="metric-value" id="recall">78.9%</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-name">Specificity</span>
+                    <span class="metric-value" id="specificity">85.7%</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-name">F1-Score</span>
+                    <span class="metric-value" id="f1">81.1%</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-name">Accuracy</span>
+                    <span class="metric-value" id="accuracy">82.5%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="charts-section">
+            <div class="chart-container">
+                <div class="chart-title">Precision vs Recall Curve</div>
+                <div class="chart-wrapper">
+                    <canvas id="prChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-container">
+                <div class="chart-title">ROC Curve</div>
+                <div class="chart-wrapper">
+                    <canvas id="rocChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="explanation">
+            <h3>Understanding the Metrics</h3>
+            <p><strong>True Positives (TP):</strong> Correctly identified positive cases. The model predicted positive and was right.</p>
+            <p><strong>False Positives (FP):</strong> Incorrectly identified positive cases. The model predicted positive but was wrong (Type I error).</p>
+            <p><strong>False Negatives (FN):</strong> Missed positive cases. The model predicted negative but was wrong (Type II error).</p>
+            <p><strong>True Negatives (TN):</strong> Correctly identified negative cases. The model predicted negative and was right.</p>
+            <br>
+            <p><strong>Precision = TP / (TP + FP)</strong> - Of all positive predictions, how many were correct?</p>
+            <p><strong>Recall = TP / (TP + FN)</strong> - Of all actual positives, how many did we catch?</p>
+            <p><strong>Specificity = TN / (TN + FP)</strong> - Of all actual negatives, how many did we correctly identify?</p>
+            <p><strong>ROC Curve</strong> plots True Positive Rate (Sensitivity) vs False Positive Rate (1 - Specificity). The area under the curve (AUC) measures overall performance.</p>
+        </div>
+    </div>
+
+    <script>
+        let prChart, rocChart;
+        
+        const scenarios = {
+            medical: { tp: 85, fp: 5, fn: 15, tn: 95 },
+            spam: { tp: 92, fp: 8, fn: 3, tn: 97 },
+            quality: { tp: 78, fp: 22, fn: 12, tn: 88 },
+            custom: { tp: 75, fp: 15, fn: 20, tn: 90 }
+        };
+
+        function updateValues() {
+            const tp = parseInt(document.getElementById('tp').value);
+            const fp = parseInt(document.getElementById('fp').value);
+            const fn = parseInt(document.getElementById('fn').value);
+            const tn = parseInt(document.getElementById('tn').value);
+
+            // Update display values
+            document.getElementById('tp-value').textContent = tp;
+            document.getElementById('fp-value').textContent = fp;
+            document.getElementById('fn-value').textContent = fn;
+            document.getElementById('tn-value').textContent = tn;
+
+            // Update matrix
+            document.getElementById('matrix-tp').textContent = tp;
+            document.getElementById('matrix-fp').textContent = fp;
+            document.getElementById('matrix-fn').textContent = fn;
+            document.getElementById('matrix-tn').textContent = tn;
+
+            // Calculate metrics
+            const precision = tp + fp > 0 ? (tp / (tp + fp) * 100) : 0;
+            const recall = tp + fn > 0 ? (tp / (tp + fn) * 100) : 0;
+            const specificity = tn + fp > 0 ? (tn / (tn + fp) * 100) : 0;
+            const f1 = precision + recall > 0 ? (2 * precision * recall / (precision + recall)) : 0;
+            const accuracy = (tp + tn) / (tp + fp + fn + tn) * 100;
+
+            // Update metrics display
+            document.getElementById('precision').textContent = precision.toFixed(1) + '%';
+            document.getElementById('recall').textContent = recall.toFixed(1) + '%';
+            document.getElementById('specificity').textContent = specificity.toFixed(1) + '%';
+            document.getElementById('f1').textContent = f1.toFixed(1) + '%';
+            document.getElementById('accuracy').textContent = accuracy.toFixed(1) + '%';
+
+            updateCharts();
+        }
+
+        function setScenario(scenarioName) {
+            // Update button states
+            document.querySelectorAll('.scenario-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            const scenario = scenarios[scenarioName];
+            
+            // Update sliders
+            document.getElementById('tp').value = scenario.tp;
+            document.getElementById('fp').value = scenario.fp;
+            document.getElementById('fn').value = scenario.fn;
+            document.getElementById('tn').value = scenario.tn;
+
+            updateValues();
+        }
+
+        function updateCharts() {
+            const tp = parseInt(document.getElementById('tp').value);
+            const fp = parseInt(document.getElementById('fp').value);
+            const fn = parseInt(document.getElementById('fn').value);
+            const tn = parseInt(document.getElementById('tn').value);
+
+            // Total actual positives and negatives
+            const totalPositives = tp + fn;
+            const totalNegatives = tn + fp;
+
+            // Current point metrics
+            const currentPrecision = tp + fp > 0 ? tp / (tp + fp) : 1;
+            const currentRecall = totalPositives > 0 ? tp / totalPositives : 0;
+            const currentTPR = currentRecall;
+            const currentFPR = totalNegatives > 0 ? fp / totalNegatives : 0;
+
+            // Generate curves that pass through the current point
+            const rocData = [];
+            const prData = [];
+            
+            // Generate ROC curve that passes through current point
+            for (let i = 0; i <= 100; i++) {
+                const fpr = i / 100;
+                let tpr;
+                
+                if (fpr <= currentFPR) {
+                    // Before current point: create smooth curve from (0,0) to current point
+                    if (currentFPR === 0) {
+                        tpr = 0;
+                    } else {
+                        const ratio = fpr / currentFPR;
+                        // Use a concave curve shape
+                        tpr = currentTPR * Math.pow(ratio, 0.7);
+                    }
+                } else {
+                    // After current point: create smooth curve from current point to (1,1)
+                    if (currentFPR === 1) {
+                        tpr = 1;
+                    } else {
+                        const ratio = (fpr - currentFPR) / (1 - currentFPR);
+                        // Continue concave shape
+                        tpr = currentTPR + (1 - currentTPR) * Math.pow(ratio, 1.4);
+                    }
+                }
+                
+                // Ensure monotonic and within bounds
+                tpr = Math.max(0, Math.min(1, tpr));
+                if (i > 0 && tpr < rocData[i-1].y) {
+                    tpr = rocData[i-1].y; // Ensure non-decreasing
+                }
+                
+                rocData.push({ x: fpr, y: tpr });
+            }
+            
+            // Ensure exact endpoints
+            rocData[0] = { x: 0, y: 0 };
+            rocData[rocData.length - 1] = { x: 1, y: 1 };
+            
+            // Insert current point to ensure it's exactly on the curve
+            const currentPointIndex = Math.round(currentFPR * 100);
+            if (currentPointIndex >= 0 && currentPointIndex < rocData.length) {
+                rocData[currentPointIndex] = { x: currentFPR, y: currentTPR };
+            }
+
+            // Generate PR curve that passes through current point
+            for (let i = 0; i <= 100; i++) {
+                const recall = i / 100;
+                let precision;
+                
+                if (recall === 0) {
+                    precision = 1; // Convention: perfect precision at zero recall
+                } else if (recall <= currentRecall) {
+                    // Before current point: higher precision typically
+                    if (currentRecall === 0) {
+                        precision = 1;
+                    } else {
+                        const ratio = recall / currentRecall;
+                        // Precision typically starts high and decreases
+                        precision = currentPrecision + (1 - currentPrecision) * (1 - Math.pow(ratio, 0.5));
+                    }
+                } else {
+                    // After current point: precision typically decreases
+                    if (currentRecall === 1) {
+                        precision = currentPrecision;
+                    } else {
+                        const ratio = (recall - currentRecall) / (1 - currentRecall);
+                        // Gradual precision decay
+                        precision = currentPrecision * Math.pow(1 - ratio * 0.6, 0.8);
+                    }
+                }
+                
+                precision = Math.max(0, Math.min(1, precision));
+                prData.push({ x: recall, y: precision });
+            }
+            
+            // Insert current point to ensure it's exactly on the curve
+            const currentRecallIndex = Math.round(currentRecall * 100);
+            if (currentRecallIndex >= 0 && currentRecallIndex < prData.length) {
+                prData[currentRecallIndex] = { x: currentRecall, y: currentPrecision };
+            }
+
+            // Create datasets for charts
+            const rocDatasets = [
+                {
+                    label: 'ROC Curve',
+                    data: rocData,
+                    borderColor: 'rgba(118, 75, 162, 0.8)',
+                    backgroundColor: 'rgba(118, 75, 162, 0.1)',
+                    borderWidth: 3,
+                    showLine: true,
+                    pointRadius: 0,
+                    tension: 0.1,
+                    fill: true
+                },
+                {
+                    label: 'Random Classifier',
+                    data: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+                    borderColor: 'rgba(128, 128, 128, 0.5)',
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    showLine: true,
+                    pointRadius: 0
+                },
+                {
+                    label: 'Current Point',
+                    data: [{ x: currentFPR, y: currentTPR }],
+                    backgroundColor: 'rgba(245, 101, 101, 1)',
+                    borderColor: 'rgba(245, 101, 101, 1)',
+                    pointRadius: 8,
+                    pointHoverRadius: 10
+                }
+            ];
+
+            const prDatasets = [
+                {
+                    label: 'Precision-Recall Curve',
+                    data: prData,
+                    borderColor: 'rgba(102, 126, 234, 0.8)',
+                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                    borderWidth: 3,
+                    showLine: true,
+                    pointRadius: 0,
+                    tension: 0.1
+                },
+                {
+                    label: 'Current Point',
+                    data: [{ x: currentRecall, y: currentPrecision }],
+                    backgroundColor: 'rgba(245, 101, 101, 1)',
+                    borderColor: 'rgba(245, 101, 101, 1)',
+                    pointRadius: 8,
+                    pointHoverRadius: 10
+                }
+            ];
+
+            updatePRChart(prDatasets);
+            updateROCChart(rocDatasets);
+        }
+
+        function updatePRChart(datasets) {
+            if (prChart) {
+                prChart.destroy();
+            }
+
+            const ctx = document.getElementById('prChart').getContext('2d');
+            prChart = new Chart(ctx, {
+                type: 'scatter',
+                data: { datasets: datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Recall (Sensitivity)'
+                            },
+                            min: 0,
+                            max: 1
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Precision'
+                            },
+                            min: 0,
+                            max: 1
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateROCChart(datasets) {
+            if (rocChart) {
+                rocChart.destroy();
+            }
+
+            const ctx = document.getElementById('rocChart').getContext('2d');
+            rocChart = new Chart(ctx, {
+                type: 'scatter',
+                data: { datasets: datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'False Positive Rate (1 - Specificity)'
+                            },
+                            min: 0,
+                            max: 1
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'True Positive Rate (Sensitivity)'
+                            },
+                            min: 0,
+                            max: 1
+                        }
+                    }
+                }
+            });
+        }
+
+        // Add event listeners
+        document.getElementById('tp').addEventListener('input', updateValues);
+        document.getElementById('fp').addEventListener('input', updateValues);
+        document.getElementById('fn').addEventListener('input', updateValues);
+        document.getElementById('tn').addEventListener('input', updateValues);
+
+        // Initialize
+        updateValues();
+    </script>
+</body>
+</html>
