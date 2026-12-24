@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+    // When you add a page to a homepage category, add its file name (without .html) here too.
+    (function () {
+      var groups = {
+        'Regression': ['linear-regression', 'regularization', 'polynomial'],
+        'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+        'Clustering': ['k-means', 'hclustering', 'dbscan'],
+        'Generalization & Trade-offs': ['bias-variance-trade-off'],
+        'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+        'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+        'Deep Learning': ['backpropagation'],
+        'Getting Started': ['start-here'],
+        'Exercises': ['exercises']
+      };
+      var path = location.pathname;
+      var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+      var group = 'Other';
+      if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+      else if (page === '' || page === 'index') group = 'Homepage';
+      else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+      gtag('config', 'G-51FDLQBX48', { content_group: group });
+    })();
+  </script>
+  <title>Learning Curves Interactive Demo | Interactive ML</title>
+  <meta name="description" content="An interactive visual explanation of learning curves: training error, validation error, overfitting, underfitting, model complexity, data size, and noise." />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --train: #2563eb;
+      --valid: #dc2626;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      backdrop-filter: blur(8px);
+    }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 820px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .plot-wrap {
+      padding: 18px;
+      display: grid;
+      gap: 16px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      background:
+        linear-gradient(rgba(148, 163, 184, 0.15) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.15) 1px, transparent 1px),
+        #ffffff;
+      background-size: 36px 36px;
+      border: 1px solid var(--line);
+    }
+
+    .plot-title-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .plot-title-row h2 {
+      margin: 0;
+      letter-spacing: -0.035em;
+      font-size: 24px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .swatch {
+      width: 22px;
+      height: 4px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 850;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 850;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-weight: 750;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    button:hover { border-color: #cbd5e1; }
+
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+
+    .diagnosis {
+      padding: 18px;
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background: linear-gradient(135deg, #fff, #f8fafc);
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 850;
+      margin-bottom: 10px;
+      border: 1px solid transparent;
+    }
+
+    .badge.good {
+      color: #166534;
+      background: rgba(22, 163, 74, 0.10);
+      border-color: rgba(22, 163, 74, 0.20);
+    }
+
+    .badge.warn {
+      color: #854d0e;
+      background: rgba(202, 138, 4, 0.12);
+      border-color: rgba(202, 138, 4, 0.22);
+    }
+
+    .badge.bad {
+      color: #991b1b;
+      background: rgba(220, 38, 38, 0.10);
+      border-color: rgba(220, 38, 38, 0.20);
+    }
+
+    .diagnosis h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+      font-size: 24px;
+    }
+
+    .diagnosis p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 14px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+    }
+
+    .stat b {
+      display: block;
+      font-size: 23px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .mini-plot-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .mini-note {
+      padding: 14px 18px 18px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .mini-card ul {
+      margin: 12px 0 0;
+      padding-left: 20px;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 930px;
+    }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 970px) {
+      .app, .explain { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 620px) {
+      .stats, .mini-plot-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="eyebrow">Interactive ML · Model Evaluation</div>
+    <h1>Learning curves: bias vs variance</h1>
+    <p class="hero-copy">
+      Watch what happens to <b>training error</b> and <b>validation error</b> as the training set gets larger.
+      Learning curves help diagnose whether your model is underfitting, overfitting, or likely to improve with more data.
+    </p>
+  </header>
+
+  <main>
+    <section class="app">
+      <div class="card">
+        <div class="plot-wrap">
+          <div class="plot-title-row">
+            <h2>Training size vs error</h2>
+            <div class="legend">
+              <div class="legend-item"><span class="swatch" style="background: var(--train);"></span> Training error</div>
+              <div class="legend-item"><span class="swatch" style="background: var(--valid);"></span> Validation error</div>
+              <div class="legend-item"><span class="swatch" style="background: #94a3b8;"></span> Irreducible noise</div>
+            </div>
+          </div>
+          <canvas id="curveCanvas" width="760" height="480" aria-label="Learning curve plot"></canvas>
+
+          <div class="mini-plot-grid">
+            <canvas id="fitCanvasSmall" width="360" height="230" aria-label="Small training set model fit"></canvas>
+            <canvas id="fitCanvasLarge" width="360" height="230" aria-label="Large training set model fit"></canvas>
+          </div>
+        </div>
+        <div class="mini-note">
+          The two small plots show why the curve changes. With fewer examples, a flexible model can memorize.
+          With more examples, memorization becomes harder and validation error usually improves.
+        </div>
+      </div>
+
+      <aside class="card controls">
+        <div class="control">
+          <div class="control-head">
+            <label for="complexity">model complexity</label>
+            <span class="value" id="complexityValue"></span>
+          </div>
+          <input id="complexity" type="range" min="1" max="10" value="7" />
+          <p class="hint">
+            Low complexity can underfit. Very high complexity can overfit, especially with little data.
+          </p>
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="noise">data noise</label>
+            <span class="value" id="noiseValue"></span>
+          </div>
+          <input id="noise" type="range" min="0" max="10" value="3" />
+          <p class="hint">
+            More noise raises the best possible error. Some error cannot be fixed by the model.
+          </p>
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="difficulty">problem difficulty</label>
+            <span class="value" id="difficultyValue"></span>
+          </div>
+          <input id="difficulty" type="range" min="1" max="10" value="5" />
+          <p class="hint">
+            Harder problems need more data and/or a better representation to generalize well.
+          </p>
+        </div>
+
+        <div class="diagnosis">
+          <span id="diagnosisBadge" class="badge"></span>
+          <h2 id="diagnosisTitle"></h2>
+          <p id="diagnosisText"></p>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><b id="finalTrain">0.00</b><span>final train error</span></div>
+          <div class="stat"><b id="finalValid">0.00</b><span>final validation error</span></div>
+          <div class="stat"><b id="finalGap">0.00</b><span>generalization gap</span></div>
+        </div>
+
+        <div class="button-row">
+          <button class="primary" id="underfitBtn">Show underfitting</button>
+          <button id="overfitBtn">Show overfitting</button>
+          <button id="goodFitBtn">Show healthy fit</button>
+        </div>
+      </aside>
+    </section>
+
+    <section class="explain">
+      <article class="mini-card">
+        <h2>Underfitting</h2>
+        <p>
+          Training error and validation error are both high and close together.
+          The model is too simple or the features are not strong enough.
+        </p>
+        <ul>
+          <li>Use a more expressive model</li>
+          <li>Add better features</li>
+          <li>Reduce excessive regularization</li>
+        </ul>
+      </article>
+
+      <article class="mini-card">
+        <h2>Overfitting</h2>
+        <p>
+          Training error is low, but validation error is much higher.
+          The model is learning details that do not generalize.
+        </p>
+        <ul>
+          <li>Add more data</li>
+          <li>Regularize more</li>
+          <li>Simplify the model</li>
+        </ul>
+      </article>
+
+      <article class="mini-card">
+        <h2>Healthy fit</h2>
+        <p>
+          Both errors are reasonably low and the gap is small.
+          More data may still help, but the model is already generalizing.
+        </p>
+        <ul>
+          <li>Improve features</li>
+          <li>Tune hyperparameters</li>
+          <li>Test on a true holdout set</li>
+        </ul>
+      </article>
+    </section>
+
+    <section class="callout">
+      <h2>How to read a learning curve</h2>
+      <p>
+        Start at the right side of the chart, where the model uses the most data.
+        If both lines are high, you likely have high bias. If the training line is low
+        but the validation line is high, you likely have high variance. If the lines are
+        close and low, the model is in a healthier region.
+      </p>
+      <div class="pill-row">
+        <span class="pill">High training error → bias problem</span>
+        <span class="pill">Large train/validation gap → variance problem</span>
+        <span class="pill">Validation still improving → more data may help</span>
+        <span class="pill">Both curves flat and high → better model/features needed</span>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: this page simulates the typical shape of learning curves. In real ML work,
+      you would compute each point by training the model on progressively larger subsets of data
+      and evaluating on a fixed validation set or through cross-validation.
+    </p>
+  </main>
+
+  <script>
+    const curveCanvas = document.getElementById("curveCanvas");
+    const curveCtx = curveCanvas.getContext("2d");
+
+    const fitCanvasSmall = document.getElementById("fitCanvasSmall");
+    const fitCtxSmall = fitCanvasSmall.getContext("2d");
+
+    const fitCanvasLarge = document.getElementById("fitCanvasLarge");
+    const fitCtxLarge = fitCanvasLarge.getContext("2d");
+
+    const complexityInput = document.getElementById("complexity");
+    const noiseInput = document.getElementById("noise");
+    const difficultyInput = document.getElementById("difficulty");
+
+    const complexityValue = document.getElementById("complexityValue");
+    const noiseValue = document.getElementById("noiseValue");
+    const difficultyValue = document.getElementById("difficultyValue");
+
+    const diagnosisBadge = document.getElementById("diagnosisBadge");
+    const diagnosisTitle = document.getElementById("diagnosisTitle");
+    const diagnosisText = document.getElementById("diagnosisText");
+
+    const finalTrain = document.getElementById("finalTrain");
+    const finalValid = document.getElementById("finalValid");
+    const finalGap = document.getElementById("finalGap");
+
+    const underfitBtn = document.getElementById("underfitBtn");
+    const overfitBtn = document.getElementById("overfitBtn");
+    const goodFitBtn = document.getElementById("goodFitBtn");
+
+    const trainColor = "#2563eb";
+    const validColor = "#dc2626";
+    const mutedColor = "#94a3b8";
+    const ink = "#0f172a";
+    const muted = "#64748b";
+
+    function clamp(x, lo, hi) {
+      return Math.max(lo, Math.min(hi, x));
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function generateCurves(complexity, noise, difficulty) {
+      const nValues = [20, 35, 50, 75, 110, 160, 230, 340, 500, 740, 1100, 1600];
+
+      const normalizedComplexity = complexity / 10;
+      const normalizedNoise = noise / 10;
+      const normalizedDifficulty = difficulty / 10;
+
+      const irreducible = 0.035 + normalizedNoise * 0.18;
+      const optimalComplexity = 0.58 + (normalizedDifficulty - 0.5) * 0.12;
+      const mismatch = Math.abs(normalizedComplexity - optimalComplexity);
+
+      const bias = 0.06 + normalizedDifficulty * 0.14 + Math.max(0, optimalComplexity - normalizedComplexity) * 0.58;
+      const variance = 0.035 + Math.max(0, normalizedComplexity - 0.48) * 0.72 + normalizedNoise * 0.08;
+
+      const curves = nValues.map((n, i) => {
+        const sizeEffect = Math.pow(n / 20, -0.42);
+        const progress = i / (nValues.length - 1);
+
+        const trainMemorization = normalizedComplexity * 0.28 * sizeEffect;
+        const trainError = clamp(
+          irreducible * 0.45 + bias * 0.82 - trainMemorization + normalizedNoise * 0.05 + 0.015 * Math.sin(i * 1.4),
+          0.015,
+          0.95
+        );
+
+        const validationExtra = variance * sizeEffect + mismatch * 0.10;
+        const validationError = clamp(
+          irreducible + bias + validationExtra + 0.012 * Math.cos(i * 1.1) - progress * 0.015,
+          0.02,
+          0.98
+        );
+
+        return {
+          n,
+          train: trainError,
+          valid: Math.max(validationError, trainError + 0.015)
+        };
+      });
+
+      return { curves, irreducible };
+    }
+
+    function drawAxes(ctx, canvas, margins, yLabel, xLabel) {
+      const { left, top, right, bottom } = margins;
+      const w = canvas.width;
+      const h = canvas.height;
+      const plotW = w - left - right;
+      const plotH = h - top - bottom;
+
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1;
+
+      for (let i = 0; i <= 5; i++) {
+        const y = top + plotH * i / 5;
+        ctx.beginPath();
+        ctx.moveTo(left, y);
+        ctx.lineTo(left + plotW, y);
+        ctx.stroke();
+
+        const value = (1 - i / 5).toFixed(1);
+        ctx.fillStyle = muted;
+        ctx.font = "600 12px Inter, system-ui, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(value, left - 10, y + 4);
+      }
+
+      for (let i = 0; i <= 5; i++) {
+        const x = left + plotW * i / 5;
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        ctx.lineTo(x, top + plotH);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(left, top);
+      ctx.lineTo(left, top + plotH);
+      ctx.lineTo(left + plotW, top + plotH);
+      ctx.stroke();
+
+      ctx.fillStyle = muted;
+      ctx.font = "700 13px Inter, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(xLabel, left + plotW / 2, h - 14);
+
+      ctx.save();
+      ctx.translate(16, top + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(yLabel, 0, 0);
+      ctx.restore();
+    }
+
+    function drawLine(ctx, pts, color, width = 3) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+
+      pts.forEach((p, i) => {
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+
+      ctx.stroke();
+
+      pts.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      });
+    }
+
+    function drawLearningCurve(curves, irreducible) {
+      const margins = { left: 58, top: 30, right: 24, bottom: 58 };
+      drawAxes(curveCtx, curveCanvas, margins, "Error", "Training set size");
+
+      const { left, top, right, bottom } = margins;
+      const plotW = curveCanvas.width - left - right;
+      const plotH = curveCanvas.height - top - bottom;
+
+      const nMin = Math.log(curves[0].n);
+      const nMax = Math.log(curves[curves.length - 1].n);
+
+      function xScale(n) {
+        return left + (Math.log(n) - nMin) / (nMax - nMin) * plotW;
+      }
+
+      function yScale(err) {
+        return top + (1 - err) * plotH;
+      }
+
+      const noiseY = yScale(irreducible);
+      curveCtx.setLineDash([8, 8]);
+      curveCtx.strokeStyle = mutedColor;
+      curveCtx.lineWidth = 2;
+      curveCtx.beginPath();
+      curveCtx.moveTo(left, noiseY);
+      curveCtx.lineTo(left + plotW, noiseY);
+      curveCtx.stroke();
+      curveCtx.setLineDash([]);
+
+      curveCtx.fillStyle = muted;
+      curveCtx.font = "700 12px Inter, system-ui, sans-serif";
+      curveCtx.textAlign = "right";
+      curveCtx.fillText("irreducible noise", left + plotW - 8, noiseY - 8);
+
+      const trainPts = curves.map(d => ({ x: xScale(d.n), y: yScale(d.train), n: d.n, error: d.train }));
+      const validPts = curves.map(d => ({ x: xScale(d.n), y: yScale(d.valid), n: d.n, error: d.valid }));
+
+      drawLine(curveCtx, trainPts, trainColor, 3.5);
+      drawLine(curveCtx, validPts, validColor, 3.5);
+
+      curveCtx.fillStyle = muted;
+      curveCtx.font = "700 12px Inter, system-ui, sans-serif";
+      curveCtx.textAlign = "center";
+
+      const tickIndexes = [0, 3, 6, 9, 11];
+      tickIndexes.forEach(idx => {
+        const d = curves[idx];
+        const x = xScale(d.n);
+        curveCtx.fillText(String(d.n), x, curveCanvas.height - 36);
+      });
+
+      const last = curves[curves.length - 1];
+      const lastX = xScale(last.n);
+      const trainY = yScale(last.train);
+      const validY = yScale(last.valid);
+
+      curveCtx.strokeStyle = "#0f172a";
+      curveCtx.lineWidth = 1.5;
+      curveCtx.setLineDash([4, 5]);
+      curveCtx.beginPath();
+      curveCtx.moveTo(lastX + 12, trainY);
+      curveCtx.lineTo(lastX + 12, validY);
+      curveCtx.stroke();
+      curveCtx.setLineDash([]);
+
+      curveCtx.fillStyle = ink;
+      curveCtx.font = "800 12px Inter, system-ui, sans-serif";
+      curveCtx.textAlign = "left";
+      curveCtx.fillText("gap", lastX + 18, (trainY + validY) / 2 + 4);
+    }
+
+    function targetFunction(x, difficulty) {
+      const d = difficulty / 10;
+      return 0.52
+        + 0.20 * Math.sin(2 * Math.PI * x)
+        + 0.08 * Math.sin(6 * Math.PI * x * d + 0.8)
+        + 0.045 * Math.cos(10 * Math.PI * x * d);
+    }
+
+    function predictedFunction(x, complexity, trainingScale, difficulty) {
+      const c = complexity / 10;
+      const trueY = targetFunction(x, difficulty);
+
+      if (c < 0.35) {
+        return 0.50 + (x - 0.5) * 0.22 * c;
+      }
+
+      const base = 0.52
+        + 0.20 * Math.sin(2 * Math.PI * x)
+        + c * 0.07 * Math.sin(6 * Math.PI * x * difficulty / 10 + 0.8);
+
+      const wiggle = Math.max(0, c - 0.58) * (1.0 - trainingScale) * 0.34 * Math.sin(28 * Math.PI * x + 0.6)
+        + Math.max(0, c - 0.72) * (1.0 - trainingScale) * 0.18 * Math.cos(45 * Math.PI * x);
+
+      const shrink = trainingScale * 0.9 + 0.1;
+      return lerp(base + wiggle, trueY, Math.max(0, c - 0.35) * 0.22 * shrink);
+    }
+
+    function drawFitCanvas(ctx, canvas, title, trainingScale, complexity, noise, difficulty) {
+      const margins = { left: 36, top: 34, right: 18, bottom: 30 };
+      const { left, top, right, bottom } = margins;
+      const plotW = canvas.width - left - right;
+      const plotH = canvas.height - top - bottom;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = top + plotH * i / 4;
+        ctx.beginPath();
+        ctx.moveTo(left, y);
+        ctx.lineTo(left + plotW, y);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = ink;
+      ctx.font = "850 14px Inter, system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(title, left, 21);
+
+      function xScale(x) { return left + x * plotW; }
+      function yScale(y) { return top + (1 - clamp(y, 0, 1)) * plotH; }
+
+      const sampleCount = trainingScale < 0.5 ? 14 : 85;
+      const noiseAmount = noise / 10 * 0.16 + 0.025;
+
+      for (let i = 0; i < sampleCount; i++) {
+        const x = (i + 0.5) / sampleCount + (Math.random() - 0.5) * 0.01;
+        const y = targetFunction(x, difficulty) + Math.sin(i * 12.9898) * 0.5 * noiseAmount;
+        ctx.beginPath();
+        ctx.arc(xScale(x), yScale(y), trainingScale < 0.5 ? 3.5 : 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(100, 116, 139, 0.55)";
+        ctx.fill();
+      }
+
+      const truePts = [];
+      const predPts = [];
+      for (let i = 0; i <= 150; i++) {
+        const x = i / 150;
+        truePts.push({ x: xScale(x), y: yScale(targetFunction(x, difficulty)) });
+        predPts.push({ x: xScale(x), y: yScale(predictedFunction(x, complexity, trainingScale, difficulty)) });
+      }
+
+      ctx.setLineDash([5, 5]);
+      drawSimplePath(ctx, truePts, mutedColor, 2);
+      ctx.setLineDash([]);
+      drawSimplePath(ctx, predPts, trainColor, 3);
+
+      ctx.fillStyle = muted;
+      ctx.font = "650 11px Inter, system-ui, sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText("dashed = true pattern", left + plotW, top + plotH - 8);
+    }
+
+    function drawSimplePath(ctx, pts, color, width) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.stroke();
+    }
+
+    function diagnose(curves) {
+      const last = curves[curves.length - 1];
+      const gap = last.valid - last.train;
+
+      finalTrain.textContent = last.train.toFixed(2);
+      finalValid.textContent = last.valid.toFixed(2);
+      finalGap.textContent = gap.toFixed(2);
+
+      diagnosisBadge.className = "badge";
+
+      if (last.train > 0.28 && last.valid > 0.32 && gap < 0.12) {
+        diagnosisBadge.classList.add("warn");
+        diagnosisBadge.textContent = "High bias";
+        diagnosisTitle.textContent = "Likely underfitting";
+        diagnosisText.textContent = "Both errors are high and close together. More data alone probably will not fix this. Try a more expressive model, better features, or less regularization.";
+      } else if (gap > 0.16 && last.valid > 0.25) {
+        diagnosisBadge.classList.add("bad");
+        diagnosisBadge.textContent = "High variance";
+        diagnosisTitle.textContent = "Likely overfitting";
+        diagnosisText.textContent = "Training error is much lower than validation error. The model fits the training data too closely. More data, stronger regularization, or a simpler model may help.";
+      } else if (last.valid > 0.30) {
+        diagnosisBadge.classList.add("warn");
+        diagnosisBadge.textContent = "Still difficult";
+        diagnosisTitle.textContent = "Validation error remains high";
+        diagnosisText.textContent = "The gap is not terrible, but validation error is still high. You may need better features, a better model family, or cleaner labels.";
+      } else {
+        diagnosisBadge.classList.add("good");
+        diagnosisBadge.textContent = "Good fit";
+        diagnosisTitle.textContent = "Healthy learning curve";
+        diagnosisText.textContent = "Training and validation error are relatively low and close. This model is generalizing reasonably well. Further gains may come from feature work, tuning, or more data.";
+      }
+    }
+
+    function render() {
+      const complexity = Number(complexityInput.value);
+      const noise = Number(noiseInput.value);
+      const difficulty = Number(difficultyInput.value);
+
+      complexityValue.textContent = complexity;
+      noiseValue.textContent = noise;
+      difficultyValue.textContent = difficulty;
+
+      const { curves, irreducible } = generateCurves(complexity, noise, difficulty);
+      drawLearningCurve(curves, irreducible);
+      drawFitCanvas(fitCtxSmall, fitCanvasSmall, "Small training set", 0.20, complexity, noise, difficulty);
+      drawFitCanvas(fitCtxLarge, fitCanvasLarge, "Large training set", 0.90, complexity, noise, difficulty);
+      diagnose(curves);
+    }
+
+    complexityInput.addEventListener("input", render);
+    noiseInput.addEventListener("input", render);
+    difficultyInput.addEventListener("input", render);
+
+    underfitBtn.addEventListener("click", () => {
+      complexityInput.value = 2;
+      noiseInput.value = 3;
+      difficultyInput.value = 7;
+      render();
+    });
+
+    overfitBtn.addEventListener("click", () => {
+      complexityInput.value = 10;
+      noiseInput.value = 4;
+      difficultyInput.value = 4;
+      render();
+    });
+
+    goodFitBtn.addEventListener("click", () => {
+      complexityInput.value = 6;
+      noiseInput.value = 2;
+      difficultyInput.value = 5;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

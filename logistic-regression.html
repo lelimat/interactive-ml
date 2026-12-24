@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+        <!-- Google tag (gtag.js) -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+          // When you add a page to a homepage category, add its file name (without .html) here too.
+          (function () {
+            var groups = {
+              'Regression': ['linear-regression', 'regularization', 'polynomial'],
+              'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+              'Clustering': ['k-means', 'hclustering', 'dbscan'],
+              'Generalization & Trade-offs': ['bias-variance-trade-off'],
+              'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+              'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+              'Deep Learning': ['backpropagation'],
+              'Getting Started': ['start-here'],
+              'Exercises': ['exercises']
+            };
+            var path = location.pathname;
+            var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+            var group = 'Other';
+            if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+            else if (page === '' || page === 'index') group = 'Homepage';
+            else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+            gtag('config', 'G-51FDLQBX48', { content_group: group });
+          })();
+        </script>
+<title>Interactive Logistic Regression</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <link rel="stylesheet" href="shared-styles.css">
+    <style>
+        /* Logistic Regression specific styles */
+        .equation-display {
+            font-size: 1.1rem; /* Smaller font for logistic equation */
+        }
+
+        .data-point-0 {
+            fill: #e53e3e;
+        }
+
+        .data-point-1 {
+            fill: #38a169;
+        }
+
+        .data-point-0:hover, .data-point-1:hover {
+            r: 8;
+        }
+
+        .sigmoid-curve {
+            stroke: #667eea;
+            stroke-width: 3;
+            fill: none;
+        }
+
+        .threshold-line-chart {
+            stroke: #e53e3e;
+            stroke-width: 2;
+            stroke-dasharray: 5,5;
+            opacity: 0.8;
+        }
+
+        .prediction-line {
+            stroke: #fc8181;
+            stroke-width: 1;
+            stroke-dasharray: 3,3;
+            opacity: 0.6;
+        }
+
+        .threshold-line {
+            background: #fff5f5;
+            border-left: 4px solid #e53e3e;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .legend {
+            background: #f7fafc;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+
+        .legend-color.class-0 {
+            background: #e53e3e;
+        }
+
+        .legend-color.class-1 {
+            background: #38a169;
+        }
+
+        .legend-color.curve {
+            background: #667eea;
+            border-radius: 2px;
+            height: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="title">Interactive Logistic Regression</div>
+            <div class="subtitle">Learn classification algorithms through hands-on exploration</div>
+        </div>
+
+        <div class="educational-content">
+            <div class="concept-section">
+                <div class="concept-title">
+                    <span>🎯</span>
+                    <span>What is Logistic Regression?</span>
+                </div>
+                <div class="concept-content">
+                    Unlike linear regression which predicts continuous numbers, logistic regression is used for <strong>classification</strong> - predicting categories or classes. Despite its name, it's a classification algorithm! It uses the sigmoid function to squeeze any input into a probability between 0 and 1.
+                </div>
+                <div class="formula">p = 1 / (1 + e^-(β₀ + β₁x))</div>
+                <div class="concept-content">
+                    This S-shaped curve is called the <strong>sigmoid function</strong>. It outputs probabilities, and we use a threshold (usually 0.5) to make the final classification decision.
+                </div>
+            </div>
+
+            <div class="concept-section">
+                <div class="concept-title">
+                    <span>📊</span>
+                    <span>Key Components</span>
+                </div>
+                <div class="concept-list">
+                    <ul>
+                        <li><strong>β₀ (Intercept):</strong> Shifts the sigmoid curve left or right. When x=0, this determines the baseline probability.</li>
+                        <li><strong>β₁ (Slope):</strong> Controls how steep the S-curve is. Larger values make the transition from 0 to 1 more abrupt.</li>
+                        <li><strong>Red Points (Class 0):</strong> Data points belonging to the negative class (e.g., "No", "Fail", "Spam").</li>
+                        <li><strong>Green Points (Class 1):</strong> Data points belonging to the positive class (e.g., "Yes", "Pass", "Not Spam").</li>
+                        <li><strong>Blue S-Curve:</strong> The sigmoid function that outputs probabilities from 0 to 1.</li>
+                        <li><strong>Red Dashed Line:</strong> The decision threshold (usually 0.5) - above this line predicts Class 1, below predicts Class 0.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="concept-section">
+                <div class="concept-title">
+                    <span>🧮</span>
+                    <span>How Classification Works</span>
+                </div>
+                <div class="concept-content">
+                    The sigmoid function converts any real number into a probability:
+                </div>
+                <div class="concept-list">
+                    <ul>
+                        <li><strong>Very negative inputs</strong> → probability close to 0 → predict Class 0</li>
+                        <li><strong>Very positive inputs</strong> → probability close to 1 → predict Class 1</li>
+                        <li><strong>Inputs near zero</strong> → probability around 0.5 → uncertain region</li>
+                    </ul>
+                </div>
+                <div class="threshold-line">
+                    <strong>Decision Rule:</strong> If probability > 0.5, predict Class 1. If probability ≤ 0.5, predict Class 0.
+                </div>
+            </div>
+
+            <div class="concept-section">
+                <div class="concept-title">
+                    <span>📏</span>
+                    <span>Performance Metrics</span>
+                </div>
+                <div class="concept-content">
+                    Classification uses different metrics than regression:
+                </div>
+                <div class="concept-list">
+                    <ul>
+                        <li><strong>Accuracy:</strong> Percentage of correct predictions. Simple but can be misleading with imbalanced data.</li>
+                        <li><strong>Log-Loss:</strong> Measures how confident the model is in correct predictions. Lower is better. Heavily penalizes confident wrong predictions.</li>
+                        <li><strong>Precision:</strong> Of all positive predictions, how many were actually correct? Important when false positives are costly.</li>
+                        <li><strong>Recall:</strong> Of all actual positives, how many did we correctly identify? Important when false negatives are costly.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="concept-section">
+                <div class="concept-title">
+                    <span>🎮</span>
+                    <span>Interactive Learning Exercise</span>
+                </div>
+                <div class="concept-list">
+                    <ul>
+                        <li>Adjust the intercept (β₀) to see how it shifts the curve horizontally</li>
+                        <li>Change the slope (β₁) to make the decision boundary steeper or gentler</li>
+                        <li>Watch how the dashed prediction lines show each point's probability</li>
+                        <li>Try to separate the red and green points as cleanly as possible</li>
+                        <li>Observe how the threshold line determines the final classifications</li>
+                        <li>Generate new data and see how different datasets require different curves</li>
+                        <li>Challenge: Can you achieve >90% accuracy? >95%?</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="chart-section">
+                <div class="chart-container">
+                    <svg id="chart"></svg>
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-color class-0"></div>
+                            <span>Class 0 (Negative)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color class-1"></div>
+                            <span>Class 1 (Positive)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color curve"></div>
+                            <span>Sigmoid Curve</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="controls-panel">
+                <div class="control-card">
+                    <div class="card-title">
+                        <span>⚙️</span>
+                        <span>Parameters</span>
+                    </div>
+                    
+                    <div class="parameter-control">
+                        <div class="control-label">
+                            <span>Intercept (β₀)</span>
+                            <span class="control-value" id="intercept-value">0.00</span>
+                        </div>
+                        <input type="range" id="intercept-slider" min="-5" max="5" step="0.1" value="0" class="slider">
+                    </div>
+                    
+                    <div class="parameter-control">
+                        <div class="control-label">
+                            <span>Slope (β₁)</span>
+                            <span class="control-value" id="slope-value">1.00</span>
+                        </div>
+                        <input type="range" id="slope-slider" min="0.1" max="5" step="0.1" value="1" class="slider">
+                    </div>
+                    
+                    <div class="parameter-control">
+                        <div class="control-label">
+                            <span>Threshold</span>
+                            <span class="control-value" id="threshold-value">0.50</span>
+                        </div>
+                        <input type="range" id="threshold-slider" min="0.1" max="0.9" step="0.05" value="0.5" class="slider">
+                    </div>
+                    
+                    <div class="equation-display">
+                        p = 1 / (1 + e^-(<span id="equation">0.00 + 1.00x</span>))
+                    </div>
+                </div>
+                
+                <div class="control-card">
+                    <div class="card-title">
+                        <span>📊</span>
+                        <span>Performance Metrics</span>
+                    </div>
+                    
+                    <div class="metrics-grid">
+                        <div class="metric-item">
+                            <div class="metric-label">Accuracy</div>
+                            <div class="metric-value" id="accuracy-value">0.00%</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-label">Log-Loss</div>
+                            <div class="metric-value" id="logloss-value">0.00</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-label">Precision</div>
+                            <div class="metric-value" id="precision-value">0.00%</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-label">Recall</div>
+                            <div class="metric-value" id="recall-value">0.00%</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="control-card">
+                    <div class="card-title">
+                        <span>🎯</span>
+                        <span>Actions</span>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" onclick="findOptimalParams()">
+                            <span>🎯</span>
+                            <span>Optimize</span>
+                        </button>
+                        <button class="btn btn-secondary" onclick="generateNewData()">
+                            <span>🎲</span>
+                            <span>New Data</span>
+                        </button>
+                        <button class="btn btn-secondary" onclick="resetParams()">
+                            <span>🔄</span>
+                            <span>Reset</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="control-card instructions">
+                    <div class="card-title">
+                        <span>💡</span>
+                        <span>Quick Tips</span>
+                    </div>
+                    <ul>
+                        <li>Adjust parameters to separate classes cleanly</li>
+                        <li>Watch how probabilities change along the curve</li>
+                        <li>Try different thresholds for decision boundary</li>
+                        <li>Observe the trade-off between precision and recall</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Set up dimensions and margins
+        const margin = {top: 20, right: 20, bottom: 60, left: 60};
+        const width = 700 - margin.left - margin.right;
+        const height = 500 - margin.top - margin.bottom;
+        
+        // Create SVG
+        const svg = d3.select("#chart")
+            .attr("width", width + margin.left + margin.right)
+            .attr("height", height + margin.top + margin.bottom);
+        
+        const g = svg.append("g")
+            .attr("transform", `translate(${margin.left},${margin.top})`);
+        
+        // Create scales
+        const xScale = d3.scaleLinear().range([0, width]);
+        const yScale = d3.scaleLinear().range([height, 0]).domain([0, 1]);
+        
+        // Create axes
+        const xAxis = d3.axisBottom(xScale).ticks(8);
+        const yAxis = d3.axisLeft(yScale).ticks(6).tickFormat(d3.format(".1f"));
+        
+        // Add grid lines
+        const xGrid = g.append("g")
+            .attr("class", "grid")
+            .attr("transform", `translate(0,${height})`);
+        
+        const yGrid = g.append("g")
+            .attr("class", "grid");
+        
+        // Add axes
+        const gX = g.append("g")
+            .attr("class", "axis")
+            .attr("transform", `translate(0,${height})`);
+        
+        const gY = g.append("g")
+            .attr("class", "axis");
+        
+        // Add axis labels
+        g.append("text")
+            .attr("class", "axis-label")
+            .attr("transform", `translate(${width/2}, ${height + 45})`)
+            .style("text-anchor", "middle")
+            .text("Feature Value (X)");
+        
+        g.append("text")
+            .attr("class", "axis-label")
+            .attr("transform", "rotate(-90)")
+            .attr("y", 0 - margin.left + 20)
+            .attr("x", 0 - (height / 2))
+            .style("text-anchor", "middle")
+            .text("Probability");
+        
+        // Initialize parameters
+        let data = [];
+        let intercept = 0;
+        let slope = 1;
+        let threshold = 0.5;
+        
+        // Event listeners
+        document.getElementById('intercept-slider').addEventListener('input', function(e) {
+            intercept = parseFloat(e.target.value);
+            updateChart();
+        });
+        
+        document.getElementById('slope-slider').addEventListener('input', function(e) {
+            slope = parseFloat(e.target.value);
+            updateChart();
+        });
+        
+        document.getElementById('threshold-slider').addEventListener('input', function(e) {
+            threshold = parseFloat(e.target.value);
+            updateChart();
+        });
+        
+        // Sigmoid function
+        function sigmoid(x) {
+            return 1 / (1 + Math.exp(-(intercept + slope * x)));
+        }
+        
+        // Generate initial data
+        generateData();
+        
+        function generateData() {
+            data = [];
+            
+            // Generate class 0 points (lower x values, mostly)
+            for (let i = 0; i < 12; i++) {
+                const x = Math.random() * 4 - 2;
+                const baseProb = sigmoid(x);
+                const y = Math.random() < Math.max(0.1, baseProb - 0.3) ? 1 : 0;
+                data.push({x: x, y: y, class: y});
+            }
+            
+            // Generate class 1 points (higher x values, mostly)
+            for (let i = 0; i < 12; i++) {
+                const x = Math.random() * 4 + 1;
+                const baseProb = sigmoid(x);
+                const y = Math.random() < Math.min(0.9, baseProb + 0.2) ? 1 : 0;
+                data.push({x: x, y: y, class: y});
+            }
+            
+            // Add some random points for variety
+            for (let i = 0; i < 6; i++) {
+                const x = Math.random() * 6 - 1;
+                const y = Math.random() < 0.5 ? 1 : 0;
+                data.push({x: x, y: y, class: y});
+            }
+            
+            updateChart();
+        }
+        
+        function updateChart() {
+            // Update x scale based on data
+            const xExtent = d3.extent(data, d => d.x);
+            const padding = (xExtent[1] - xExtent[0]) * 0.1;
+            xScale.domain([xExtent[0] - padding, xExtent[1] + padding]);
+            
+            // Update grid
+            xGrid.call(d3.axisBottom(xScale).tickSize(-height).tickFormat(""))
+                .selectAll("line").attr("class", "grid-line");
+            
+            yGrid.call(d3.axisLeft(yScale).tickSize(-width).tickFormat(""))
+                .selectAll("line").attr("class", "grid-line");
+            
+            // Update axes
+            gX.transition().duration(300).call(xAxis);
+            gY.transition().duration(300).call(yAxis);
+            
+            // Create sigmoid curve data
+            const curveData = [];
+            const xMin = xScale.domain()[0];
+            const xMax = xScale.domain()[1];
+            for (let i = 0; i <= 100; i++) {
+                const x = xMin + (xMax - xMin) * i / 100;
+                curveData.push({x: x, y: sigmoid(x)});
+            }
+            
+            // Update sigmoid curve
+            const line = d3.line()
+                .x(d => xScale(d.x))
+                .y(d => yScale(d.y))
+                .curve(d3.curveCardinal);
+            
+            let sigmoidCurve = g.select(".sigmoid-curve");
+            if (sigmoidCurve.empty()) {
+                sigmoidCurve = g.append("path").attr("class", "sigmoid-curve");
+            }
+            
+            sigmoidCurve
+                .transition()
+                .duration(300)
+                .attr("d", line(curveData));
+            
+            // Add threshold line
+            let thresholdLine = g.select(".threshold-line-chart");
+            if (thresholdLine.empty()) {
+                thresholdLine = g.append("line").attr("class", "threshold-line-chart");
+            }
+            
+            thresholdLine
+                .transition()
+                .duration(300)
+                .attr("x1", 0)
+                .attr("x2", width)
+                .attr("y1", yScale(threshold))
+                .attr("y2", yScale(threshold));
+            
+            // Update data points
+            const circles = g.selectAll(".data-point")
+                .data(data, (d, i) => i);
+            
+            circles.enter()
+                .append("circle")
+                .attr("class", d => `data-point data-point-${d.class}`)
+                .attr("r", 6)
+                .merge(circles)
+                .transition()
+                .duration(300)
+                .attr("cx", d => xScale(d.x))
+                .attr("cy", d => yScale(d.class))
+                .attr("class", d => `data-point data-point-${d.class}`);
+            
+            circles.exit().remove();
+            
+            // Update prediction lines
+            updatePredictionLines();
+            updateMetrics();
+        }
+        
+        function updatePredictionLines() {
+            const predictionLines = g.selectAll(".prediction-line")
+                .data(data);
+            
+            predictionLines.enter()
+                .append("line")
+                .attr("class", "prediction-line")
+                .merge(predictionLines)
+                .transition()
+                .duration(200)
+                .attr("x1", d => xScale(d.x))
+                .attr("y1", d => yScale(d.class))
+                .attr("x2", d => xScale(d.x))
+                .attr("y2", d => yScale(sigmoid(d.x)));
+            
+            predictionLines.exit().remove();
+        }
+        
+        function updateMetrics() {
+            // Calculate predictions
+            const predictions = data.map(d => ({
+                actual: d.class,
+                probability: sigmoid(d.x),
+                predicted: sigmoid(d.x) > threshold ? 1 : 0
+            }));
+            
+            // Calculate metrics
+            const correct = predictions.filter(p => p.actual === p.predicted).length;
+            const accuracy = correct / predictions.length;
+            
+            // Log-loss
+            const logLoss = -predictions.reduce((sum, p) => {
+                const prob = Math.max(0.0001, Math.min(0.9999, p.probability));
+                return sum + (p.actual * Math.log(prob) + (1 - p.actual) * Math.log(1 - prob));
+            }, 0) / predictions.length;
+            
+            // Precision and Recall
+            const tp = predictions.filter(p => p.actual === 1 && p.predicted === 1).length;
+            const fp = predictions.filter(p => p.actual === 0 && p.predicted === 1).length;
+            const fn = predictions.filter(p => p.actual === 1 && p.predicted === 0).length;
+            
+            const precision = tp + fp > 0 ? tp / (tp + fp) : 0;
+            const recall = tp + fn > 0 ? tp / (tp + fn) : 0;
+            
+            // Update display
+            document.getElementById('intercept-value').textContent = intercept.toFixed(2);
+            document.getElementById('slope-value').textContent = slope.toFixed(2);
+            document.getElementById('threshold-value').textContent = threshold.toFixed(2);
+            document.getElementById('equation').textContent = 
+                `${intercept.toFixed(2)} ${slope >= 0 ? '+' : ''} ${slope.toFixed(2)}x`;
+            document.getElementById('accuracy-value').textContent = `${(accuracy * 100).toFixed(1)}%`;
+            document.getElementById('logloss-value').textContent = logLoss.toFixed(3);
+            document.getElementById('precision-value').textContent = `${(precision * 100).toFixed(1)}%`;
+            document.getElementById('recall-value').textContent = `${(recall * 100).toFixed(1)}%`;
+        }
+        
+        // Find optimal parameters using gradient descent-like approach
+        function findOptimalParams() {
+            const optimizeBtn = document.querySelector('.btn-primary');
+            const originalText = optimizeBtn.innerHTML;
+            optimizeBtn.innerHTML = '<span>⏳</span><span>Optimizing...</span>';
+            optimizeBtn.classList.add('optimizing');
+            optimizeBtn.disabled = true;
+            
+            let bestAccuracy = 0;
+            let bestIntercept = intercept;
+            let bestSlope = slope;
+            let bestThreshold = threshold;
+            
+            // Try different parameter combinations
+            for (let i = -4; i <= 4; i += 0.2) {
+                for (let s = 0.2; s <= 4; s += 0.2) {
+                    for (let t = 0.2; t <= 0.8; t += 0.1) {
+                        const tempPredictions = data.map(d => {
+                            const prob = 1 / (1 + Math.exp(-(i + s * d.x)));
+                            return {
+                                actual: d.class,
+                                predicted: prob > t ? 1 : 0
+                            };
+                        });
+                        
+                        const tempAccuracy = tempPredictions.filter(p => p.actual === p.predicted).length / tempPredictions.length;
+                        
+                        if (tempAccuracy > bestAccuracy) {
+                            bestAccuracy = tempAccuracy;
+                            bestIntercept = i;
+                            bestSlope = s;
+                            bestThreshold = t;
+                        }
+                    }
+                }
+            }
+            
+            // Animate to optimal parameters
+            setTimeout(() => {
+                const steps = 30;
+                const interceptStep = (bestIntercept - intercept) / steps;
+                const slopeStep = (bestSlope - slope) / steps;
+                const thresholdStep = (bestThreshold - threshold) / steps;
+                
+                let currentStep = 0;
+                
+                const animateOptimization = () => {
+                    if (currentStep < steps) {
+                        intercept += interceptStep;
+                        slope += slopeStep;
+                        threshold += thresholdStep;
+                        
+                        // Update sliders
+                        document.getElementById('intercept-slider').value = intercept;
+                        document.getElementById('slope-slider').value = slope;
+                        document.getElementById('threshold-slider').value = threshold;
+                        
+                        updateChart();
+                        currentStep++;
+                        
+                        setTimeout(animateOptimization, 50);
+                    } else {
+                        // Final update
+                        intercept = bestIntercept;
+                        slope = bestSlope;
+                        threshold = bestThreshold;
+                        
+                        document.getElementById('intercept-slider').value = intercept;
+                        document.getElementById('slope-slider').value = slope;
+                        document.getElementById('threshold-slider').value = threshold;
+                        
+                        updateChart();
+                        
+                        // Reset button
+                        optimizeBtn.innerHTML = originalText;
+                        optimizeBtn.classList.remove('optimizing');
+                        optimizeBtn.disabled = false;
+                    }
+                };
+                
+                animateOptimization();
+            }, 500);
+        }
+        
+        // Generate new random data
+        function generateNewData() {
+            const btn = event.target.closest('.btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span>🎲</span><span>Generating...</span>';
+            btn.disabled = true;
+            
+            setTimeout(() => {
+                generateData();
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }, 300);
+        }
+        
+        // Reset parameters to default
+        function resetParams() {
+            const btn = event.target.closest('.btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span>🔄</span><span>Resetting...</span>';
+            btn.disabled = true;
+            
+            setTimeout(() => {
+                intercept = 0;
+                slope = 1;
+                threshold = 0.5;
+                
+                document.getElementById('intercept-slider').value = intercept;
+                document.getElementById('slope-slider').value = slope;
+                document.getElementById('threshold-slider').value = threshold;
+                
+                updateChart();
+                
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }, 300);
+        }
+        
+        // Add click interaction to data points
+        g.selectAll(".data-point").on("click", function(event, d) {
+            // Highlight clicked point
+            d3.selectAll(".data-point").style("opacity", 0.7);
+            d3.select(this).style("opacity", 1).attr("r", 8);
+            
+            // Show prediction for this point
+            const prob = sigmoid(d.x);
+            const prediction = prob > threshold ? 1 : 0;
+            
+            // Create tooltip
+            let tooltip = d3.select("body").select(".tooltip");
+            if (tooltip.empty()) {
+                tooltip = d3.select("body").append("div")
+                    .attr("class", "tooltip")
+                    .style("position", "absolute")
+                    .style("background", "rgba(0,0,0,0.8)")
+                    .style("color", "white")
+                    .style("padding", "10px")
+                    .style("border-radius", "5px")
+                    .style("font-size", "12px")
+                    .style("pointer-events", "none")
+                    .style("opacity", 0);
+            }
+            
+            tooltip.transition().duration(200).style("opacity", 1);
+            tooltip.html(`
+                <strong>Data Point</strong><br/>
+                X: ${d.x.toFixed(2)}<br/>
+                Actual: Class ${d.class}<br/>
+                Probability: ${(prob * 100).toFixed(1)}%<br/>
+                Predicted: Class ${prediction}<br/>
+                ${d.class === prediction ? '✅ Correct' : '❌ Incorrect'}
+            `)
+            .style("left", (event.pageX + 10) + "px")
+            .style("top", (event.pageY - 10) + "px");
+            
+            // Reset after delay
+            setTimeout(() => {
+                d3.selectAll(".data-point").style("opacity", 1).attr("r", 6);
+                tooltip.transition().duration(200).style("opacity", 0);
+            }, 3000);
+        });
+        
+        // Initialize the chart
+        updateChart();
+    </script>
+</body>
+</html>

@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- INCLUDE: head.html -->
+  <title>How ML Learns Hidden Patterns — Loan Approval Demo</title>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --card: #ffffff;
+      --text: #172033;
+      --muted: #667085;
+      --border: #e5e9f2;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --good: #15803d;
+      --good-soft: #dcfce7;
+      --bad: #b42318;
+      --bad-soft: #fee4e2;
+      --warning: #b54708;
+      --shadow: 0 12px 30px rgba(20, 28, 58, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #f9fbff 0%, var(--bg) 100%);
+      color: var(--text);
+    }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 36px 0 56px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.4fr 0.6fr;
+      gap: 24px;
+      align-items: stretch;
+      margin-bottom: 24px;
+    }
+
+    .hero-main, .hero-side, .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero-main { padding: 30px; }
+    .hero-side { padding: 24px; display: flex; flex-direction: column; justify-content: center; }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.82rem;
+      letter-spacing: 0.02em;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      line-height: 1.04;
+      letter-spacing: -0.04em;
+    }
+
+    .subtitle {
+      margin: 0;
+      max-width: 760px;
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.65;
+    }
+
+    .hero-side h3 { margin: 0 0 10px; font-size: 1rem; }
+    .hero-side p { margin: 0; color: var(--muted); line-height: 1.6; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 24px;
+    }
+
+    .card { padding: 24px; }
+    .card h2 { margin: 0 0 8px; font-size: 1.2rem; }
+    .card-intro { margin: 0 0 22px; color: var(--muted); line-height: 1.55; }
+
+    .control {
+      border-top: 1px solid var(--border);
+      padding: 18px 0;
+    }
+
+    .control:first-of-type { border-top: 0; padding-top: 0; }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 18px;
+      margin-bottom: 10px;
+    }
+
+    .label-wrap strong { display: block; font-size: 0.98rem; }
+    .label-wrap span { display: block; color: var(--muted); font-size: 0.82rem; margin-top: 3px; }
+    .value { font-weight: 800; color: var(--accent); white-space: nowrap; }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .range-labels {
+      display: flex;
+      justify-content: space-between;
+      color: #98a2b3;
+      font-size: 0.75rem;
+      margin-top: 4px;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 15px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .primary { background: var(--accent); color: white; }
+    .secondary { background: #f2f4f7; color: var(--text); }
+
+    .prediction-grid {
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .score-box, .explanation-box {
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      background: #fbfcff;
+    }
+
+    .score-title { color: var(--muted); font-size: 0.86rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .score-number { font-size: 3.7rem; line-height: 1; font-weight: 900; letter-spacing: -0.05em; margin: 14px 0 8px; }
+    .decision-pill {
+      display: inline-flex;
+      padding: 7px 11px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .meter {
+      height: 12px;
+      background: #eef1f6;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 18px;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, #ef4444 0%, #f59e0b 48%, #22c55e 100%);
+      border-radius: inherit;
+      transition: width 220ms ease;
+    }
+
+    .explanation-box h3 { margin: 0 0 10px; font-size: 1rem; }
+    .explanation-box p { margin: 0; color: var(--muted); line-height: 1.6; }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin: 22px 0 12px;
+    }
+
+    .section-title h3 { margin: 0; font-size: 1rem; }
+    .section-title span { color: var(--muted); font-size: 0.82rem; }
+
+    .contribution-list { display: grid; gap: 10px; }
+
+    .contribution-row {
+      display: grid;
+      grid-template-columns: 145px 1fr 62px;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .contribution-name { font-size: 0.9rem; font-weight: 650; }
+    .contribution-track { height: 10px; border-radius: 999px; background: #eef1f6; overflow: hidden; }
+    .contribution-fill { height: 100%; border-radius: inherit; width: 0; transition: width 220ms ease; }
+    .positive { background: #22c55e; }
+    .negative { background: #ef4444; }
+    .contribution-value { text-align: right; font-variant-numeric: tabular-nums; font-weight: 800; font-size: 0.88rem; }
+
+    .chart-wrap {
+      margin-top: 18px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: white;
+      padding: 16px;
+    }
+
+    canvas { width: 100%; height: 260px; display: block; }
+
+    .legend {
+      display: flex;
+      gap: 18px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    .lesson {
+      margin-top: 24px;
+      padding: 20px 22px;
+      border-radius: 18px;
+      background: #111827;
+      color: white;
+      line-height: 1.6;
+    }
+
+    .lesson strong { color: #c7d2fe; }
+
+    .tiny-note {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 900px) {
+      .hero, .layout, .prediction-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .page { width: min(100% - 20px, 1180px); padding-top: 20px; }
+      .hero-main, .hero-side, .card { border-radius: 16px; }
+      .hero-main, .hero-side, .card { padding: 18px; }
+      .contribution-row { grid-template-columns: 110px 1fr 54px; gap: 8px; }
+      .score-number { font-size: 3rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="hero-main">
+        <div class="eyebrow">Interactive ML Demo</div>
+        <h1>How does a model decide whether to approve a loan?</h1>
+        <p class="subtitle">
+          Adjust the customer profile below. The model combines several signals—not just one rule—to estimate the probability that the loan will be approved.
+        </p>
+      </div>
+      <aside class="hero-side">
+        <h3>Try this</h3>
+        <p>Increase income, then increase debt. Notice how one positive signal can be weakened by another variable.</p>
+      </aside>
+    </section>
+
+    <section class="layout">
+      <div class="card">
+        <h2>Customer profile</h2>
+        <p class="card-intro">Move the sliders and watch the prediction update immediately.</p>
+
+        <div class="control">
+          <div class="control-head">
+            <div class="label-wrap">
+              <strong>Annual income</strong>
+              <span>Higher income usually improves repayment capacity.</span>
+            </div>
+            <div class="value" id="incomeValue"></div>
+          </div>
+          <input id="income" type="range" min="20000" max="180000" step="5000" value="75000" />
+          <div class="range-labels"><span>$20k</span><span>$180k</span></div>
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <div class="label-wrap">
+              <strong>Existing debt</strong>
+              <span>Large debts can offset the benefit of a high income.</span>
+            </div>
+            <div class="value" id="debtValue"></div>
+          </div>
+          <input id="debt" type="range" min="0" max="120000" step="5000" value="20000" />
+          <div class="range-labels"><span>$0</span><span>$120k</span></div>
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <div class="label-wrap">
+              <strong>Late payments</strong>
+              <span>Missed payments are treated as a risk signal.</span>
+            </div>
+            <div class="value" id="lateValue"></div>
+          </div>
+          <input id="latePayments" type="range" min="0" max="8" step="1" value="1" />
+          <div class="range-labels"><span>0</span><span>8</span></div>
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <div class="label-wrap">
+              <strong>Monthly transactions</strong>
+              <span>More activity can indicate a stable financial profile.</span>
+            </div>
+            <div class="value" id="transactionsValue"></div>
+          </div>
+          <input id="transactions" type="range" min="5" max="120" step="5" value="45" />
+          <div class="range-labels"><span>5</span><span>120</span></div>
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <div class="label-wrap">
+              <strong>Requested loan amount</strong>
+              <span>A larger request raises the model's estimate of risk.</span>
+            </div>
+            <div class="value" id="loanValue"></div>
+          </div>
+          <input id="loanAmount" type="range" min="5000" max="100000" step="5000" value="30000" />
+          <div class="range-labels"><span>$5k</span><span>$100k</span></div>
+        </div>
+
+        <div class="button-row">
+          <button class="primary" id="strongProfile">Try a strong profile</button>
+          <button class="secondary" id="riskyProfile">Try a risky profile</button>
+          <button class="secondary" id="reset">Reset</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Model prediction</h2>
+        <p class="card-intro">This is a simplified educational model, designed to reveal how variables work together.</p>
+
+        <div class="prediction-grid">
+          <div class="score-box">
+            <div class="score-title">Approval probability</div>
+            <div class="score-number" id="scoreNumber">50%</div>
+            <div class="decision-pill" id="decisionPill">Review</div>
+            <div class="meter"><div class="meter-fill" id="meterFill"></div></div>
+          </div>
+
+          <div class="explanation-box">
+            <h3>What changed the prediction?</h3>
+            <p id="narrative"></p>
+          </div>
+        </div>
+
+        <div class="section-title">
+          <h3>Feature contributions</h3>
+          <span>Positive values help; negative values hurt.</span>
+        </div>
+        <div id="contributionList" class="contribution-list"></div>
+
+        <div class="section-title">
+          <h3>Income vs. approval probability</h3>
+          <span>Other variables stay fixed.</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="incomeChart" width="720" height="260"></canvas>
+          <div class="legend">
+            <span class="legend-item"><span class="dot" style="background:#4f46e5"></span>Model curve</span>
+            <span class="legend-item"><span class="dot" style="background:#111827"></span>Current customer</span>
+          </div>
+        </div>
+
+        <div class="lesson">
+          <strong>Hidden pattern:</strong> income helps, but the model also compares debt and loan size with income. This means a high salary does not automatically guarantee approval.
+        </div>
+        <p class="tiny-note">For education only. Real lending systems require careful validation, fairness testing, regulatory compliance, and human oversight.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const fields = {
+      income: document.getElementById('income'),
+      debt: document.getElementById('debt'),
+      latePayments: document.getElementById('latePayments'),
+      transactions: document.getElementById('transactions'),
+      loanAmount: document.getElementById('loanAmount')
+    };
+
+    const labels = {
+      income: document.getElementById('incomeValue'),
+      debt: document.getElementById('debtValue'),
+      latePayments: document.getElementById('lateValue'),
+      transactions: document.getElementById('transactionsValue'),
+      loanAmount: document.getElementById('loanValue')
+    };
+
+    const scoreNumber = document.getElementById('scoreNumber');
+    const decisionPill = document.getElementById('decisionPill');
+    const meterFill = document.getElementById('meterFill');
+    const narrative = document.getElementById('narrative');
+    const contributionList = document.getElementById('contributionList');
+    const canvas = document.getElementById('incomeChart');
+    const ctx = canvas.getContext('2d');
+
+    const money = value => new Intl.NumberFormat('en-US', {
+      style: 'currency', currency: 'USD', maximumFractionDigits: 0
+    }).format(value);
+
+    function sigmoid(x) {
+      return 1 / (1 + Math.exp(-x));
+    }
+
+    function getValues(overrides = {}) {
+      return {
+        income: Number(overrides.income ?? fields.income.value),
+        debt: Number(overrides.debt ?? fields.debt.value),
+        latePayments: Number(overrides.latePayments ?? fields.latePayments.value),
+        transactions: Number(overrides.transactions ?? fields.transactions.value),
+        loanAmount: Number(overrides.loanAmount ?? fields.loanAmount.value)
+      };
+    }
+
+    function calculate(values) {
+      const incomeScore = (values.income - 65000) / 45000 * 1.35;
+      const debtScore = -(values.debt / Math.max(values.income, 1)) * 2.1;
+      const lateScore = -values.latePayments * 0.43;
+      const transactionScore = (values.transactions - 35) / 55 * 0.75;
+      const loanScore = -(values.loanAmount / Math.max(values.income, 1)) * 1.6;
+
+      // Interaction: strong income helps less when debt is already large.
+      const debtToIncome = values.debt / Math.max(values.income, 1);
+      const interactionScore = debtToIncome > 0.65 ? -0.55 : (debtToIncome < 0.18 ? 0.28 : 0);
+
+      const intercept = 0.82;
+      const logit = intercept + incomeScore + debtScore + lateScore + transactionScore + loanScore + interactionScore;
+      const probability = sigmoid(logit);
+
+      return {
+        probability,
+        contributions: [
+          { name: 'Income', value: incomeScore },
+          { name: 'Existing debt', value: debtScore },
+          { name: 'Late payments', value: lateScore },
+          { name: 'Transactions', value: transactionScore },
+          { name: 'Loan amount', value: loanScore },
+          { name: 'Feature interaction', value: interactionScore }
+        ]
+      };
+    }
+
+    function updateLabels(values) {
+      labels.income.textContent = money(values.income);
+      labels.debt.textContent = money(values.debt);
+      labels.latePayments.textContent = String(values.latePayments);
+      labels.transactions.textContent = String(values.transactions);
+      labels.loanAmount.textContent = money(values.loanAmount);
+    }
+
+    function updateDecision(probability) {
+      const pct = Math.round(probability * 100);
+      scoreNumber.textContent = pct + '%';
+      meterFill.style.width = pct + '%';
+
+      if (pct >= 70) {
+        decisionPill.textContent = 'Likely approved';
+        decisionPill.style.background = 'var(--good-soft)';
+        decisionPill.style.color = 'var(--good)';
+      } else if (pct >= 45) {
+        decisionPill.textContent = 'Needs review';
+        decisionPill.style.background = '#fff4e5';
+        decisionPill.style.color = 'var(--warning)';
+      } else {
+        decisionPill.textContent = 'Likely declined';
+        decisionPill.style.background = 'var(--bad-soft)';
+        decisionPill.style.color = 'var(--bad)';
+      }
+    }
+
+    function renderContributions(contributions) {
+      contributionList.innerHTML = '';
+      const maxAbs = Math.max(...contributions.map(item => Math.abs(item.value)), 0.1);
+
+      contributions.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'contribution-row';
+
+        const name = document.createElement('div');
+        name.className = 'contribution-name';
+        name.textContent = item.name;
+
+        const track = document.createElement('div');
+        track.className = 'contribution-track';
+
+        const fill = document.createElement('div');
+        fill.className = 'contribution-fill ' + (item.value >= 0 ? 'positive' : 'negative');
+        fill.style.width = Math.max(4, Math.abs(item.value) / maxAbs * 100) + '%';
+        track.appendChild(fill);
+
+        const value = document.createElement('div');
+        value.className = 'contribution-value';
+        value.style.color = item.value >= 0 ? 'var(--good)' : 'var(--bad)';
+        value.textContent = (item.value >= 0 ? '+' : '') + item.value.toFixed(2);
+
+        row.append(name, track, value);
+        contributionList.appendChild(row);
+      });
+    }
+
+    function updateNarrative(values, result) {
+      const positives = result.contributions.filter(x => x.value > 0.15).sort((a,b) => b.value - a.value);
+      const negatives = result.contributions.filter(x => x.value < -0.15).sort((a,b) => a.value - b.value);
+
+      const good = positives.length ? positives[0].name.toLowerCase() : 'the overall profile';
+      const bad = negatives.length ? negatives[0].name.toLowerCase() : 'no major risk factor';
+      const ratio = values.debt / Math.max(values.income, 1);
+
+      let interactionText = '';
+      if (ratio > 0.65) {
+        interactionText = ' The debt-to-income ratio is especially high, so the model adds an extra penalty.';
+      } else if (ratio < 0.18) {
+        interactionText = ' The low debt-to-income ratio creates an extra positive interaction.';
+      }
+
+      narrative.textContent = `The strongest positive signal is ${good}. The largest negative signal is ${bad}.${interactionText}`;
+    }
+
+    function drawChart(values) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(600, rect.width * dpr);
+      canvas.height = 260 * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const width = rect.width;
+      const height = 260;
+      const pad = { left: 48, right: 18, top: 18, bottom: 38 };
+      const plotW = width - pad.left - pad.right;
+      const plotH = height - pad.top - pad.bottom;
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.font = '12px Inter, system-ui, sans-serif';
+      ctx.fillStyle = '#667085';
+      ctx.strokeStyle = '#e5e9f2';
+      ctx.lineWidth = 1;
+
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.top + plotH - (i / 4) * plotH;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(width - pad.right, y);
+        ctx.stroke();
+        ctx.fillText((i * 25) + '%', 8, y + 4);
+      }
+
+      const minIncome = 20000;
+      const maxIncome = 180000;
+      const points = [];
+      for (let i = 0; i <= 40; i++) {
+        const income = minIncome + (maxIncome - minIncome) * i / 40;
+        const p = calculate(getValues({ income })).probability;
+        const x = pad.left + (income - minIncome) / (maxIncome - minIncome) * plotW;
+        const y = pad.top + plotH - p * plotH;
+        points.push({ x, y });
+      }
+
+      ctx.strokeStyle = '#4f46e5';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      points.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+      ctx.stroke();
+
+      const current = calculate(values).probability;
+      const cx = pad.left + (values.income - minIncome) / (maxIncome - minIncome) * plotW;
+      const cy = pad.top + plotH - current * plotH;
+      ctx.fillStyle = '#111827';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#667085';
+      ctx.fillText('$20k', pad.left - 8, height - 12);
+      ctx.fillText('$100k', pad.left + plotW * 0.5 - 18, height - 12);
+      ctx.fillText('$180k', width - pad.right - 34, height - 12);
+    }
+
+    function update() {
+      const values = getValues();
+      const result = calculate(values);
+      updateLabels(values);
+      updateDecision(result.probability);
+      renderContributions(result.contributions);
+      updateNarrative(values, result);
+      drawChart(values);
+    }
+
+    Object.values(fields).forEach(field => field.addEventListener('input', update));
+
+    document.getElementById('strongProfile').addEventListener('click', () => {
+      fields.income.value = 140000;
+      fields.debt.value = 10000;
+      fields.latePayments.value = 0;
+      fields.transactions.value = 90;
+      fields.loanAmount.value = 25000;
+      update();
+    });
+
+    document.getElementById('riskyProfile').addEventListener('click', () => {
+      fields.income.value = 45000;
+      fields.debt.value = 65000;
+      fields.latePayments.value = 5;
+      fields.transactions.value = 20;
+      fields.loanAmount.value = 70000;
+      update();
+    });
+
+    document.getElementById('reset').addEventListener('click', () => {
+      fields.income.value = 75000;
+      fields.debt.value = 20000;
+      fields.latePayments.value = 1;
+      fields.transactions.value = 45;
+      fields.loanAmount.value = 30000;
+      update();
+    });
+
+    window.addEventListener('resize', update);
+    update();
+  </script>
+</body>
+</html>

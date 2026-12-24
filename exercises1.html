@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+        <!-- Google tag (gtag.js) -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+          // When you add a page to a homepage category, add its file name (without .html) here too.
+          (function () {
+            var groups = {
+              'Regression': ['linear-regression', 'regularization', 'polynomial'],
+              'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+              'Clustering': ['k-means', 'hclustering', 'dbscan'],
+              'Generalization & Trade-offs': ['bias-variance-trade-off'],
+              'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+              'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+              'Deep Learning': ['backpropagation'],
+              'Getting Started': ['start-here'],
+              'Exercises': ['exercises']
+            };
+            var path = location.pathname;
+            var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+            var group = 'Other';
+            if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+            else if (page === '' || page === 'index') group = 'Homepage';
+            else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+            gtag('config', 'G-51FDLQBX48', { content_group: group });
+          })();
+        </script>
+<title>Machine Learning Exercises</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .score-board {
+            background: rgba(255,255,255,0.95);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .score-item {
+            text-align: center;
+        }
+
+        .score-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .score-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .exercise-card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 25px;
+            transition: transform 0.3s;
+        }
+
+        .exercise-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .exercise-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .exercise-type {
+            background: #667eea;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .question {
+            font-size: 1.3em;
+            color: #333;
+            margin-bottom: 25px;
+            font-weight: 500;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            border-radius: 10px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1.05em;
+        }
+
+        .option:hover {
+            background: #e9ecef;
+            border-color: #667eea;
+        }
+
+        .option.selected {
+            background: #e7e9ff;
+            border-color: #667eea;
+        }
+
+        .option.correct {
+            background: #d4edda;
+            border-color: #28a745;
+        }
+
+        .option.incorrect {
+            background: #f8d7da;
+            border-color: #dc3545;
+        }
+
+        .ordering-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .ordering-item {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            border-radius: 10px;
+            border: 2px solid #ddd;
+            cursor: move;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.3s;
+        }
+
+        .ordering-item:hover {
+            background: #e9ecef;
+            border-color: #667eea;
+        }
+
+        .ordering-item.dragging {
+            opacity: 0.5;
+        }
+
+        .drag-handle {
+            font-size: 1.2em;
+            color: #999;
+        }
+
+        .item-number {
+            background: #667eea;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .check-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s;
+        }
+
+        .check-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .check-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: 500;
+            display: none;
+        }
+
+        .feedback.show {
+            display: block;
+        }
+
+        .feedback.correct {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #28a745;
+        }
+
+        .feedback.incorrect {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #dc3545;
+        }
+
+        .explanation {
+            margin-top: 10px;
+            font-size: 0.95em;
+            color: #555;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .question {
+                font-size: 1.1em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 Machine Learning Exercises</h1>
+            <p class="subtitle">Test your knowledge with interactive questions</p>
+        </header>
+
+        <div class="score-board">
+            <div class="score-item">
+                <div class="score-label">Correct</div>
+                <div class="score-value" id="correct-count">0</div>
+            </div>
+            <div class="score-item">
+                <div class="score-label">Attempted</div>
+                <div class="score-value" id="attempted-count">0</div>
+            </div>
+            <div class="score-item">
+                <div class="score-label">Accuracy</div>
+                <div class="score-value" id="accuracy">0%</div>
+            </div>
+        </div>
+
+        <!-- Exercise 1: Multiple Choice - Regression -->
+        <div class="exercise-card">
+            <div class="exercise-header">
+                <span class="exercise-type">Multiple Choice</span>
+                <span style="color: #999;">Regression</span>
+            </div>
+            <div class="question">Which algorithm is NOT typically used for regression tasks?</div>
+            <div class="options" data-exercise="1" data-correct="2">
+                <div class="option" data-value="0">Linear Regression</div>
+                <div class="option" data-value="1">Random Forest Regressor</div>
+                <div class="option" data-value="2">K-Means</div>
+                <div class="option" data-value="3">Support Vector Regression (SVR)</div>
+            </div>
+            <button class="check-btn" onclick="checkMultipleChoice(1)">Check Answer</button>
+            <div class="feedback" id="feedback-1">
+                <div class="feedback-text"></div>
+                <div class="explanation"></div>
+            </div>
+        </div>
+
+        <!-- Exercise 2: Ordering - ML Pipeline -->
+        <div class="exercise-card">
+            <div class="exercise-header">
+                <span class="exercise-type">Ordering</span>
+                <span style="color: #999;">ML Pipeline</span>
+            </div>
+            <div class="question">Arrange these steps in the correct order for a typical ML project:</div>
+            <div class="ordering-container" id="ordering-1" data-correct="0,1,2,3,4">
+                <div class="ordering-item" draggable="true" data-id="0">
+                    <span class="drag-handle">☰</span>
+                    <span class="item-number">1</span>
+                    <span>Data Collection</span>
+                </div>
+                <div class="ordering-item" draggable="true" data-id="1">
+                    <span class="drag-handle">☰</span>
+                    <span class="item-number">2</span>
+                    <span>Feature Engineering</span>
+                </div>
+                <div class="ordering-item" draggable="true" data-id="2">
+                    <span class="drag-handle">☰</span>
+                    <span class="item-number">3</span>
+                    <span>Model Training</span>
+                </div>
+                <div class="ordering-item" draggable="true" data-id="3">
+                    <span class="drag-handle">☰</span>
+                    <span class="item-number">4</span>
+                    <span>Model Evaluation</span>
+                </div>
+                <div class="ordering-item" draggable="true" data-id="4">
+                    <span class="drag-handle">☰</span>
+                    <span class="item-number">5</span>
+                    <span>Model Deployment</span>
+                </div>
+            </div>
+            <button class="check-btn" onclick="checkOrdering(1)">Check Order</button>
+            <div class="feedback" id="feedback-ordering-1">
+                <div class="feedback-text"></div>
+                <div class="explanation"></div>
+            </div>
+        </div>
+
+        <!-- Exercise 3: Multiple Choice - Classification -->
+        <div class="exercise-card">
+            <div class="exercise-header">
+                <span class="exercise-type">Multiple Choice</span>
+                <span style="color: #999;">Classification</span>
+            </div>
+            <div class="question">Which metric is most appropriate for evaluating a model on an imbalanced dataset?</div>
+            <div class="options" data-exercise="3" data-correct="2">
+                <div class="option" data-value="0">Accuracy</div>
+                <div class="option" data-value="1">Mean Squared Error</div>
+                <div class="option" data-value="2">F1-Score</div>
+                <div class="option" data-value="3">R-squared</div>
+            </div>
+            <button class="check-btn" onclick="checkMultipleChoice(3)">Check Answer</button>
+            <div class="feedback" id="feedback-3">
+                <div class="feedback-text"></div>
+                <div class="explanation"></div>
+            </div>
+        </div>
+
+        <!-- Exercise 4: Multiple Choice - Neural Networks -->
+        <div class="exercise-card">
+            <div class="exercise-header">
+                <span class="exercise-type">Multiple Choice</span>
+                <span style="color: #999;">Neural Networks</span>
+            </div>
+            <div class="question">What is the primary purpose of using an activation function in neural networks?</div>
+            <div class="options" data-exercise="4" data-correct="1">
+                <div class="option" data-value="0">To speed up training</div>
+                <div class="option" data-value="1">To introduce non-linearity</div>
+                <div class="option" data-value="2">To prevent overfitting</div>
+                <div class="option" data-value="3">To reduce memory usage</div>
+            </div>
+            <button class="check-btn" onclick="checkMultipleChoice(4)">Check Answer</button>
+            <div class="feedback" id="feedback-4">
+                <div class="feedback-text"></div>
+                <div class="explanation"></div>
+            </div>
+        </div>
+
+        <!-- Exercise 5: Ordering - Cross-Validation -->
+        <div class="exercise-card">
+            <div class="exercise-header">
+                <span class="exercise-type">Ordering</span>
+                <span style="color: #999;">Model Validation</span>
+            </div>
+            <div class="question">Arrange these steps for K-Fold Cross-Validation in the correct order:</div>
+            <div class="ordering-container" id="ordering-2" data-correct="0,1,2,3,4">
+                <div class="ordering-item" draggable="true" data-id="0">
+                    <span class="drag-handle">☰</span>
+                    <span class="item-number">1</span>
+                    <span>Split data into K folds</span>
+                </div>
+                <div class="ordering-item" draggable="true" data-id="1">
+                    <span class="drag-handle">☰</span>
+                    <span class="item-number">2</span>
+                    <span>Select one fold as validation set</span>
+                </div>
+                <div class="ordering-item" draggable="true" data-id="2">
+                    <span class="drag-handle">☰</span>
+                    <span class="item-number">3</span>
+                    <span>Train model on remaining K-1 folds</span>
+                </div>
+                <div class="ordering-item" draggable="true" data-id="3">
+                    <span class="drag-handle">☰</span>
+                    <span class="item-number">4</span>
+                    <span>Evaluate model on validation fold</span>
+                </div>
+                <div class="ordering-item" draggable="true" data-id="4">
+                    <span class="drag-handle">☰</span>
+                    <span class="item-number">5</span>
+                    <span>Repeat for all K folds and average results</span>
+                </div>
+            </div>
+            <button class="check-btn" onclick="checkOrdering(2)">Check Order</button>
+            <div class="feedback" id="feedback-ordering-2">
+                <div class="feedback-text"></div>
+                <div class="explanation"></div>
+            </div>
+        </div>
+
+        <!-- Exercise 6: Multiple Choice - Feature Engineering -->
+        <div class="exercise-card">
+            <div class="exercise-header">
+                <span class="exercise-type">Multiple Choice</span>
+                <span style="color: #999;">Feature Engineering</span>
+            </div>
+            <div class="question">Which technique is used to handle categorical variables with many unique values?</div>
+            <div class="options" data-exercise="6" data-correct="2">
+                <div class="option" data-value="0">StandardScaler</div>
+                <div class="option" data-value="1">PCA</div>
+                <div class="option" data-value="2">Target Encoding</div>
+                <div class="option" data-value="3">Min-Max Normalization</div>
+            </div>
+            <button class="check-btn" onclick="checkMultipleChoice(6)">Check Answer</button>
+            <div class="feedback" id="feedback-6">
+                <div class="feedback-text"></div>
+                <div class="explanation"></div>
+            </div>
+        </div>
+
+        <!-- Exercise 7: Multiple Choice - Clustering -->
+        <div class="exercise-card">
+            <div class="exercise-header">
+                <span class="exercise-type">Multiple Choice</span>
+                <span style="color: #999;">Clustering</span>
+            </div>
+            <div class="question">Which clustering algorithm does NOT require specifying the number of clusters beforehand?</div>
+            <div class="options" data-exercise="7" data-correct="2">
+                <div class="option" data-value="0">K-Means</div>
+                <div class="option" data-value="1">K-Medoids</div>
+                <div class="option" data-value="2">DBSCAN</div>
+                <div class="option" data-value="3">Gaussian Mixture Models</div>
+            </div>
+            <button class="check-btn" onclick="checkMultipleChoice(7)">Check Answer</button>
+            <div class="feedback" id="feedback-7">
+                <div class="feedback-text"></div>
+                <div class="explanation"></div>
+            </div>
+        </div>
+
+        <!-- Exercise 8: Multiple Choice - Hyperparameter Tuning -->
+        <div class="exercise-card">
+            <div class="exercise-header">
+                <span class="exercise-type">Multiple Choice</span>
+                <span style="color: #999;">Hyperparameter Tuning</span>
+            </div>
+            <div class="question">Which hyperparameter tuning method is generally more efficient than Grid Search?</div>
+            <div class="options" data-exercise="8" data-correct="1">
+                <div class="option" data-value="0">Manual tuning</div>
+                <div class="option" data-value="1">Random Search</div>
+                <div class="option" data-value="2">Trial and error</div>
+                <div class="option" data-value="3">Default parameters</div>
+            </div>
+            <button class="check-btn" onclick="checkMultipleChoice(8)">Check Answer</button>
+            <div class="feedback" id="feedback-8">
+                <div class="feedback-text"></div>
+                <div class="explanation"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let score = {
+            correct: 0,
+            attempted: 0
+        };
+
+        const explanations = {
+            1: {
+                correct: "Correct! K-Means is a clustering algorithm, not a regression algorithm.",
+                incorrect: "Not quite. K-Means is used for clustering (unsupervised learning), not regression. The other options are all regression algorithms.",
+                detail: "K-Means groups data points into clusters based on similarity, while regression algorithms predict continuous values."
+            },
+            3: {
+                correct: "Excellent! F1-Score balances precision and recall, making it ideal for imbalanced datasets.",
+                incorrect: "Accuracy can be misleading on imbalanced datasets. F1-Score is better as it considers both precision and recall.",
+                detail: "In imbalanced datasets, a model could achieve high accuracy by simply predicting the majority class. F1-Score provides a better measure of model performance."
+            },
+            4: {
+                correct: "Perfect! Activation functions introduce non-linearity, allowing neural networks to learn complex patterns.",
+                incorrect: "The main purpose of activation functions is to introduce non-linearity into the network.",
+                detail: "Without activation functions, a neural network would just be a series of linear transformations, equivalent to a single layer. Non-linearity enables learning complex relationships."
+            },
+            6: {
+                correct: "Right! Target encoding replaces categories with their mean target value, useful for high cardinality features.",
+                incorrect: "Target encoding is the best choice here as it handles high-cardinality categorical variables efficiently.",
+                detail: "Target encoding (or mean encoding) replaces each category with the mean of the target variable for that category, reducing dimensionality while preserving information."
+            },
+            7: {
+                correct: "Correct! DBSCAN automatically determines the number of clusters based on density.",
+                incorrect: "DBSCAN is density-based and doesn't require you to specify the number of clusters upfront.",
+                detail: "DBSCAN (Density-Based Spatial Clustering) groups together points that are closely packed, marking outliers as noise. It discovers clusters of arbitrary shape."
+            },
+            8: {
+                correct: "Yes! Random Search often finds good hyperparameters faster by sampling randomly instead of exhaustively.",
+                incorrect: "Random Search is more efficient than Grid Search because it doesn't exhaustively try all combinations.",
+                detail: "Random Search samples hyperparameter combinations randomly. Research shows it often finds optimal values faster than Grid Search, especially when some hyperparameters matter more than others."
+            },
+            'ordering-1': {
+                correct: "Perfect! This is the standard ML pipeline flow.",
+                incorrect: "Not quite. The typical flow is: Data Collection → Feature Engineering → Model Training → Model Evaluation → Model Deployment.",
+                detail: "Each step builds on the previous one: collect data, prepare features, train the model, evaluate its performance, and finally deploy it to production."
+            },
+            'ordering-2': {
+                correct: "Excellent! You understand the K-Fold Cross-Validation process.",
+                incorrect: "The correct order follows a systematic validation approach for each fold.",
+                detail: "K-Fold CV divides data into K parts, then iteratively uses each part as validation while training on the rest. The final performance is the average across all folds."
+            }
+        };
+
+        // Multiple Choice Logic
+        function checkMultipleChoice(exerciseId) {
+            const container = document.querySelector(`[data-exercise="${exerciseId}"]`);
+            const options = container.querySelectorAll('.option');
+            const correctAnswer = parseInt(container.dataset.correct);
+            const feedback = document.getElementById(`feedback-${exerciseId}`);
+            const btn = event.target;
+            
+            let selectedValue = null;
+            options.forEach(option => {
+                if (option.classList.contains('selected')) {
+                    selectedValue = parseInt(option.dataset.value);
+                }
+            });
+
+            if (selectedValue === null) {
+                alert('Please select an answer first!');
+                return;
+            }
+
+            score.attempted++;
+            const isCorrect = selectedValue === correctAnswer;
+            if (isCorrect) score.correct++;
+
+            options.forEach(option => {
+                const value = parseInt(option.dataset.value);
+                option.style.pointerEvents = 'none';
+                if (value === correctAnswer) {
+                    option.classList.add('correct');
+                } else if (value === selectedValue && !isCorrect) {
+                    option.classList.add('incorrect');
+                }
+            });
+
+            feedback.classList.add('show', isCorrect ? 'correct' : 'incorrect');
+            feedback.querySelector('.feedback-text').textContent = isCorrect ? 
+                explanations[exerciseId].correct : 
+                explanations[exerciseId].incorrect;
+            feedback.querySelector('.explanation').textContent = explanations[exerciseId].detail;
+            
+            btn.disabled = true;
+            updateScore();
+        }
+
+        // Add click handlers for multiple choice options
+        document.querySelectorAll('.options').forEach(container => {
+            container.querySelectorAll('.option').forEach(option => {
+                option.addEventListener('click', function() {
+                    if (this.style.pointerEvents === 'none') return;
+                    container.querySelectorAll('.option').forEach(opt => opt.classList.remove('selected'));
+                    this.classList.add('selected');
+                });
+            });
+        });
+
+        // Drag and Drop Logic
+        let draggedElement = null;
+
+        document.querySelectorAll('.ordering-item').forEach(item => {
+            item.addEventListener('dragstart', function(e) {
+                draggedElement = this;
+                this.classList.add('dragging');
+            });
+
+            item.addEventListener('dragend', function() {
+                this.classList.remove('dragging');
+            });
+
+            item.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                const container = this.parentElement;
+                const afterElement = getDragAfterElement(container, e.clientY);
+                if (afterElement == null) {
+                    container.appendChild(draggedElement);
+                } else {
+                    container.insertBefore(draggedElement, afterElement);
+                }
+            });
+        });
+
+        function getDragAfterElement(container, y) {
+            const draggableElements = [...container.querySelectorAll('.ordering-item:not(.dragging)')];
+            
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+                
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset: offset, element: child };
+                } else {
+                    return closest;
+                }
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+
+        function checkOrdering(exerciseId) {
+            const container = document.getElementById(`ordering-${exerciseId}`);
+            const items = container.querySelectorAll('.ordering-item');
+            const correctOrder = container.dataset.correct.split(',');
+            const currentOrder = Array.from(items).map(item => item.dataset.id);
+            
+            score.attempted++;
+            const isCorrect = JSON.stringify(currentOrder) === JSON.stringify(correctOrder);
+            if (isCorrect) score.correct++;
+
+            items.forEach(item => {
+                item.draggable = false;
+                item.style.cursor = 'default';
+            });
+
+            const feedback = document.getElementById(`feedback-ordering-${exerciseId}`);
+            feedback.classList.add('show', isCorrect ? 'correct' : 'incorrect');
+            feedback.querySelector('.feedback-text').textContent = isCorrect ? 
+                explanations[`ordering-${exerciseId}`].correct : 
+                explanations[`ordering-${exerciseId}`].incorrect;
+            feedback.querySelector('.explanation').textContent = explanations[`ordering-${exerciseId}`].detail;
+            
+            event.target.disabled = true;
+            updateScore();
+        }
+
+        function updateScore() {
+            document.getElementById('correct-count').textContent = score.correct;
+            document.getElementById('attempted-count').textContent = score.attempted;
+            const accuracy = score.attempted > 0 ? Math.round((score.correct / score.attempted) * 100) : 0;
+            document.getElementById('accuracy').textContent = accuracy + '%';
+        }
+    </script>
+</body>
+</html>

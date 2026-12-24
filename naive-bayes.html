@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+        <!-- Google tag (gtag.js) -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+          // When you add a page to a homepage category, add its file name (without .html) here too.
+          (function () {
+            var groups = {
+              'Regression': ['linear-regression', 'regularization', 'polynomial'],
+              'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+              'Clustering': ['k-means', 'hclustering', 'dbscan'],
+              'Generalization & Trade-offs': ['bias-variance-trade-off'],
+              'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+              'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+              'Deep Learning': ['backpropagation'],
+              'Getting Started': ['start-here'],
+              'Exercises': ['exercises']
+            };
+            var path = location.pathname;
+            var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+            var group = 'Other';
+            if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+            else if (page === '' || page === 'index') group = 'Homepage';
+            else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+            gtag('config', 'G-51FDLQBX48', { content_group: group });
+          })();
+        </script>
+<title>Interactive Naive Bayes Learning Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .section {
+            margin-bottom: 40px;
+            padding: 25px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e0e0e0;
+        }
+
+        .section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+            font-size: 1.5em;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .control-group {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+
+        .control-group:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .control-group input, .control-group select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .control-group input:focus, .control-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .results {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 5px solid #667eea;
+        }
+
+        .probability-display {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .probability-card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .probability-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .probability-card h4 {
+            color: #495057;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .probability-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .probability-bar {
+            width: 100%;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .probability-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .formula-display {
+            background: #f8f9fa;
+            border: 2px solid #dee2e6;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            overflow-x: auto;
+        }
+
+        .highlight {
+            background: rgba(102, 126, 234, 0.1);
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+
+        .prediction-result {
+            text-align: center;
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 12px;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .prediction-positive {
+            background: linear-gradient(135deg, #d4edda, #c3e6cb);
+            color: #155724;
+            border: 2px solid #c3e6cb;
+        }
+
+        .prediction-negative {
+            background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+            color: #721c24;
+            border: 2px solid #f5c6cb;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .data-table th, .data-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .data-table th {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            font-weight: 600;
+        }
+
+        .data-table tr:hover {
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .explanation {
+            background: rgba(102, 126, 234, 0.05);
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+            font-style: italic;
+            color: #495057;
+        }
+
+        .step {
+            margin: 15px 0;
+            padding: 10px;
+            background: rgba(118, 75, 162, 0.05);
+            border-radius: 8px;
+            border-left: 3px solid #764ba2;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .controls {
+                grid-template-columns: 1fr;
+            }
+            
+            .probability-display {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Interactive Naive Bayes Algorithm</h1>
+        <p class="subtitle">Learn how Naive Bayes classification works through interactive examples</p>
+
+        <div class="section">
+            <h2>📚 What is Naive Bayes?</h2>
+            <p class="explanation">
+                <strong>Naive Bayes is a probabilistic machine learning algorithm</strong> based on Bayes' theorem. It's called "naive" because it assumes that all features are independent of each other given the class label - which is rarely true in real life, but often works surprisingly well in practice!
+            </p>
+            
+            <div class="step">
+                <strong>🎯 The Goal:</strong> Given some features (like words in an email or weather conditions), predict which class an example belongs to (like spam/ham or play/don't play tennis).
+            </div>
+            
+            <h3>🧮 Bayes' Theorem</h3>
+            <div class="formula-display">
+P(Class | Features) = P(Features | Class) × P(Class) / P(Features)
+            </div>
+            <p class="explanation">
+                In plain English: "The probability that this belongs to a class, given the features we observe, equals the probability of seeing these features in that class, times how common that class is, divided by how common these features are overall."
+            </p>
+
+            <h3>🔍 Key Components</h3>
+            <div class="probability-display">
+                <div class="probability-card">
+                    <h4>Prior P(Class)</h4>
+                    <p>How common is each class in our training data? If 40% of emails are spam, then P(Spam) = 0.4</p>
+                </div>
+                <div class="probability-card">
+                    <h4>Likelihood P(Feature|Class)</h4>
+                    <p>How often does each feature appear in each class? How often does "free" appear in spam vs. ham emails?</p>
+                </div>
+                <div class="probability-card">
+                    <h4>Posterior P(Class|Features)</h4>
+                    <p>Our final answer! The probability that an example belongs to each class given the features we observed.</p>
+                </div>
+            </div>
+
+            <br />
+            <h3>⚡ Why "Naive"?</h3>
+            <p class="explanation">
+                The algorithm assumes all features are <strong>independent</strong> given the class. For example, it assumes that finding "free" and "money" in an email are independent events when we know it's spam. In reality, spam emails that mention "free" are more likely to also mention "money" - but ignoring this dependency often still gives good results!
+            </p>
+
+            <h3>✨ Advantages</h3>
+            <div class="step">
+                <strong>Fast & Simple:</strong> Easy to implement and computationally efficient
+            </div>
+            <div class="step">
+                <strong>Works with Small Data:</strong> Doesn't need huge datasets to perform well
+            </div>
+            <div class="step">
+                <strong>Handles Multiple Classes:</strong> Can classify into more than just two categories
+            </div>
+            <div class="step">
+                <strong>Probabilistic Output:</strong> Gives confidence scores, not just predictions
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🎯 Email Spam Classification Example</h2>
+            <p class="explanation">
+                Naive Bayes is commonly used for spam detection. Adjust the word frequencies below to see how the algorithm classifies emails in real-time.
+            </p>
+            
+            <div class="controls">
+                <div class="control-group">
+                    <label for="word1Count">Word "free" count:</label>
+                    <input type="number" id="word1Count" min="0" max="10" value="2">
+                </div>
+                <div class="control-group">
+                    <label for="word2Count">Word "money" count:</label>
+                    <input type="number" id="word2Count" min="0" max="10" value="1">
+                </div>
+                <div class="control-group">
+                    <label for="word3Count">Word "meeting" count:</label>
+                    <input type="number" id="word3Count" min="0" max="10" value="0">
+                </div>
+                <div class="control-group">
+                    <label for="priorSpam">Prior P(Spam):</label>
+                    <input type="range" id="priorSpam" min="0.1" max="0.9" step="0.05" value="0.4">
+                    <span id="priorSpamValue">0.4</span>
+                </div>
+            </div>
+
+            <div class="results">
+                <h3>Classification Results</h3>
+                <div class="formula-display" id="spamFormula"></div>
+                <div class="probability-display">
+                    <div class="probability-card">
+                        <h4>P(Spam | Email)</h4>
+                        <div class="probability-value" id="spamProb">0.00</div>
+                        <div class="probability-bar">
+                            <div class="probability-fill" id="spamBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="probability-card">
+                        <h4>P(Ham | Email)</h4>
+                        <div class="probability-value" id="hamProb">0.00</div>
+                        <div class="probability-bar">
+                            <div class="probability-fill" id="hamBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+                <div id="spamPrediction" class="prediction-result"></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🌤️ Weather Prediction Example</h2>
+            <p class="explanation">
+                Predict whether someone will play tennis based on weather conditions. This classic example demonstrates categorical features.
+            </p>
+            
+            <div class="controls">
+                <div class="control-group">
+                    <label for="outlook">Outlook:</label>
+                    <select id="outlook">
+                        <option value="sunny">Sunny</option>
+                        <option value="overcast">Overcast</option>
+                        <option value="rainy">Rainy</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label for="temperature">Temperature:</label>
+                    <select id="temperature">
+                        <option value="hot">Hot</option>
+                        <option value="mild">Mild</option>
+                        <option value="cool">Cool</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label for="humidity">Humidity:</label>
+                    <select id="humidity">
+                        <option value="high">High</option>
+                        <option value="normal">Normal</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label for="wind">Wind:</label>
+                    <select id="wind">
+                        <option value="weak">Weak</option>
+                        <option value="strong">Strong</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="results">
+                <h3>Tennis Prediction Results</h3>
+                <div class="formula-display" id="tennisFormula"></div>
+                <div class="probability-display">
+                    <div class="probability-card">
+                        <h4>P(Play | Conditions)</h4>
+                        <div class="probability-value" id="playProb">0.00</div>
+                        <div class="probability-bar">
+                            <div class="probability-fill" id="playBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="probability-card">
+                        <h4>P(Don't Play | Conditions)</h4>
+                        <div class="probability-value" id="dontPlayProb">0.00</div>
+                        <div class="probability-bar">
+                            <div class="probability-fill" id="dontPlayBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+                <div id="tennisPrediction" class="prediction-result"></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>📊 Training Data</h2>
+            <p class="explanation">
+                These are the datasets used to train our Naive Bayes models. The algorithm learns from these examples to make predictions.
+            </p>
+            
+            <h3>Email Classification Training Data</h3>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Email Type</th>
+                        <th>"free" frequency</th>
+                        <th>"money" frequency</th>
+                        <th>"meeting" frequency</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Spam</td><td>0.8</td><td>0.7</td><td>0.1</td></tr>
+                    <tr><td>Ham</td><td>0.2</td><td>0.1</td><td>0.6</td></tr>
+                </tbody>
+            </table>
+
+            <h3>Tennis Playing Training Data</h3>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Outlook</th>
+                        <th>Temperature</th>
+                        <th>Humidity</th>
+                        <th>Wind</th>
+                        <th>Play Tennis?</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Sunny</td><td>Hot</td><td>High</td><td>Weak</td><td>No</td></tr>
+                    <tr><td>Sunny</td><td>Hot</td><td>High</td><td>Strong</td><td>No</td></tr>
+                    <tr><td>Overcast</td><td>Hot</td><td>High</td><td>Weak</td><td>Yes</td></tr>
+                    <tr><td>Rainy</td><td>Mild</td><td>High</td><td>Weak</td><td>Yes</td></tr>
+                    <tr><td>Rainy</td><td>Cool</td><td>Normal</td><td>Weak</td><td>Yes</td></tr>
+                    <tr><td>Rainy</td><td>Cool</td><td>Normal</td><td>Strong</td><td>No</td></tr>
+                    <tr><td>Overcast</td><td>Cool</td><td>Normal</td><td>Strong</td><td>Yes</td></tr>
+                    <tr><td>Sunny</td><td>Mild</td><td>High</td><td>Weak</td><td>No</td></tr>
+                    <tr><td>Sunny</td><td>Cool</td><td>Normal</td><td>Weak</td><td>Yes</td></tr>
+                    <tr><td>Rainy</td><td>Mild</td><td>Normal</td><td>Weak</td><td>Yes</td></tr>
+                    <tr><td>Sunny</td><td>Mild</td><td>Normal</td><td>Strong</td><td>Yes</td></tr>
+                    <tr><td>Overcast</td><td>Mild</td><td>High</td><td>Strong</td><td>Yes</td></tr>
+                    <tr><td>Overcast</td><td>Hot</td><td>Normal</td><td>Weak</td><td>Yes</td></tr>
+                    <tr><td>Rainy</td><td>Mild</td><td>High</td><td>Strong</td><td>No</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <h2>🧠 How Naive Bayes Works</h2>
+            <div class="step">
+                <strong>Step 1:</strong> Calculate prior probabilities P(Class) from training data
+            </div>
+            <div class="step">
+                <strong>Step 2:</strong> Calculate likelihood P(Feature|Class) for each feature given each class
+            </div>
+            <div class="step">
+                <strong>Step 3:</strong> Apply Bayes' theorem: P(Class|Features) ∝ P(Class) × ∏P(Feature|Class)
+            </div>
+            <div class="step">
+                <strong>Step 4:</strong> Normalize probabilities so they sum to 1
+            </div>
+            <div class="step">
+                <strong>Step 5:</strong> Choose the class with highest probability
+            </div>
+            
+        </div>
+    </div>
+
+    <script>
+        // Email spam classification data
+        const emailData = {
+            spam: {
+                prior: 0.4,
+                features: {
+                    'free': 0.8,
+                    'money': 0.7,
+                    'meeting': 0.1
+                }
+            },
+            ham: {
+                prior: 0.6,
+                features: {
+                    'free': 0.2,
+                    'money': 0.1,
+                    'meeting': 0.6
+                }
+            }
+        };
+
+        // Tennis playing data
+        const tennisData = {
+            yes: {
+                prior: 9/14,
+                features: {
+                    outlook: { sunny: 2/9, overcast: 4/9, rainy: 3/9 },
+                    temperature: { hot: 2/9, mild: 4/9, cool: 3/9 },
+                    humidity: { high: 3/9, normal: 6/9 },
+                    wind: { weak: 6/9, strong: 3/9 }
+                }
+            },
+            no: {
+                prior: 5/14,
+                features: {
+                    outlook: { sunny: 3/5, overcast: 0/5, rainy: 2/5 },
+                    temperature: { hot: 2/5, mild: 2/5, cool: 1/5 },
+                    humidity: { high: 4/5, normal: 1/5 },
+                    wind: { weak: 2/5, strong: 3/5 }
+                }
+            }
+        };
+
+        function updateSpamClassification() {
+            const word1Count = parseInt(document.getElementById('word1Count').value);
+            const word2Count = parseInt(document.getElementById('word2Count').value);
+            const word3Count = parseInt(document.getElementById('word3Count').value);
+            const priorSpam = parseFloat(document.getElementById('priorSpam').value);
+            
+            document.getElementById('priorSpamValue').textContent = priorSpam.toFixed(2);
+            
+            // Update priors
+            emailData.spam.prior = priorSpam;
+            emailData.ham.prior = 1 - priorSpam;
+            
+            // Calculate probabilities
+            let spamScore = emailData.spam.prior;
+            let hamScore = emailData.ham.prior;
+            
+            // Apply word counts
+            spamScore *= Math.pow(emailData.spam.features.free, word1Count);
+            spamScore *= Math.pow(emailData.spam.features.money, word2Count);
+            spamScore *= Math.pow(emailData.spam.features.meeting, word3Count);
+            
+            hamScore *= Math.pow(emailData.ham.features.free, word1Count);
+            hamScore *= Math.pow(emailData.ham.features.money, word2Count);
+            hamScore *= Math.pow(emailData.ham.features.meeting, word3Count);
+            
+            // Normalize
+            const total = spamScore + hamScore;
+            const spamProb = spamScore / total;
+            const hamProb = hamScore / total;
+            
+            // Update display
+            document.getElementById('spamProb').textContent = spamProb.toFixed(3);
+            document.getElementById('hamProb').textContent = hamProb.toFixed(3);
+            document.getElementById('spamBar').style.width = (spamProb * 100) + '%';
+            document.getElementById('hamBar').style.width = (hamProb * 100) + '%';
+            
+            // Show formula
+            const formula = `
+P(Spam|Email) = P(Spam) × P(free)^${word1Count} × P(money)^${word2Count} × P(meeting)^${word3Count}
+              = ${priorSpam.toFixed(2)} × ${emailData.spam.features.free.toFixed(2)}^${word1Count} × ${emailData.spam.features.money.toFixed(2)}^${word2Count} × ${emailData.spam.features.meeting.toFixed(2)}^${word3Count}
+              = ${spamScore.toFixed(4)} (unnormalized)
+              = ${spamProb.toFixed(3)} (normalized)
+            `;
+            document.getElementById('spamFormula').textContent = formula;
+            
+            // Prediction
+            const predictionDiv = document.getElementById('spamPrediction');
+            if (spamProb > hamProb) {
+                predictionDiv.textContent = `🚨 SPAM (${(spamProb * 100).toFixed(1)}% confidence)`;
+                predictionDiv.className = 'prediction-result prediction-negative';
+            } else {
+                predictionDiv.textContent = `✅ HAM (${(hamProb * 100).toFixed(1)}% confidence)`;
+                predictionDiv.className = 'prediction-result prediction-positive';
+            }
+        }
+
+        function updateTennisClassification() {
+            const outlook = document.getElementById('outlook').value;
+            const temperature = document.getElementById('temperature').value;
+            const humidity = document.getElementById('humidity').value;
+            const wind = document.getElementById('wind').value;
+            
+            // Calculate probabilities
+            let yesScore = tennisData.yes.prior;
+            let noScore = tennisData.no.prior;
+            
+            yesScore *= tennisData.yes.features.outlook[outlook];
+            yesScore *= tennisData.yes.features.temperature[temperature];
+            yesScore *= tennisData.yes.features.humidity[humidity];
+            yesScore *= tennisData.yes.features.wind[wind];
+            
+            noScore *= tennisData.no.features.outlook[outlook];
+            noScore *= tennisData.no.features.temperature[temperature];
+            noScore *= tennisData.no.features.humidity[humidity];
+            noScore *= tennisData.no.features.wind[wind];
+            
+            // Normalize
+            const total = yesScore + noScore;
+            const playProb = yesScore / total;
+            const dontPlayProb = noScore / total;
+            
+            // Update display
+            document.getElementById('playProb').textContent = playProb.toFixed(3);
+            document.getElementById('dontPlayProb').textContent = dontPlayProb.toFixed(3);
+            document.getElementById('playBar').style.width = (playProb * 100) + '%';
+            document.getElementById('dontPlayBar').style.width = (dontPlayProb * 100) + '%';
+            
+            // Show formula
+            const formula = `
+P(Play|Conditions) = P(Play) × P(${outlook}|Play) × P(${temperature}|Play) × P(${humidity}|Play) × P(${wind}|Play)
+                   = ${tennisData.yes.prior.toFixed(3)} × ${tennisData.yes.features.outlook[outlook].toFixed(3)} × ${tennisData.yes.features.temperature[temperature].toFixed(3)} × ${tennisData.yes.features.humidity[humidity].toFixed(3)} × ${tennisData.yes.features.wind[wind].toFixed(3)}
+                   = ${yesScore.toFixed(4)} (unnormalized)
+                   = ${playProb.toFixed(3)} (normalized)
+            `;
+            document.getElementById('tennisFormula').textContent = formula;
+            
+            // Prediction
+            const predictionDiv = document.getElementById('tennisPrediction');
+            if (playProb > dontPlayProb) {
+                predictionDiv.textContent = `🎾 PLAY TENNIS (${(playProb * 100).toFixed(1)}% confidence)`;
+                predictionDiv.className = 'prediction-result prediction-positive';
+            } else {
+                predictionDiv.textContent = `🏠 DON'T PLAY (${(dontPlayProb * 100).toFixed(1)}% confidence)`;
+                predictionDiv.className = 'prediction-result prediction-negative';
+            }
+        }
+
+        // Event listeners
+        document.getElementById('word1Count').addEventListener('input', updateSpamClassification);
+        document.getElementById('word2Count').addEventListener('input', updateSpamClassification);
+        document.getElementById('word3Count').addEventListener('input', updateSpamClassification);
+        document.getElementById('priorSpam').addEventListener('input', updateSpamClassification);
+
+        document.getElementById('outlook').addEventListener('change', updateTennisClassification);
+        document.getElementById('temperature').addEventListener('change', updateTennisClassification);
+        document.getElementById('humidity').addEventListener('change', updateTennisClassification);
+        document.getElementById('wind').addEventListener('change', updateTennisClassification);
+
+        // Initial calculations
+        updateSpamClassification();
+        updateTennisClassification();
+    </script>
+</body>
+</html>

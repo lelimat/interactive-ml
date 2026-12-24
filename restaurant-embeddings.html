@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+        <!-- Google tag (gtag.js) -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+          // When you add a page to a homepage category, add its file name (without .html) here too.
+          (function () {
+            var groups = {
+              'Regression': ['linear-regression', 'regularization', 'polynomial'],
+              'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+              'Clustering': ['k-means', 'hclustering', 'dbscan'],
+              'Generalization & Trade-offs': ['bias-variance-trade-off'],
+              'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+              'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+              'Deep Learning': ['backpropagation'],
+              'Getting Started': ['start-here'],
+              'Exercises': ['exercises']
+            };
+            var path = location.pathname;
+            var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+            var group = 'Other';
+            if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+            else if (page === '' || page === 'index') group = 'Homepage';
+            else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+            gtag('config', 'G-51FDLQBX48', { content_group: group });
+          })();
+        </script>
+<title>How Restaurant Embeddings Are Created</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .animation-container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin: 30px 0;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            min-height: 600px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            gap: 20px;
+        }
+
+        .step {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            transition: all 0.5s ease;
+            position: relative;
+        }
+
+        .step.active {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            transform: scale(1.2);
+        }
+
+        .step.completed {
+            background: #4ecdc4;
+            color: white;
+        }
+
+        .step-line {
+            width: 50px;
+            height: 3px;
+            background: #e0e0e0;
+            margin-top: 18px;
+            transition: all 0.5s ease;
+        }
+
+        .step-line.completed {
+            background: #4ecdc4;
+        }
+
+        .animation-stage {
+            position: relative;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .restaurant-card {
+            background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 10px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid #ff6b6b;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease;
+            width: 280px;
+        }
+
+        .restaurant-card.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .restaurant-name {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .restaurant-features {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .feature-tag {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            animation: fadeInScale 0.5s ease forwards;
+            transform: scale(0);
+        }
+
+        @keyframes fadeInScale {
+            to {
+                transform: scale(1);
+            }
+        }
+
+        .feature-extraction {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .feature-category {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            border-top: 3px solid #667eea;
+            opacity: 0;
+            transform: translateX(-20px);
+            transition: all 0.6s ease;
+        }
+
+        .feature-category.visible {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .feature-category h4 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .feature-item {
+            background: white;
+            padding: 8px 12px;
+            margin: 5px 0;
+            border-radius: 6px;
+            font-size: 0.9em;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            opacity: 0;
+            animation: slideInLeft 0.5s ease forwards;
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .vector-visualization {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .vector-box {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            min-width: 300px;
+            text-align: center;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: all 0.8s ease;
+        }
+
+        .vector-box.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .embedding-space {
+            width: 100%;
+            height: 400px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            position: relative;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .restaurant-point {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #ff6b6b;
+            border-radius: 50%;
+            border: 2px solid white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            opacity: 0;
+            transform: scale(0);
+        }
+
+        .restaurant-point.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .restaurant-point:hover {
+            transform: scale(1.5);
+            z-index: 10;
+            background: #4ecdc4;
+        }
+
+        .restaurant-point.selected {
+            background: #667eea;
+            transform: scale(1.3);
+            box-shadow: 0 0 15px rgba(102, 126, 234, 0.6);
+        }
+
+        .restaurant-label {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: bold;
+            transform: translate(-50%, -25px);
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .restaurant-point:hover .restaurant-label {
+            opacity: 1;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .step-description {
+            text-align: center;
+            font-size: 1.2em;
+            color: #2c3e50;
+            margin: 20px 0;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .neural-network {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 30px 0;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+            position: relative;
+            height: 350px;
+        }
+
+        .neural-network.visible {
+            opacity: 1;
+        }
+
+        .layer {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+            z-index: 10;
+            position: relative;
+        }
+
+        .neuron {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
+            animation: pulse 2s ease-in-out infinite;
+            position: relative;
+            z-index: 10;
+            border: 2px solid white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .connection-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .training-info {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            border-left: 4px solid #4ecdc4;
+        }
+
+        .training-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .metric-box {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            opacity: 0;
+            animation: fadeInUp 0.6s ease forwards;
+        }
+
+        .metric-box:nth-child(1) { animation-delay: 0.2s; }
+        .metric-box:nth-child(2) { animation-delay: 0.4s; }
+        .metric-box:nth-child(3) { animation-delay: 0.6s; }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .metric-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .layer-label {
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+            color: #2c3e50;
+            font-size: 0.9em;
+        }
+
+        .explanation-box {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            padding: 25px;
+            border-radius: 15px;
+            margin: 20px 0;
+            border-left: 5px solid #4ecdc4;
+        }
+
+        .similarity-demo {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin: 30px 0;
+        }
+
+        .similarity-pair {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .similarity-score {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 15px 0;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .high-similarity {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            color: white;
+        }
+
+        .low-similarity {
+            background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .similarity-demo {
+                grid-template-columns: 1fr;
+            }
+            
+            .feature-extraction {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍽️ Restaurant Embeddings Creation</h1>
+            <p>Watch how AI transforms restaurant data into meaningful vector representations</p>
+        </div>
+
+        <div class="content">
+            <div class="explanation-box">
+                <h3>What You'll Learn</h3>
+                <p>This animation shows the complete process of creating restaurant embeddings: from raw restaurant data, through feature extraction and neural network training, to the final vector space where similar restaurants cluster together. This is exactly how recommendation systems work!</p>
+            </div>
+
+            <div class="animation-container">
+                <div class="step-indicator">
+                    <div class="step active" id="step1">1</div>
+                    <div class="step-line" id="line1"></div>
+                    <div class="step" id="step2">2</div>
+                    <div class="step-line" id="line2"></div>
+                    <div class="step" id="step3">3</div>
+                    <div class="step-line" id="line3"></div>
+                    <div class="step" id="step4">4</div>
+                    <div class="step-line" id="line4"></div>
+                    <div class="step" id="step5">5</div>
+                </div>
+
+                <div class="step-description" id="stepDescription">
+                    Step 1: Starting with raw restaurant data from reviews, menus, and descriptions
+                </div>
+
+                <div class="animation-stage" id="animationStage">
+                    <!-- Content will be dynamically generated here -->
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-primary" onclick="startAnimation()">🎬 Start Explanation</button>
+                <button class="btn btn-secondary" onclick="previousStep()" id="prevBtn" style="display: none;">◀️ Previous Step</button>
+                <button class="btn btn-primary" onclick="nextStep()" id="nextBtn" style="display: none;">Next Step ▶️</button>
+            </div>
+
+            <div class="explanation-box">
+                <h3>Why Restaurant Embeddings Matter</h3>
+                <p><strong>Recommendation Systems:</strong> Food delivery apps use these embeddings to suggest restaurants you'll love based on your preferences and behavior.</p>
+                <p><strong>Search & Discovery:</strong> Find "cozy Italian places" even if restaurants don't explicitly use those exact words.</p>
+                <p><strong>Business Intelligence:</strong> Restaurant owners can understand their competitive landscape and positioning.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        let animationRunning = false;
+
+        const restaurantData = [
+            {
+                name: "Mama's Italian Kitchen",
+                cuisine: "Italian",
+                price: "$$$",
+                ambiance: "Cozy",
+                features: ["pasta", "pizza", "wine", "family-friendly", "romantic"],
+                location: [0.3, 0.7]
+            },
+            {
+                name: "Tokyo Sushi Bar",
+                cuisine: "Japanese",
+                price: "$$$$",
+                ambiance: "Modern",
+                features: ["sushi", "sashimi", "sake", "fresh fish", "minimalist"],
+                location: [0.8, 0.3]
+            },
+            {
+                name: "Joe's Burger Joint",
+                cuisine: "American",
+                price: "$",
+                ambiance: "Casual",
+                features: ["burgers", "fries", "milkshakes", "quick", "comfort food"],
+                location: [0.2, 0.2]
+            },
+            {
+                name: "Le Petit Bistro",
+                cuisine: "French",
+                price: "$$$",
+                ambiance: "Elegant",
+                features: ["wine", "cheese", "romantic", "intimate", "fine dining"],
+                location: [0.7, 0.8]
+            },
+            {
+                name: "Spice Palace",
+                cuisine: "Indian",
+                price: "$$",
+                ambiance: "Vibrant",
+                features: ["curry", "spices", "vegetarian", "authentic", "family-style"],
+                location: [0.6, 0.4]
+            },
+            {
+                name: "Corner Deli",
+                cuisine: "American",
+                price: "$",
+                ambiance: "Casual",
+                features: ["sandwiches", "quick", "fresh", "local", "breakfast"],
+                location: [0.15, 0.25]
+            }
+        ];
+
+        const stepDescriptions = [
+            "Step 1: Starting with raw restaurant data from reviews, menus, and descriptions",
+            "Step 2: Extracting meaningful features from text and structured data",
+            "Step 3: Training a neural network to learn restaurant representations",
+            "Step 4: Generating high-dimensional embedding vectors for each restaurant",
+            "Step 5: Visualizing restaurants in embedding space - similar ones cluster together!"
+        ];
+
+        function updateStepIndicator(step) {
+            for (let i = 1; i <= 5; i++) {
+                const stepEl = document.getElementById(`step${i}`);
+                const lineEl = document.getElementById(`line${i}`);
+                
+                if (i < step) {
+                    stepEl.className = 'step completed';
+                    if (lineEl) lineEl.className = 'step-line completed';
+                } else if (i === step) {
+                    stepEl.className = 'step active';
+                } else {
+                    stepEl.className = 'step';
+                    if (lineEl) lineEl.className = 'step-line';
+                }
+            }
+            
+            document.getElementById('stepDescription').textContent = stepDescriptions[step - 1];
+        }
+
+        function showStep1() {
+            const stage = document.getElementById('animationStage');
+            stage.innerHTML = `
+                <h3>Raw Restaurant Data</h3>
+                <div class="feature-extraction">
+                    ${restaurantData.slice(0, 3).map((restaurant, index) => `
+                        <div class="restaurant-card" style="animation-delay: ${index * 0.3}s">
+                            <div class="restaurant-name">${restaurant.name}</div>
+                            <div><strong>Cuisine:</strong> ${restaurant.cuisine}</div>
+                            <div><strong>Price:</strong> ${restaurant.price}</div>
+                            <div><strong>Ambiance:</strong> ${restaurant.ambiance}</div>
+                            <div class="restaurant-features">
+                                ${restaurant.features.map((feature, i) => `
+                                    <span class="feature-tag" style="animation-delay: ${(index * 0.3) + (i * 0.1)}s">${feature}</span>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            
+            setTimeout(() => {
+                stage.querySelectorAll('.restaurant-card').forEach(card => {
+                    card.classList.add('visible');
+                });
+            }, 100);
+        }
+
+        function showStep2() {
+            const stage = document.getElementById('animationStage');
+            stage.innerHTML = `
+                <h3>Feature Extraction</h3>
+                <div class="feature-extraction">
+                    <div class="feature-category">
+                        <h4>🍽️ Cuisine Type</h4>
+                        <div class="feature-item" style="animation-delay: 0.1s">Italian → [1, 0, 0, 0, 0]</div>
+                        <div class="feature-item" style="animation-delay: 0.2s">Japanese → [0, 1, 0, 0, 0]</div>
+                        <div class="feature-item" style="animation-delay: 0.3s">American → [0, 0, 1, 0, 0]</div>
+                    </div>
+                    <div class="feature-category">
+                        <h4>💰 Price Range (ordinal)</h4>
+                        <div class="feature-item" style="animation-delay: 0.4s">$ → 1 (budget)</div>
+                        <div class="feature-item" style="animation-delay: 0.5s">$$ → 2 (moderate)</div>
+                        <div class="feature-item" style="animation-delay: 0.6s">$$$ → 3 (expensive)</div>
+                        <div class="feature-item" style="animation-delay: 0.6s">$$$$ → 4 (luxury)</div>
+                    </div>
+                    <div class="feature-category">
+                        <h4>🎭 Ambiance</h4>
+                        <div class="feature-item" style="animation-delay: 0.7s">"cozy" → [1, 0, 0, 0]</div>
+                        <div class="feature-item" style="animation-delay: 0.8s">"modern" → [0, 1, 0, 0]</div>
+                        <div class="feature-item" style="animation-delay: 0.9s">"romantic" → [0, 0, 1, 0]</div>
+                        <div class="feature-item" style="animation-delay: 1.0s">"casual" → [0, 0, 0, 1]</div>
+                    </div>
+                    <div class="feature-category">
+                        <h4>📊 Review Analytics</h4>
+                        <div class="feature-item" style="animation-delay: 1.1s">Avg rating: 4.2</div>
+                        <div class="feature-item" style="animation-delay: 1.2s">Review count: 847</div>
+                        <div class="feature-item" style="animation-delay: 1.3s">Sentiment score: 0.78</div>
+                    </div>
+                </div>
+            `;
+            
+            setTimeout(() => {
+                stage.querySelectorAll('.feature-category').forEach((cat, index) => {
+                    setTimeout(() => cat.classList.add('visible'), index * 200);
+                });
+            }, 100);
+        }
+
+        function showStep3() {
+            const stage = document.getElementById('animationStage');
+            stage.innerHTML = `
+                <h3>Neural Network Training</h3>
+                <div class="training-info">
+                    <h4>🎯 Training Objective</h4>
+                    <p>The network learns to predict restaurant preferences from user interactions. As it trains, it develops internal representations (embeddings) that capture meaningful restaurant characteristics.</p>
+                </div>
+                
+                <div class="neural-network" id="neuralNetwork">
+                    <canvas class="connection-canvas" id="connectionCanvas"></canvas>
+                    
+                    <div class="layer" id="inputLayer">
+                        <div class="layer-label">Input Features<br>(Cuisine, Price, Reviews)</div>
+                        ${Array(5).fill(0).map((_, i) => `<div class="neuron" style="animation-delay: ${i * 0.1}s"></div>`).join('')}
+                    </div>
+                    
+                    <div class="layer" id="hidden1Layer">
+                        <div class="layer-label">Hidden Layer 1<br>(Feature Combinations)</div>
+                        ${Array(6).fill(0).map((_, i) => `<div class="neuron" style="animation-delay: ${i * 0.1 + 0.5}s"></div>`).join('')}
+                    </div>
+                    
+                    <div class="layer" id="hidden2Layer">
+                        <div class="layer-label">Hidden Layer 2<br>(Abstract Patterns)</div>
+                        ${Array(4).fill(0).map((_, i) => `<div class="neuron" style="animation-delay: ${i * 0.1 + 1.0}s"></div>`).join('')}
+                    </div>
+                    
+                    <div class="layer" id="embeddingLayer">
+                        <div class="layer-label">Embedding Layer<br>(Dense Representation)</div>
+                        ${Array(3).fill(0).map((_, i) => `<div class="neuron" style="animation-delay: ${i * 0.1 + 1.5}s"></div>`).join('')}
+                    </div>
+                </div>
+                
+                
+                <div style="text-align: center; margin: 20px 0; color: #667eea; font-size: 1.1em;">
+                    🧠 The network learns to compress restaurant data into dense, meaningful vectors.<br/>
+                    The number of nodes here are reduced for a better visualization.
+                </div>
+            `;
+            
+            setTimeout(() => {
+                stage.querySelector('.neural-network').classList.add('visible');
+                drawNeuralConnections();
+            }, 100);
+        }
+
+        function drawNeuralConnections() {
+            const canvas = document.getElementById('connectionCanvas');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            const neuralNetwork = document.getElementById('neuralNetwork');
+            
+            // Set canvas size to match the neural network container exactly
+            const networkRect = neuralNetwork.getBoundingClientRect();
+            canvas.width = networkRect.width;
+            canvas.height = networkRect.height;
+            
+            // Get layer positions
+            const layers = [
+                document.getElementById('inputLayer'),
+                document.getElementById('hidden1Layer'), 
+                document.getElementById('hidden2Layer'),
+                document.getElementById('embeddingLayer')
+            ];
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw connections between layers
+            for (let i = 0; i < layers.length - 1; i++) {
+                const currentLayer = layers[i];
+                const nextLayer = layers[i + 1];
+                
+                const currentNeurons = currentLayer.querySelectorAll('.neuron');
+                const nextNeurons = nextLayer.querySelectorAll('.neuron');
+                
+                currentNeurons.forEach((currentNeuron, j) => {
+                    nextNeurons.forEach((nextNeuron, k) => {
+                        // Get positions relative to the neural network container
+                        const currentNeuronRect = currentNeuron.getBoundingClientRect();
+                        const nextNeuronRect = nextNeuron.getBoundingClientRect();
+                        const networkRect = neuralNetwork.getBoundingClientRect();
+                        
+                        // Calculate positions relative to the neural network container (which matches canvas)
+                        const x1 = currentNeuronRect.left + currentNeuronRect.width/2 - networkRect.left;
+                        const y1 = currentNeuronRect.top + currentNeuronRect.height/2 - networkRect.top;
+                        const x2 = nextNeuronRect.left + nextNeuronRect.width/2 - networkRect.left;
+                        const y2 = nextNeuronRect.top + nextNeuronRect.height/2 - networkRect.top;
+                        
+                        // Only draw if coordinates are valid and within canvas bounds
+                        if (x1 >= 0 && y1 >= 0 && x2 >= 0 && y2 >= 0 && 
+                            x1 <= canvas.width && y1 <= canvas.height && 
+                            x2 <= canvas.width && y2 <= canvas.height) {
+                            
+                            // Draw connection with varying opacity
+                            const opacity = 0.3 + Math.random() * 0.4;
+                            ctx.strokeStyle = `rgba(78, 205, 196, ${opacity})`;
+                            ctx.lineWidth = 1 + Math.random() * 1.5;
+                            
+                            ctx.beginPath();
+                            ctx.moveTo(x1, y1);
+                            ctx.lineTo(x2, y2);
+                            ctx.stroke();
+                        }
+                    });
+                });
+            }
+            
+            // Animate connections
+            let animationFrame = 0;
+            function animateConnections() {
+                if (animationFrame < 30) {
+                    setTimeout(() => {
+                        if (document.getElementById('connectionCanvas')) {
+                            drawNeuralConnections();
+                            animationFrame++;
+                            animateConnections();
+                        }
+                    }, 200);
+                }
+            }
+            
+            setTimeout(animateConnections, 1500);
+        }
+
+        function showStep4() {
+            const stage = document.getElementById('animationStage');
+            stage.innerHTML = `
+                <h3>Generated Embedding Vectors</h3>
+                <div class="vector-visualization">
+                    ${restaurantData.slice(0, 3).map((restaurant, index) => `
+                        <div class="vector-box" style="animation-delay: ${index * 0.4}s">
+                            <div style="margin-bottom: 10px; color: #4ecdc4;">${restaurant.name}</div>
+                            <div>[${Array(8).fill(0).map(() => (Math.random() * 2 - 1).toFixed(3)).join(', ')}]</div>
+                        </div>
+                    `).join('')}
+                </div>
+                <div style="text-align: center; color: #667eea; font-size: 1.1em; margin-top: 20px;">
+                    Each restaurant is now represented as a point in high-dimensional space!
+                </div>
+            `;
+            
+            setTimeout(() => {
+                stage.querySelectorAll('.vector-box').forEach(box => {
+                    box.classList.add('visible');
+                });
+            }, 100);
+        }
+
+        function showStep5() {
+            const stage = document.getElementById('animationStage');
+            
+            // Generate consistent embeddings for each restaurant
+            const restaurantEmbeddings = restaurantData.map(restaurant => {
+                let hash = 0;
+                for (let i = 0; i < restaurant.name.length; i++) {
+                    const char = restaurant.name.charCodeAt(i);
+                    hash = ((hash << 5) - hash) + char;
+                    hash = hash & hash;
+                }
+                
+                const embedding = [];
+                for (let i = 0; i < 6; i++) {
+                    const seed = hash + i * 1000;
+                    embedding.push((Math.sin(seed) * 0.8).toFixed(3));
+                }
+                return embedding;
+            });
+            
+            stage.innerHTML = `
+                <h3>Restaurant Embedding Space</h3>
+                <div class="embedding-space" id="embeddingSpace">
+                    ${restaurantData.map((restaurant, index) => `
+                        <div class="restaurant-point" 
+                             style="left: ${restaurant.location[0] * 90 + 5}%; 
+                                    top: ${restaurant.location[1] * 90 + 5}%;
+                                    animation-delay: ${index * 0.3}s;"
+                             onclick="showRestaurantVector('${restaurant.name}', [${restaurantEmbeddings[index].join(',')}])">
+                            <div class="restaurant-label">${restaurant.name}<br><small>Click to see vector</small></div>
+                        </div>
+                    `).join('')}
+                </div>
+                
+                <div id="selectedVector" class="vector-box" style="display: none; margin: 20px auto; max-width: 600px;">
+                    <div id="vectorRestaurantName" style="margin-bottom: 10px; color: #4ecdc4; font-size: 1.2em;"></div>
+                    <div id="vectorValues" style="font-size: 0.9em; line-height: 1.4;"></div>
+                    <div style="margin-top: 10px; font-size: 0.8em; color: #bdc3c7;">
+                        💡 Each dimension captures different aspects: cuisine, price, ambiance, location, etc.
+                    </div>
+                </div>
+                
+                <div class="similarity-demo">
+                    <div class="similarity-pair">
+                        <h4>Similar Restaurants</h4>
+                        <div>Mama's Italian Kitchen ↔ Le Petit Bistro</div>
+                        <div class="similarity-score high-similarity">0.87</div>
+                        <small>Both are romantic, upscale dining</small>
+                    </div>
+                    <div class="similarity-pair">
+                        <h4>Different Restaurants</h4>
+                        <div>Tokyo Sushi Bar ↔ Joe's Burger Joint</div>
+                        <div class="similarity-score low-similarity">0.23</div>
+                        <small>Very different cuisine and ambiance</small>
+                    </div>
+                </div>
+            `;
+            
+            setTimeout(() => {
+                stage.querySelectorAll('.restaurant-point').forEach(point => {
+                    point.classList.add('visible');
+                });
+            }, 500);
+        }
+
+        function nextStep() {
+            if (currentStep < 5) {
+                currentStep++;
+                updateStepIndicator(currentStep);
+                showCurrentStep();
+                updateButtonVisibility();
+            }
+        }
+
+        function previousStep() {
+            if (currentStep > 1) {
+                currentStep--;
+                updateStepIndicator(currentStep);
+                showCurrentStep();
+                updateButtonVisibility();
+            }
+        }
+
+        function showCurrentStep() {
+            switch(currentStep) {
+                case 1: showStep1(); break;
+                case 2: showStep2(); break;
+                case 3: showStep3(); break;
+                case 4: showStep4(); break;
+                case 5: showStep5(); break;
+            }
+        }
+
+        function updateButtonVisibility() {
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            
+            if (animationRunning) {
+                prevBtn.style.display = currentStep > 1 ? 'inline-block' : 'none';
+                nextBtn.style.display = currentStep < 5 ? 'inline-block' : 'none';
+            } else {
+                prevBtn.style.display = 'none';
+                nextBtn.style.display = 'none';
+            }
+        }
+
+        function startAnimation() {
+            if (!animationRunning) {
+                animationRunning = true;
+                currentStep = 1;
+                updateStepIndicator(1);
+                showStep1();
+                updateButtonVisibility();
+            }
+        }
+
+        function resetAnimation() {
+            animationRunning = false;
+            currentStep = 1;
+            updateStepIndicator(1);
+            document.getElementById('animationStage').innerHTML = '<div style="text-align: center; color: #999; font-size: 1.2em; margin-top: 100px;">Click "Start Explanation" to begin the journey!</div>';
+            updateButtonVisibility();
+        }
+
+        // Initialize
+        resetAnimation();
+
+        function showRestaurantVector(restaurantName, embedding) {
+            // Remove selection from all points
+            document.querySelectorAll('.restaurant-point').forEach(point => {
+                point.classList.remove('selected');
+            });
+            
+            // Add selection to clicked point
+            event.target.closest('.restaurant-point').classList.add('selected');
+            
+            // Show the vector
+            const vectorBox = document.getElementById('selectedVector');
+            const nameElement = document.getElementById('vectorRestaurantName');
+            const valuesElement = document.getElementById('vectorValues');
+            
+            nameElement.textContent = restaurantName;
+            valuesElement.innerHTML = `
+                <div style="margin-bottom: 10px;">6-Dimensional Embedding Vector:</div>
+                <div style="background: rgba(78, 205, 196, 0.1); padding: 10px; border-radius: 5px;">
+                    [${embedding.join(', ')}]
+                </div>
+            `;
+            
+            vectorBox.style.display = 'block';
+            vectorBox.classList.add('visible');
+        }
+    </script>
+</body>
+</html>

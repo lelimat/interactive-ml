@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+        <!-- Google tag (gtag.js) -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+          // When you add a page to a homepage category, add its file name (without .html) here too.
+          (function () {
+            var groups = {
+              'Regression': ['linear-regression', 'regularization', 'polynomial'],
+              'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+              'Clustering': ['k-means', 'hclustering', 'dbscan'],
+              'Generalization & Trade-offs': ['bias-variance-trade-off'],
+              'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+              'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+              'Deep Learning': ['backpropagation'],
+              'Getting Started': ['start-here'],
+              'Exercises': ['exercises']
+            };
+            var path = location.pathname;
+            var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+            var group = 'Other';
+            if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+            else if (page === '' || page === 'index') group = 'Homepage';
+            else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+            gtag('config', 'G-51FDLQBX48', { content_group: group });
+          })();
+        </script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3311421951653136"
+     crossorigin="anonymous"></script>
+    <title>Interactive ML Learning Platform</title>
+    <meta name="description" content="Learn machine learning by experimenting: interactive, visual lessons on models, evaluation, optimization and real-time ML systems.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap">
+    <style>
+        /* Interactive ML homepage: modern minimal style.
+           Used only by index.html. Lesson pages keep shared-styles-bw.css. */
+
+        :root {
+            --bg: #fbfaf8;
+            --surface: #ffffff;
+            --text: #16151a;
+            --muted: #5f5d66;
+            --faint: #8d8b94;
+            --line: #e7e4df;
+            --line-strong: #d3cfc8;
+            --accent: #4b3bd6;
+            --accent-ink: #ffffff;
+            --accent-soft: #efedfc;
+            --ok: #1f7a4d;
+            --header-bg: rgba(251, 250, 248, 0.85);
+            --shadow: 0 1px 2px rgba(22, 21, 26, 0.04), 0 8px 24px rgba(22, 21, 26, 0.06);
+            --serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+            --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --radius: 14px;
+            --nav-h: 56px;
+            color-scheme: light;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                --bg: #111114;
+                --surface: #18181c;
+                --text: #eceaf0;
+                --muted: #a5a3ad;
+                --faint: #75737c;
+                --line: #2a2a30;
+                --line-strong: #3a3a42;
+                --accent: #a99dff;
+                --accent-ink: #15131f;
+                --accent-soft: #22203a;
+                --ok: #5fcf95;
+                --header-bg: rgba(17, 17, 20, 0.85);
+                --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+                color-scheme: dark;
+            }
+        }
+
+        :root[data-theme="dark"] {
+            --bg: #111114;
+            --surface: #18181c;
+            --text: #eceaf0;
+            --muted: #a5a3ad;
+            --faint: #75737c;
+            --line: #2a2a30;
+            --line-strong: #3a3a42;
+            --accent: #a99dff;
+            --accent-ink: #15131f;
+            --accent-soft: #22203a;
+            --ok: #5fcf95;
+            --header-bg: rgba(17, 17, 20, 0.85);
+            --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+            color-scheme: dark;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+        @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+        body {
+            font-family: var(--sans);
+            font-size: 16px;
+            line-height: 1.6;
+            color: var(--text);
+            background: var(--bg);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            counter-reset: section;
+        }
+
+        a { color: inherit; }
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+        .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+        .skip {
+            position: absolute; left: 16px; top: -48px; z-index: 100;
+            background: var(--accent); color: var(--accent-ink);
+            padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600;
+        }
+        .skip:focus { top: 12px; }
+
+        /* "New Section!" announcement bar */
+        .announce {
+            display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+            padding: 10px 16px; text-align: center; text-decoration: none;
+            background: var(--accent); color: var(--accent-ink); font-size: 0.9375rem;
+        }
+        .announce-tag {
+            flex: none; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+            padding: 3px 10px; border-radius: 999px;
+            background: var(--accent-ink); color: var(--accent);
+        }
+        .announce-text { font-weight: 500; }
+        @media (max-width: 640px) { .announce { flex-wrap: nowrap; gap: 10px; } .announce-more { display: none; } }
+        .announce-arrow { transition: transform .15s; }
+        .announce:hover .announce-text { text-decoration: underline; text-underline-offset: 3px; }
+        .announce:hover .announce-arrow { transform: translateX(3px); }
+
+        /* Top bar */
+        .site-header { border-bottom: 1px solid var(--line); }
+        .site-header .wrap {
+            display: flex; align-items: center; justify-content: space-between;
+            height: 64px; gap: 16px;
+        }
+        .brand {
+            font-family: var(--serif); font-size: 1.5rem; line-height: 1;
+            text-decoration: none; letter-spacing: -0.01em;
+        }
+        .top-links { display: flex; gap: 4px; }
+        .top-links a {
+            text-decoration: none; color: var(--muted); font-size: 0.9375rem; font-weight: 500;
+            padding: 8px 12px; border-radius: 8px; transition: color .15s, background .15s;
+        }
+        .top-links a:hover { color: var(--text); background: var(--accent-soft); }
+
+        /* Hero */
+        .hero { padding: 96px 0 72px; max-width: 760px; }
+        .eyebrow {
+            font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+            color: var(--accent); margin-bottom: 20px;
+        }
+        .hero h1 {
+            font-family: var(--serif); font-weight: 400;
+            font-size: clamp(2.75rem, 7vw, 5rem); line-height: 1.02; letter-spacing: -0.02em;
+            margin-bottom: 24px; text-wrap: balance;
+        }
+        .hero h1 em { font-style: italic; color: var(--accent); }
+        .lede { font-size: 1.1875rem; color: var(--muted); max-width: 620px; margin-bottom: 36px; }
+        .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+        .btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 12px 20px; border-radius: 10px; font-weight: 600; font-size: 0.9375rem;
+            text-decoration: none; border: 1px solid var(--line-strong); background: var(--surface);
+            transition: border-color .15s, background .15s, transform .15s;
+        }
+        .btn:hover { border-color: var(--text); }
+        .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+        .btn.primary:hover { filter: brightness(1.08); }
+        .btn .arrow { transition: transform .15s; }
+        .btn:hover .arrow { transform: translateX(3px); }
+
+        /* Section nav */
+        .section-nav {
+            position: sticky; top: 0; z-index: 50;
+            background: var(--header-bg);
+            backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px);
+            border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+            margin: 0 -24px; padding: 0 24px;
+        }
+        .section-nav .inner {
+            display: flex; gap: 4px; height: var(--nav-h); align-items: center;
+            overflow-x: auto; scrollbar-width: none;
+        }
+        .section-nav .inner::-webkit-scrollbar { display: none; }
+        .nav-item {
+            flex: none; text-decoration: none; color: var(--muted);
+            font-size: 0.9375rem; font-weight: 500;
+            padding: 6px 12px; border-radius: 999px; transition: color .15s, background .15s;
+        }
+        .nav-item:hover { color: var(--text); }
+        .nav-item.active { color: var(--text); background: var(--accent-soft); }
+
+        /* Sections */
+        main > section[id], .category-section[id], .model-card[id] { scroll-margin-top: calc(var(--nav-h) + 24px); }
+        main > section:not(.hero):not(.newsletter) { padding: 88px 0 8px; }
+
+        .header { margin-bottom: 40px; max-width: 720px; }
+        .header::before {
+            counter-increment: section;
+            content: counter(section, decimal-leading-zero);
+            display: block; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em;
+            color: var(--faint); margin-bottom: 12px; font-variant-numeric: tabular-nums;
+        }
+        .title {
+            font-family: var(--serif); font-weight: 400;
+            font-size: clamp(2.25rem, 5vw, 3.25rem); line-height: 1.08; letter-spacing: -0.015em;
+            margin-bottom: 10px;
+        }
+        .subtitle { font-size: 1.125rem; color: var(--muted); }
+
+        .callout {
+            margin-top: 24px; padding: 14px 18px; border-radius: 10px;
+            background: var(--accent-soft); color: var(--text); font-size: 1rem;
+        }
+        .callout a { color: var(--accent); font-weight: 600; text-underline-offset: 3px; }
+
+        .category-section { padding-top: 40px; border-top: 1px solid var(--line); margin-top: 40px; }
+        .header + .category-section { margin-top: 0; }
+        .category-title {
+            font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 4px;
+        }
+        .category-description { color: var(--muted); font-size: 0.9375rem; margin-bottom: 24px; max-width: 640px; }
+
+        /* Cards */
+        .models-grid {
+            display: grid; gap: 16px;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+        }
+
+        .model-card {
+            display: flex; flex-direction: column; gap: 10px;
+            padding: 22px; border-radius: var(--radius);
+            background: var(--surface); border: 1px solid var(--line);
+            text-decoration: none; color: inherit;
+            transition: border-color .2s, box-shadow .2s, transform .2s;
+        }
+        a.model-card:hover { border-color: var(--line-strong); box-shadow: var(--shadow); transform: translateY(-2px); }
+        a.model-card:hover .model-title { color: var(--accent); }
+
+        .model-icon {
+            width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+            background: var(--bg); border: 1px solid var(--line); font-size: 1.25rem; line-height: 1;
+        }
+        .model-title { font-weight: 600; font-size: 1.0625rem; letter-spacing: -0.01em; transition: color .15s; }
+        .model-description { color: var(--muted); font-size: 0.9375rem; line-height: 1.55; flex: 1; }
+
+        .model-status { font-size: 0.8125rem; font-weight: 500; display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+        .model-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+        .status-available { color: var(--ok); }
+        .status-coming-soon { color: var(--faint); }
+
+        /* Cards that aren't live yet stay quiet */
+        div.model-card { background: transparent; border-style: dashed; }
+        div.model-card .model-icon { filter: grayscale(1); opacity: 0.6; }
+        div.model-card .model-title { color: var(--muted); }
+
+        /* Featured series card */
+        .model-card { position: relative; }
+        .badge {
+            position: absolute; top: 22px; right: 22px;
+            font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+            padding: 3px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink);
+        }
+        .model-card.featured { grid-column: 1 / -1; padding: 28px; gap: 14px; border-color: var(--line-strong); }
+        .model-card.featured .model-title { font-family: var(--serif); font-weight: 400; font-size: clamp(1.625rem, 3vw, 2rem); line-height: 1.15; letter-spacing: -0.01em; }
+        .steps {
+            list-style: none; counter-reset: step;
+            display: grid; gap: 8px 24px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+            margin: 4px 0;
+        }
+        .steps li { counter-increment: step; display: flex; gap: 10px; align-items: baseline; font-size: 0.9375rem; }
+        .steps li::before {
+            content: counter(step); flex: none; width: 22px; height: 22px; border-radius: 50%;
+            display: grid; place-items: center; font-size: 0.75rem; font-weight: 600;
+            background: var(--accent-soft); color: var(--accent); font-variant-numeric: tabular-nums;
+        }
+        .model-card.featured .cta { color: var(--accent); font-weight: 600; font-size: 0.9375rem; }
+
+        /* Newsletter */
+        .newsletter {
+            margin: 96px 0 0; padding: 40px; border-radius: var(--radius);
+            background: var(--surface); border: 1px solid var(--line);
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px;
+        }
+        .newsletter h2 { font-family: var(--serif); font-weight: 400; font-size: 2rem; line-height: 1.1; margin-bottom: 6px; }
+        .newsletter p { color: var(--muted); }
+
+        /* Footer */
+        .site-footer { margin-top: 72px; border-top: 1px solid var(--line); }
+        .site-footer .wrap { padding-top: 28px; padding-bottom: 40px; color: var(--faint); font-size: 0.875rem; }
+        .site-footer a { color: var(--muted); text-underline-offset: 3px; }
+        .site-footer a:hover { color: var(--text); }
+
+        @media (max-width: 640px) {
+            .wrap { padding: 0 16px; }
+            .section-nav { margin: 0 -16px; padding: 0 16px; }
+            .hero { padding: 56px 0 48px; }
+            main > section:not(.hero):not(.newsletter) { padding-top: 64px; }
+            .top-links a { padding: 8px; }
+            .newsletter { padding: 28px 22px; }
+            .model-card.featured { padding: 22px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition: none !important; }
+        }
+    </style>
+
+</head>
+<body>
+    <a class="skip" href="#models">Skip to lessons</a>
+
+    <a class="announce" href="#realtime-ml">
+        <span class="announce-tag">New Section!</span>
+        <span class="announce-text">From offline to real-time ML<span class="announce-more">: turn a batch model into a live system, one step at a time</span></span>
+        <span class="announce-arrow" aria-hidden="true">→</span>
+    </a>
+
+    <header class="site-header">
+        <div class="wrap">
+            <a class="brand" href="./">Interactive ML</a>
+            <nav class="top-links" aria-label="Site">
+                <a href="exercises.html">Exercises</a>
+                <a href="https://interactiveml.substack.com/" target="_blank" rel="noopener">Newsletter</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="wrap">
+        <section class="hero">
+            <p class="eyebrow">Free · Hands-on · In your browser</p>
+            <h1>Learn machine learning <em>interactively</em></h1>
+            <p class="lede">
+                Master machine learning concepts through hands-on visualization and experimentation.
+                Adjust parameters, see real-time results, and build intuition for ML algorithms.
+            </p>
+            <div class="actions">
+                <a class="btn primary" href="start-here.html">Start here <span class="arrow" aria-hidden="true">→</span></a>
+                <a class="btn" href="exercises.html">Test your knowledge with exercises</a>
+            </div>
+        </section>
+
+        <nav class="section-nav" aria-label="Sections">
+            <div class="inner">
+                <a href="#models" class="nav-item">Models</a>
+                <a href="#evaluation" class="nav-item">Evaluation</a>
+                <a href="#optimization" class="nav-item">Optimization</a>
+                <a href="#preprocessing" class="nav-item">Preprocessing</a>
+                <a href="#advanced" class="nav-item">Advanced</a>
+                <a href="#realtime-ml" class="nav-item">Real-Time ML</a>
+            </div>
+        </nav>
+
+        <section id="models">
+            <div class="header">
+                <div class="title">Machine Learning Models</div>
+                <div class="subtitle">Explore algorithms organized by learning type</div>
+                <p class="callout">If you want to look at some data first, to understand basic concepts, you can
+                    <a href="start-here.html">start here</a>.</p>
+            </div>
+
+            <!-- Regression Section -->
+            <div class="category-section">
+                <h3 class="category-title">📈 Regression</h3>
+                <p class="category-description">Predict continuous values and understand relationships between variables</p>
+
+                <div class="models-grid">
+                    <a href="linear-regression.html" class="model-card">
+                        <div class="model-icon">📈</div>
+                        <div class="model-title">Linear Regression</div>
+                        <div class="model-description">
+                            Learn how linear regression fits a line through data points. Adjust slope and intercept
+                            to minimize error and understand the fundamentals of supervised learning.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <a href="regularization.html" class="model-card">
+                        <div class="model-icon">🎯</div>
+                        <div class="model-title">Lasso & Ridge</div>
+                        <div class="model-description">
+                            Understand regularization techniques. Visualize how L1 and L2 penalties
+                            prevent overfitting and perform feature selection.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <a href="polynomial.html" class="model-card">
+                        <div class="model-icon">📐</div>
+                        <div class="model-title">Polynomial Regression</div>
+                        <div class="model-description">
+                            Explore non-linear relationships with polynomial features. See how degree affects
+                            model complexity and the bias-variance tradeoff.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                </div>
+            </div>
+
+            <!-- Classification Section -->
+            <div class="category-section">
+                <h3 class="category-title">🎯 Classification</h3>
+                <p class="category-description">Predict categories and learn decision boundaries</p>
+
+                <div class="models-grid">
+                    <a href="logistic-regression.html" class="model-card">
+                        <div class="model-icon">📊</div>
+                        <div class="model-title">Logistic Regression</div>
+                        <div class="model-description">
+                            Explore classification with sigmoid curves and decision boundaries.
+                            See how probability transforms into binary predictions.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <a href="knn.html" class="model-card">
+                        <div class="model-icon">👥</div>
+                        <div class="model-title">K-Nearest Neighbors</div>
+                        <div class="model-description">
+                            Classify data points based on their neighbors. Adjust K values and see how
+                            proximity affects predictions in real-time.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <a href="neural-network.html" class="model-card">
+                        <div class="model-icon">🧠</div>
+                        <div class="model-title">Neural Networks</div>
+                        <div class="model-description">
+                            Explore multi-layer perceptrons with interactive neuron visualization.
+                            <!-- Watch how weights and biases affect decision boundaries in real-time. -->
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <a href="decision-tree.html" class="model-card">
+                        <div class="model-icon">🌳</div>
+                        <div class="model-title">Decision Trees</div>
+                        <div class="model-description">
+                            Build decision trees step-by-step and see how they partition data.
+                            Understand splits, pruning, and feature importance visually.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <a href="svm.html" class="model-card">
+                        <div class="model-icon">🔍</div>
+                        <div class="model-title">Support Vector Machines</div>
+                        <div class="model-description">
+                            Visualize support vectors and margins in 2D space.
+                            Experiment with different kernels and regularization parameters.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <a href="naive-bayes.html" class="model-card">
+                        <div class="model-icon">🎲</div>
+                        <div class="model-title">Naive Bayes</div>
+                        <div class="model-description">
+                            Learn probabilistic classification with Bayes' theorem.
+                            See how prior probabilities influence predictions.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Clustering Section -->
+            <div class="category-section">
+                <h3 class="category-title">🔗 Clustering</h3>
+                <p class="category-description">Discover hidden patterns and group similar data points</p>
+
+                <div class="models-grid">
+                    <a href="k-means.html" class="model-card">
+                        <div class="model-icon">🎯</div>
+                        <div class="model-title">K-Means Clustering</div>
+                        <div class="model-description">
+                            Watch clusters form as you adjust the number of centroids.
+                            Understand unsupervised learning through animated iterations.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <a href="hclustering.html" class="model-card">
+                        <div class="model-icon">🌐</div>
+                        <div class="model-title">Hierarchical Clustering</div>
+                        <div class="model-description">
+                            Build dendrograms and explore agglomerative clustering.
+                            See how distance metrics affect cluster formation.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <div class="model-card">
+                        <div class="model-icon">🔍</div>
+                        <div class="model-title">DBSCAN</div>
+                        <div class="model-description">
+                            Discover density-based clustering that handles noise and arbitrary shapes.
+                            Adjust epsilon and min-points parameters interactively.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Evaluation Metrics Section -->
+        <section id="evaluation">
+            <div class="header">
+                <div class="title">Model Evaluation & Metrics</div>
+                <div class="subtitle">Understand how to measure and validate model performance</div>
+            </div>
+
+            <div class="category-section">
+
+
+                <h3 class="category-title">🧠 Generalization & Trade-offs</h3>
+
+                <p class="category-description">
+                    Build intuition about underfitting, overfitting, and why validation error behaves the way it does.
+                </p>
+
+                <div class="models-grid single">
+                    <a href="bias-variance-trade-off.html" class="model-card">
+                    <div class="model-icon">⚖️</div>
+                    <div class="model-title">Bias–Variance Trade-off</div>
+                    <div class="model-description">
+                        Explore how model complexity, data size, noise, and regularization affect bias, variance,
+                        and generalization error. Visualize the full MSE decomposition interactively.
+                    </div>
+                    <div class="model-status status-available">
+                        <span>Available Now</span>
+                    </div>
+                    </a>
+                </div>
+
+                <h3 class="category-title">📊 Classification Metrics</h3>
+                <p class="category-description">Learn to evaluate classification models with interactive confusion matrices and ROC curves</p>
+
+                <div class="models-grid">
+                    <a href="metrics.html" class="model-card">
+                        <div class="model-icon">📋</div>
+                        <div class="model-title">Confusion Matrix</div>
+                        <div class="model-description">
+                            Interactive confusion matrix showing true/false positives and negatives.
+                            Calculate precision, recall, and F1-score in real-time.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <a href="roc-curve.html" class="model-card">
+                        <div class="model-icon">📈</div>
+                        <div class="model-title">ROC Curve</div>
+                        <div class="model-description">
+                            Visualize the ROC curve and understand the trade-off between
+                            true positive rate and false positive rate. Calculate AUC interactively.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <a href="precision-recall-curve.html" class="model-card">
+                        <div class="model-icon">⚖️</div>
+                        <div class="model-title">Precision-Recall Curve</div>
+                        <div class="model-description">
+                            Explore precision-recall curves for imbalanced datasets.
+                            See how threshold selection affects model performance.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <!--
+            <div class="category-section">
+                <h3 class="category-title">📐 Regression Metrics</h3>
+                <p class="category-description">Evaluate regression models with visual error analysis</p>
+
+                <div class="models-grid">
+                    <div class="model-card">
+                        <div class="model-icon">📏</div>
+                        <div class="model-title">Error Metrics (MSE, MAE, R²)</div>
+                        <div class="model-description">
+                            Compare different error metrics visually. See how outliers
+                            affect MSE vs MAE and understand R² interpretation.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🎯</div>
+                        <div class="model-title">Residual Analysis</div>
+                        <div class="model-description">
+                            Analyze residual plots to detect patterns and validate
+                            model assumptions. Interactive residual visualization.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            -->
+
+            <div class="category-section">
+                <h3 class="category-title">✅ Cross-Validation</h3> 
+                <p class="category-description">Learn robust model validation techniques</p>
+
+                <div class="models-grid">
+                    <a href="k-fold-cross-validation.html" class="model-card">
+                        <div class="model-icon">🔄</div>
+                        <div class="model-title">K-Fold Cross-Validation</div>
+                        <div class="model-description">
+                            Visualize how k-fold CV splits data and provides robust
+                            performance estimates. See variance across folds.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <div class="model-card">
+                        <div class="model-icon">📊</div>
+                        <div class="model-title">Learning Curves</div>
+                        <div class="model-description">
+                            Plot training vs validation error as data size increases.
+                            Diagnose overfitting and underfitting visually.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Optimization Section -->
+        <section id="optimization">
+            <div class="header">
+                <div class="title">Optimization Algorithms</div>
+                <div class="subtitle">Visualize how algorithms find optimal solutions</div>
+            </div>
+
+            <div class="category-section">
+                <h3 class="category-title">⚡ Gradient Descent</h3>
+                <p class="category-description">Watch optimization algorithms navigate loss landscapes</p>
+
+                <div class="models-grid">
+                    <div class="model-card">
+                        <div class="model-icon">🏔️</div>
+                        <div class="model-title">Gradient Descent Visualization</div>
+                        <div class="model-description">
+                            See gradient descent navigate 3D loss surfaces. Adjust learning
+                            rate and watch convergence in real-time with animated paths.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🚀</div>
+                        <div class="model-title">Advanced Optimizers</div>
+                        <div class="model-description">
+                            Compare SGD, Adam, RMSprop, and more. Visualize momentum
+                            and adaptive learning rates on different loss landscapes.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">📉</div>
+                        <div class="model-title">Loss Functions</div>
+                        <div class="model-description">
+                            Explore different loss functions interactively. See how
+                            choice of loss affects optimization and model behavior.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-section">
+                <h3 class="category-title">🎛️ Hyperparameter Tuning</h3>
+                <p class="category-description">Learn systematic approaches to hyperparameter optimization</p>
+
+                <div class="models-grid">
+                    <div class="model-card">
+                        <div class="model-icon">🎯</div>
+                        <div class="model-title">Grid Search</div>
+                        <div class="model-description">
+                            Visualize exhaustive grid search across parameter spaces.
+                            See performance heatmaps and understand computational costs.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🎲</div>
+                        <div class="model-title">Random Search</div>
+                        <div class="model-description">
+                            Compare random search efficiency vs grid search.
+                            Interactive parameter sampling with performance tracking.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Data Preprocessing Section -->
+        <section id="preprocessing">
+            <div class="header">
+                <div class="title">Data Preprocessing</div>
+                <div class="subtitle">Transform and prepare data for machine learning</div>
+            </div>
+
+            <div class="category-section">
+                <h3 class="category-title">🔧 Feature Engineering</h3>
+                <p class="category-description">Learn to transform raw data into meaningful features</p>
+
+                <div class="models-grid">
+                    <div class="model-card">
+                        <div class="model-icon">📏</div>
+                        <div class="model-title">Feature Scaling</div>
+                        <div class="model-description">
+                            Compare normalization vs standardization effects.
+                            See how scaling affects different algorithms interactively.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🎭</div>
+                        <div class="model-title">Encoding Categorical Data</div>
+                        <div class="model-description">
+                            Explore one-hot encoding, label encoding, and target encoding.
+                            Understand when to use each technique.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🧹</div>
+                        <div class="model-title">Handling Missing Data</div>
+                        <div class="model-description">
+                            Compare imputation strategies: mean, median, mode, and advanced methods.
+                            See impact on model performance.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-section">
+                <h3 class="category-title">📊 Dimensionality Reduction</h3>
+                <p class="category-description">Visualize high-dimensional data in lower dimensions</p>
+
+                <div class="models-grid">
+                    <div class="model-card">
+                        <div class="model-icon">🎯</div>
+                        <div class="model-title">Principal Component Analysis</div>
+                        <div class="model-description">
+                            Watch PCA find principal components in real-time.
+                            Explore explained variance and dimensionality reduction.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🗺️</div>
+                        <div class="model-title">t-SNE</div>
+                        <div class="model-description">
+                            Visualize high-dimensional data clustering with t-SNE.
+                            Adjust perplexity and see how it affects embeddings.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Advanced Topics Section -->
+        <section id="advanced">
+            <div class="header">
+                <div class="title">Advanced Topics</div>
+                <div class="subtitle">Explore cutting-edge ML concepts and techniques</div>
+            </div>
+
+            <div class="category-section">
+                <h3 class="category-title">🧠 Deep Learning</h3>
+                <p class="category-description">Interactive neural network architectures and training</p>
+
+                <div class="models-grid">
+                    <a href="backpropagation.html" class="model-card">
+                        <div class="model-icon">🕸️</div>
+                        <div class="model-title">Backpropagation</div>
+                        <div class="model-description">
+                            Visualize how gradients flow backward through networks.
+                            Watch weights update in real-time during training.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <div class="model-card">
+                        <div class="model-icon">🖼️</div>
+                        <div class="model-title">Convolutional Neural Networks</div>
+                        <div class="model-description">
+                            Explore CNN layers: convolution, pooling, and feature maps.
+                            See how filters detect patterns in images.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-section">
+                <h3 class="category-title">🏗️ ML Systems Design</h3>
+                <p class="category-description">Learn to design scalable and robust machine learning systems</p>
+
+                <div class="models-grid">
+                    <a href="realtime-ml/realtime-ml.html" class="model-card featured" id="realtime-ml">
+                        <div class="model-icon">🔄</div>
+                        <span class="badge">New</span>
+                        <div class="model-title">Real-time vs Batch Processing: From Offline to Real-Time ML</div>
+                        <div class="model-description">
+                            Start with a fraud model that runs as an overnight batch job, then wire in the parts yourself,
+                            one step at a time, until it is a live system that learns from every payment as it happens.
+                        </div>
+                        <ol class="steps">
+                            <li>Start with an offline model</li>
+                            <li>Answer while the customer waits</li>
+                            <li>Write everything down as events</li>
+                            <li>Give the model fresh facts</li>
+                            <li>Find out when the model is wrong</li>
+                            <li>Let the system retrain itself</li>
+                            <li>Learn from every payment</li>
+                            <li>Protect the model from bad lessons</li>
+                        </ol>
+                        <span class="cta">Start the series →</span>
+                    </a>
+
+                    <div class="model-card">
+                        <div class="model-icon">📊</div>
+                        <div class="model-title">System Architecture</div>
+                        <div class="model-description">
+                            Explore ML system components: data pipelines, model serving,
+                            and microservices architecture with interactive diagrams.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">⚡</div>
+                        <div class="model-title">Scalability & Performance</div>
+                        <div class="model-description">
+                            Understand load balancing, caching strategies, and distributed
+                            inference. Visualize system bottlenecks and optimization.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🛡️</div>
+                        <div class="model-title">ML Security & Privacy</div>
+                        <div class="model-description">
+                            Learn about adversarial attacks, model privacy, and secure
+                            ML deployment practices with interactive security scenarios.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-section">
+                <h3 class="category-title">🚀 MLOps & Production</h3>
+                <p class="category-description">Master the operational aspects of machine learning</p>
+
+                <div class="models-grid">
+                    <div class="model-card">
+                        <div class="model-icon">🔄</div>
+                        <div class="model-title">CI/CD for ML</div>
+                        <div class="model-description">
+                            Build automated ML pipelines with version control, testing,
+                            and deployment. Interactive pipeline builder and visualization.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">📈</div>
+                        <div class="model-title">Model Monitoring</div>
+                        <div class="model-description">
+                            Track model performance, data drift, and concept drift.
+                            Interactive dashboards for production model health.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">📦</div>
+                        <div class="model-title">Model Deployment Strategies</div>
+                        <div class="model-description">
+                            Compare blue-green, canary, and A/B deployment patterns.
+                            Visualize rollback strategies and traffic routing.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🗃️</div>
+                        <div class="model-title">Feature Stores</div>
+                        <div class="model-description">
+                            Understand feature engineering at scale, feature versioning,
+                            and serving architecture with interactive examples.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🔍</div>
+                        <div class="model-title">Experiment Tracking</div>
+                        <div class="model-description">
+                            Learn to track experiments, compare model versions, and
+                            manage the ML lifecycle with interactive tracking tools.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🔧</div>
+                        <div class="model-title">Model Versioning & Registry</div>
+                        <div class="model-description">
+                            Manage model artifacts, metadata, and lineage. Interactive
+                            model registry with versioning and governance features.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-section">
+                <h3 class="category-title">🎯 Bias and Fairness</h3>
+                <p class="category-description">Understand and mitigate algorithmic bias</p>
+
+                <div class="models-grid">
+                    <div class="model-card">
+                        <div class="model-icon">⚖️</div>
+                        <div class="model-title">Fairness Metrics</div>
+                        <div class="model-description">
+                            Explore different definitions of fairness: demographic parity,
+                            equalized odds, and individual fairness.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🔍</div>
+                        <div class="model-title">Bias Detection</div>
+                        <div class="model-description">
+                            Interactive tools to detect and visualize bias in datasets
+                            and model predictions across different groups.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="interest" class="newsletter">
+            <div>
+                <h2>Stay in the loop</h2>
+                <p>Get notified when new interactive ML modules go live.</p>
+            </div>
+            <a class="btn primary" href="https://interactiveml.substack.com/" target="_blank" rel="noopener">
+                Follow us on Substack <span class="arrow" aria-hidden="true">→</span>
+            </a>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap">
+            <p>Developed by <a href="https://linkedin.com/in/lelimat" target="_blank" rel="noopener noreferrer">Leandro Lima</a></p>
+        </div>
+    </footer>
+
+    <script>
+        // Highlight the section-nav link for the part of the page in view.
+        (function () {
+            var links = Array.prototype.slice.call(document.querySelectorAll('.nav-item'));
+            var targets = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+            function update() {
+                var line = window.innerHeight * 0.35, current = -1;
+                targets.forEach(function (t, i) { if (t && t.getBoundingClientRect().top <= line) current = i; });
+                links.forEach(function (a, i) {
+                    a.classList.toggle('active', i === current);
+                    if (i === current) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+                });
+                if (current >= 0 && links[current].scrollIntoView && window.matchMedia('(max-width: 640px)').matches) {
+                    var nav = links[current].parentNode, l = links[current];
+                    nav.scrollLeft = l.offsetLeft - (nav.clientWidth - l.clientWidth) / 2;
+                }
+            }
+            var ticking = false;
+            window.addEventListener('scroll', function () {
+                if (!ticking) { ticking = true; requestAnimationFrame(function () { ticking = false; update(); }); }
+            }, { passive: true });
+            update();
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+  // When you add a page to a homepage category, add its file name (without .html) here too.
+  (function () {
+    var groups = {
+      'Regression': ['linear-regression', 'regularization', 'polynomial'],
+      'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+      'Clustering': ['k-means', 'hclustering', 'dbscan'],
+      'Generalization & Trade-offs': ['bias-variance-trade-off'],
+      'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+      'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+      'Deep Learning': ['backpropagation'],
+      'Getting Started': ['start-here'],
+      'Exercises': ['exercises']
+    };
+    var path = location.pathname;
+    var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+    var group = 'Other';
+    if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+    else if (page === '' || page === 'index') group = 'Homepage';
+    else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+    gtag('config', 'G-51FDLQBX48', { content_group: group });
+  })();
+</script>
+<title>Give the model fresh facts | Interactive ML</title>
+<meta name="description" content="Some thieves make many small payments very quickly. No single payment looks odd, so the model needs a live count of recent payments for each card.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="realtime-ml.css">
+</head>
+<body data-step="4">
+<div id="rt"><!-- The lesson replaces this text. It is here for search engines. -->
+<h1>Give the model fresh facts</h1><p>Some thieves make many small payments very quickly. No single payment looks odd, so the model needs a live count of recent payments for each card.</p><p>If training and live scoring compute a feature differently, quality drops without any error message. This is called training-serving skew, and a feature store exists to prevent it.</p>
+</div>
+<script src="realtime-ml-lessons.js"></script>
+<script src="realtime-ml-sim.js"></script>
+<script src="realtime-ml.js"></script>
+</body>
+</html>

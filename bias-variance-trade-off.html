@@ -1,0 +1,1450 @@
+<!doctype html>
+<html lang="en">
+<head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+      <!-- Google tag (gtag.js) -->
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+      <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+
+        // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+        // When you add a page to a homepage category, add its file name (without .html) here too.
+        (function () {
+          var groups = {
+            'Regression': ['linear-regression', 'regularization', 'polynomial'],
+            'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+            'Clustering': ['k-means', 'hclustering', 'dbscan'],
+            'Generalization & Trade-offs': ['bias-variance-trade-off'],
+            'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+            'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+            'Deep Learning': ['backpropagation'],
+            'Getting Started': ['start-here'],
+            'Exercises': ['exercises']
+          };
+          var path = location.pathname;
+          var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+          var group = 'Other';
+          if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+          else if (page === '' || page === 'index') group = 'Homepage';
+          else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+          gtag('config', 'G-51FDLQBX48', { content_group: group });
+        })();
+      </script>
+<title>Interactive Bias-Variance Trade-off</title>
+  <style>
+    :root{
+      --bg:#ffffff;
+      --text:#0f172a;
+      --muted:#475569;
+      --muted2:#64748b;
+      --card:#ffffff;
+      --border:#e2e8f0;
+      --shadow: 0 10px 30px rgba(15,23,42,.08);
+      --shadow2: 0 6px 16px rgba(15,23,42,.08);
+      --accent:#2563eb;
+      --accent2:#1d4ed8;
+      --good:#16a34a;
+      --bad:#dc2626;
+      --warn:#f59e0b;
+      --chip:#f1f5f9;
+      --code:#0b1220;
+      --grid:#e5e7eb;
+      --radius:16px;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color:var(--text);
+      background:linear-gradient(180deg, #ffffff 0%, #fbfdff 45%, #ffffff 100%);
+    }
+
+    .container{
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 28px 18px 56px;
+    }
+
+    header{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      margin-bottom:18px;
+    }
+    .title{
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+    .subtitle{
+      font-size: 16px;
+      color:var(--muted);
+      line-height: 1.6;
+      max-width: 78ch;
+    }
+
+    .layout{
+      display:grid;
+      grid-template-columns: 1.3fr .9fr;
+      gap:18px;
+      align-items:start;
+    }
+
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .cardHeader{
+      padding:16px 16px 10px;
+      border-bottom:1px solid var(--border);
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-end;
+      gap:12px;
+    }
+    .cardHeader h2{
+      margin:0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .cardHeader p{
+      margin:0;
+      font-size: 12px;
+      color:var(--muted2);
+      line-height:1.4;
+    }
+    .cardBody{ padding:16px; }
+
+    .pillRow{
+      display:flex; flex-wrap:wrap; gap:8px;
+      margin-top: 6px;
+    }
+    .pill{
+      font-size: 12px;
+      padding:6px 10px;
+      border-radius: 999px;
+      background: var(--chip);
+      border:1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .pill strong{ color:var(--text); font-weight:800; }
+
+    .grid2{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+    }
+
+    .control{
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      padding:12px;
+      border:1px solid var(--border);
+      border-radius: 14px;
+      background:#fff;
+      box-shadow: var(--shadow2);
+    }
+    .controlLabel{
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      align-items:baseline;
+    }
+    .controlLabel .name{
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .controlLabel .value{
+      font-size: 12px;
+      color:var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"]{
+      width:100%;
+      accent-color: var(--accent);
+    }
+    input[type="checkbox"]{
+      accent-color: var(--accent);
+      transform: translateY(1px);
+    }
+
+    .actions{
+      display:flex; gap:10px; flex-wrap:wrap;
+      margin-top:12px;
+    }
+    button{
+      border:1px solid var(--border);
+      background:#fff;
+      color:var(--text);
+      border-radius: 12px;
+      padding:10px 12px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor:pointer;
+      box-shadow: var(--shadow2);
+      transition: transform .06s ease, border-color .15s ease, background .15s ease;
+    }
+    button:hover{ border-color:#cbd5e1; }
+    button:active{ transform: translateY(1px); }
+    .primary{
+      background: linear-gradient(180deg, var(--accent) 0%, var(--accent2) 100%);
+      color:#fff;
+      border-color: rgba(37,99,235,.35);
+    }
+    .ghost{
+      background:#fff;
+    }
+
+    .canvasWrap{
+      width:100%;
+      border:1px solid var(--border);
+      border-radius: 14px;
+      overflow:hidden;
+      background:#fff;
+      box-shadow: var(--shadow2);
+    }
+    canvas{ display:block; width:100%; height:auto; }
+
+    .metrics{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+    }
+    .metric{
+      border:1px solid var(--border);
+      border-radius: 14px;
+      padding:10px 12px;
+      background:#fff;
+      box-shadow: var(--shadow2);
+    }
+    .metric .k{
+      font-size: 12px;
+      color:var(--muted2);
+      margin-bottom:6px;
+    }
+    .metric .v{
+      font-size: 18px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing:-0.01em;
+    }
+    .metric .hint{
+      margin-top:6px;
+      font-size: 11px;
+      color:var(--muted);
+      line-height: 1.35;
+    }
+
+    .note{
+      margin-top: 12px;
+      padding:12px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border:1px dashed #cbd5e1;
+      color:var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .note code{
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+      font-size: 11px;
+      color:#1e3a8a;
+    }
+
+    .guide{
+    margin: 14px 0 18px;
+    padding:14px;
+    border-radius: 16px;
+    background: #f8fafc;
+    border:1px solid var(--border);
+    box-shadow: var(--shadow2);
+    }
+    .guideTitle{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-weight: 900;
+    letter-spacing:-0.01em;
+    margin-bottom: 8px;
+    }
+    .guideGrid{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:12px;
+    }
+    .step{
+    border:1px solid var(--border);
+    background:#fff;
+    border-radius: 14px;
+    padding:12px;
+    }
+    .step h3{
+    margin:0 0 6px 0;
+    font-size: 13px;
+    font-weight: 900;
+    }
+    .step p{
+    margin:0;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.55;
+    }
+    kbd{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+    font-size: 11px;
+    padding: 2px 6px;
+    border:1px solid #cbd5e1;
+    border-bottom-width: 2px;
+    border-radius: 8px;
+    background:#fff;
+    color:#0f172a;
+    }
+    @media (max-width: 980px){
+    .guideGrid{ grid-template-columns: 1fr; }
+    }
+
+    .formula{
+    margin-top:10px;
+    padding:16px 18px;
+    border-radius: 16px;
+    background: #0b1220;
+    color:#e5e7eb;
+    border:1px solid rgba(148,163,184,.25);
+    box-shadow: var(--shadow2);
+    }
+
+    .formulaBlock{
+    margin-bottom: 12px;
+    }
+
+    .formulaTitle{
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color:#94a3b8;
+    margin-bottom: 4px;
+    }
+
+    .math{
+    font-family: "STIX Two Math","Cambria Math","Latin Modern Math",
+                ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 14px;
+    line-height: 1.55;
+    }
+
+    .math .symbol{
+    color:#c7d2fe;
+    }
+
+    .math .highlight{
+    color:#93c5fd;
+    font-weight: 600;
+    }
+
+    .tips{
+      margin-top: 10px;
+      padding-left: 18px;
+      color:var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .tips li{ margin: 6px 0; }
+
+    .footerRow{
+      margin-top:18px;
+      color:var(--muted2);
+      font-size: 12px;
+      line-height:1.6;
+    }
+
+    @media (max-width: 980px){
+      .layout{ grid-template-columns: 1fr; }
+      .title{ font-size: 34px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title">Interactive Bias–Variance Trade-off</div>
+      <div class="subtitle">
+        Tweak model complexity, data size, and noise to see how <strong>underfitting (high bias)</strong> and
+        <strong>overfitting (high variance)</strong> show up in train/validation error — and how the classic decomposition
+        <strong>MSE ≈ Bias² + Variance + Noise</strong> behaves in practice.
+      </div>
+      <div class="guide">
+        <div class="guideTitle">🧭 How to use this demo</div>
+        <div class="guideGrid">
+          <div class="step">
+            <h3>1) Start simple (high bias)</h3>
+            <p>
+              Set <strong>Polynomial degree</strong> to <kbd>1</kbd>–<kbd>2</kbd>.
+              You’ll see the blue curve can’t follow the gray “true function” → <strong>bias</strong> is high.
+              Train and validation errors are both relatively high.
+            </p>
+          </div>
+          <div class="step">
+            <h3>2) Increase complexity (variance appears)</h3>
+            <p>
+              Increase degree toward <kbd>12</kbd>–<kbd>18</kbd> with a small λ.
+              The model can chase noise: train error drops, but validation error often rises → <strong>variance</strong>.
+            </p>
+          </div>
+          <div class="step">
+            <h3>3) Run resamples to “see” variance</h3>
+            <p>
+              Click <strong>Run Resamples</strong> (or change <strong>R</strong>).
+              The <strong>shaded band</strong> is ±1 standard deviation of predictions across bootstrap fits.
+              Wider band = more variance.
+            </p>
+          </div>
+          <div class="step">
+            <h3>4) Use regularization to trade bias for variance</h3>
+            <p>
+              Increase <strong>Ridge λ</strong>: the model becomes smoother (variance ↓),
+              but may underfit (bias ↑). The decomposition numbers below the plot update to reflect this.
+            </p>
+          </div>
+        </div>
+      </div>
+      
+    </header>
+
+    <div class="layout">
+      <!-- LEFT: Visualization -->
+      <div class="card">
+        <div class="cardHeader">
+          <div>
+            <h2>Visualization</h2>
+            <p>Data, true function, fitted model, and resampled predictions</p>
+          </div>
+          <div class="pillRow">
+            <div class="pill"><strong>Blue</strong>: fitted model</div>
+            <div class="pill"><strong>Gray</strong>: true function</div>
+            <div class="pill"><strong>Dots</strong>: samples</div>
+            <div class="pill"><strong>Band</strong>: ±1 std (variance)</div>
+          </div>
+        </div>
+
+        <div class="cardBody">
+          <div class="canvasWrap">
+            <canvas id="plot" width="980" height="520"></canvas>
+          </div>
+
+          <div class="note">
+            <strong>What you’re seeing:</strong>
+                <ul style="margin:8px 0 0 18px; padding:0; color:var(--muted); line-height:1.55; font-size:12px;">
+                <li><strong>Gray dashed</strong> = the true function we’re trying to learn.</li>
+                <li><strong>Blue</strong> = the model fitted on the current training split.</li>
+                <li><strong>Green points</strong> = training data; <strong>red points</strong> = validation data.</li>
+                <li>After resampling: <strong>dark blue</strong> = mean prediction, and the <strong>band</strong> = ±1 std (variance).</li>
+                </ul>
+                <div style="margin-top:8px; color:var(--muted); font-size:12px;">
+                Try: set degree to <strong>1</strong>, then to <strong>18</strong>, and watch how the band and validation error behave.
+                </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Controls + Metrics -->
+      <div class="card">
+        <div class="cardHeader">
+          <div>
+            <h2>⚙️ Controls</h2>
+            <p>Change assumptions and watch metrics update</p>
+          </div>
+        </div>
+
+        <div class="cardBody">
+          <div class="grid2">
+            <div class="control">
+              <div class="controlLabel">
+                <div class="name">Polynomial degree</div>
+                <div class="value" id="degVal">5</div>
+              </div>
+              <input id="deg" type="range" min="1" max="18" value="5" />
+            </div>
+
+            <div class="control">
+              <div class="controlLabel">
+                <div class="name">Ridge regularization (λ)</div>
+                <div class="value" id="lamVal">0.10</div>
+              </div>
+              <input id="lam" type="range" min="-4" max="2" step="0.01" value="-1" />
+              <div style="font-size:11px;color:var(--muted);line-height:1.3">
+                Slider is log-scale: λ = 10<sup>x</sup>
+              </div>
+            </div>
+
+            <div class="control">
+              <div class="controlLabel">
+                <div class="name">Samples (n)</div>
+                <div class="value" id="nVal">40</div>
+              </div>
+              <input id="n" type="range" min="10" max="220" value="40" />
+            </div>
+
+            <div class="control">
+              <div class="controlLabel">
+                <div class="name">Noise (σ)</div>
+                <div class="value" id="sigVal">0.25</div>
+              </div>
+              <input id="sig" type="range" min="0" max="1.2" step="0.01" value="0.25" />
+            </div>
+
+            <div class="control">
+              <div class="controlLabel">
+                <div class="name">Train fraction</div>
+                <div class="value" id="trVal">0.70</div>
+              </div>
+              <input id="tr" type="range" min="0.5" max="0.9" step="0.01" value="0.70" />
+            </div>
+
+            <div class="control">
+              <div class="controlLabel">
+                <div class="name">Resamples (R)</div>
+                <div class="value" id="rVal">30</div>
+              </div>
+              <input id="r" type="range" min="5" max="80" value="30" />
+            </div>
+
+            <div class="control" style="grid-column: 1 / -1;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                <div class="controlLabel" style="flex:1; margin:0;">
+                  <div class="name">Show decomposition overlay</div>
+                  <div class="value" id="showVal">On</div>
+                </div>
+                <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted);">
+                  <input id="show" type="checkbox" checked />
+                  Bias² / Var / Noise bars
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="primary" id="newData">New Data</button>
+            <button class="ghost" id="resample">Run Resamples</button>
+            <button class="ghost" id="reset">Reset</button>
+          </div>
+
+          <div class="note" style="margin-top:12px;">
+            <strong>Quick mental model:</strong>
+            <div style="margin-top:6px;">
+              <strong>Degree</strong> controls flexibility (complexity). <strong>n</strong> controls how stable the fit is.
+              <strong>σ</strong> is irreducible randomness. <strong>λ</strong> smooths the model (regularization).
+            </div>
+          </div>
+          
+
+          <div style="height:14px"></div>
+
+          
+
+          <div class="footerRow">
+            Tip: Try <strong>degree 1</strong> (underfit), then <strong>degree 18</strong> with low λ (overfit),
+            then keep degree high but raise λ to see how regularization “buys back” generalization.
+          </div>
+        </div>
+      </div>
+      <!-- FULL-WIDTH: Performance & Decomposition (moved under plot) -->
+        <div class="card" style="grid-column: 1 / -1;">
+            <div class="cardHeader">
+            <div>
+                <h2>Performance & Decomposition</h2>
+                <p>Errors are MSE on train/validation sets; bias/variance from resampling</p>
+            </div>
+            </div>
+        
+            <div class="cardBody">
+            <div class="metrics">
+                <!-- same metric blocks you already had -->
+                <div class="metric">
+                <div class="k">Train MSE</div>
+                <div class="v" id="trainMse">—</div>
+                <div class="hint">Low train error alone can mean overfitting.</div>
+                </div>
+        
+                <div class="metric">
+                <div class="k">Validation MSE</div>
+                <div class="v" id="valMse">—</div>
+                <div class="hint">Best proxy for generalization on unseen data.</div>
+                </div>
+        
+                <div class="metric">
+                <div class="k">Bias² (grid)</div>
+                <div class="v" id="bias2">—</div>
+                <div class="hint">Squared gap between mean prediction and true function.</div>
+                </div>
+        
+                <div class="metric">
+                <div class="k">Variance (grid)</div>
+                <div class="v" id="var">—</div>
+                <div class="hint">How much predictions change across resamples.</div>
+                </div>
+        
+                <div class="metric">
+                <div class="k">Noise (σ²)</div>
+                <div class="v" id="noise">—</div>
+                <div class="hint">Irreducible error from the data-generating process.</div>
+                </div>
+        
+                <div class="metric">
+                <div class="k">Approx. Total</div>
+                <div class="v" id="total">—</div>
+                <div class="hint">Bias² + Var + Noise (intuition).</div>
+                </div>
+            </div>
+        
+            <div class="formula" id="formula"></div>
+        
+            <ul class="tips">
+                <li>Increase <strong>degree</strong> → bias ↓, variance ↑</li>
+                <li>Increase <strong>n</strong> → variance ↓</li>
+                <li>Increase <strong>λ</strong> → variance ↓, bias ↑</li>
+                <li>Increase <strong>σ</strong> → higher irreducible error</li>
+            </ul>
+            </div>
+        </div>
+  
+    </div>
+  </div>
+
+<script>
+/* =========================================================
+   Bias–Variance interactive demo (polynomial regression)
+   - Data: y = sin(2πx) + ε, ε ~ N(0, σ²)
+   - Fit: polynomial regression with ridge (λ)
+   - Show: fitted curve, true curve, bootstrap mean + std band
+   - Metrics: train/val MSE, bias², variance, noise
+   ========================================================= */
+
+  // ---------- Utilities ----------
+  function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+
+  // Deterministic PRNG (so page feels stable when you drag sliders)
+  function mulberry32(seed){
+    return function() {
+      let t = seed += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+  }
+
+  // Box-Muller
+  function randn(rng){
+    let u = 0, v = 0;
+    while(u === 0) u = rng();
+    while(v === 0) v = rng();
+    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  }
+
+  function trueFunc(x){
+    return Math.sin(2 * Math.PI * x);
+  }
+
+  // ---------- Linear algebra (small-scale) ----------
+  function zeros(r,c){
+    const A = new Array(r);
+    for(let i=0;i<r;i++){
+      A[i] = new Array(c).fill(0);
+    }
+    return A;
+  }
+
+  function transpose(A){
+    const r = A.length, c = A[0].length;
+    const T = zeros(c,r);
+    for(let i=0;i<r;i++) for(let j=0;j<c;j++) T[j][i] = A[i][j];
+    return T;
+  }
+
+  function matMul(A,B){
+    const r = A.length, k = A[0].length, c = B[0].length;
+    const C = zeros(r,c);
+    for(let i=0;i<r;i++){
+      for(let j=0;j<c;j++){
+        let s = 0;
+        for(let t=0;t<k;t++) s += A[i][t]*B[t][j];
+        C[i][j] = s;
+      }
+    }
+    return C;
+  }
+
+  function matVecMul(A,x){
+    const r = A.length, c = A[0].length;
+    const y = new Array(r).fill(0);
+    for(let i=0;i<r;i++){
+      let s = 0;
+      for(let j=0;j<c;j++) s += A[i][j]*x[j];
+      y[i] = s;
+    }
+    return y;
+  }
+
+  function addIdentity(A, alpha){
+    const n = A.length;
+    const B = zeros(n,n);
+    for(let i=0;i<n;i++){
+      for(let j=0;j<n;j++) B[i][j] = A[i][j];
+      B[i][i] += alpha;
+    }
+    return B;
+  }
+
+  // Solve linear system Ax=b via Gaussian elimination with partial pivoting
+  function solve(Ain, bin){
+    const n = Ain.length;
+    const A = zeros(n,n);
+    const b = bin.slice();
+    for(let i=0;i<n;i++) for(let j=0;j<n;j++) A[i][j] = Ain[i][j];
+
+    for(let i=0;i<n;i++){
+      // pivot
+      let p = i;
+      for(let r=i+1;r<n;r++){
+        if(Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r;
+      }
+      if(Math.abs(A[p][i]) < 1e-12){
+        // near-singular -> add tiny ridge
+        A[i][i] += 1e-10;
+      } else if(p !== i){
+        const tmp = A[i]; A[i]=A[p]; A[p]=tmp;
+        const tb = b[i]; b[i]=b[p]; b[p]=tb;
+      }
+
+      // eliminate
+      const piv = A[i][i];
+      for(let j=i;j<n;j++) A[i][j] /= piv;
+      b[i] /= piv;
+
+      for(let r=0;r<n;r++){
+        if(r===i) continue;
+        const f = A[r][i];
+        if(f===0) continue;
+        for(let j=i;j<n;j++) A[r][j] -= f*A[i][j];
+        b[r] -= f*b[i];
+      }
+    }
+    return b;
+  }
+
+  // Build polynomial design matrix [1, x, x^2, ... x^d]
+  function designMatrix(xs, degree){
+    const X = zeros(xs.length, degree+1);
+    for(let i=0;i<xs.length;i++){
+      let v = 1;
+      for(let j=0;j<=degree;j++){
+        X[i][j] = v;
+        v *= xs[i];
+      }
+    }
+    return X;
+  }
+
+  function fitPolyRidge(xs, ys, degree, lambda){
+    const X = designMatrix(xs, degree);
+    const Xt = transpose(X);
+    const XtX = matMul(Xt, X);
+    const A = addIdentity(XtX, lambda);
+    const Xty = matVecMul(Xt, ys);
+    return solve(A, Xty); // weights
+  }
+
+  function predictPoly(weights, x){
+    let y = 0;
+    let v = 1;
+    for(let j=0;j<weights.length;j++){
+      y += weights[j]*v;
+      v *= x;
+    }
+    return y;
+  }
+
+  function mse(xs, ys, weights){
+    let s = 0;
+    for(let i=0;i<xs.length;i++){
+      const e = predictPoly(weights, xs[i]) - ys[i];
+      s += e*e;
+    }
+    return s / xs.length;
+  }
+
+  // ---------- Sampling ----------
+  function shuffleIdx(n, rng){
+    const idx = Array.from({length:n}, (_,i)=>i);
+    for(let i=n-1;i>0;i--){
+      const j = Math.floor(rng()*(i+1));
+      const t = idx[i]; idx[i]=idx[j]; idx[j]=t;
+    }
+    return idx;
+  }
+
+  function bootstrapSample(xs, ys, rng){
+    const n = xs.length;
+    const bx = new Array(n);
+    const by = new Array(n);
+    for(let i=0;i<n;i++){
+      const k = Math.floor(rng()*n);
+      bx[i] = xs[k];
+      by[i] = ys[k];
+    }
+    return {bx, by};
+  }
+
+  // ---------- Drawing ----------
+  const canvas = document.getElementById('plot');
+  const ctx = canvas.getContext('2d');
+
+  function draw(state){
+    const W = canvas.width, H = canvas.height;
+
+    // layout inside canvas
+    const pad = {l:56, r:18, t:18, b:44};
+    const plotW = W - pad.l - pad.r;
+    const plotH = H - pad.t - pad.b;
+
+    // Clear
+    ctx.clearRect(0,0,W,H);
+
+    // Background
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0,0,W,H);
+
+    // Determine y-range
+    const allY = [];
+    for(const p of state.data) allY.push(p.y);
+    for(const y of state.trueY) allY.push(y);
+    for(const y of state.fitY) allY.push(y);
+    if(state.bandMean){
+      for(let i=0;i<state.bandMean.length;i++){
+        allY.push(state.bandMean[i] + state.bandStd[i]);
+        allY.push(state.bandMean[i] - state.bandStd[i]);
+      }
+    }
+
+    let yMin = Math.min(...allY), yMax = Math.max(...allY);
+    // Add some breathing room
+    const yPad = 0.12 * (yMax - yMin + 1e-9);
+    yMin -= yPad; yMax += yPad;
+
+    const xMin = 0, xMax = 1;
+
+    function x2px(x){ return pad.l + (x - xMin) / (xMax - xMin) * plotW; }
+    function y2py(y){ return pad.t + (yMax - y) / (yMax - yMin) * plotH; }
+
+    // Grid
+    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim();
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 1;
+
+    const xTicks = 6;
+    for(let i=0;i<=xTicks;i++){
+      const x = xMin + i*(xMax-xMin)/xTicks;
+      const px = x2px(x);
+      ctx.beginPath();
+      ctx.moveTo(px, pad.t);
+      ctx.lineTo(px, pad.t + plotH);
+      ctx.stroke();
+    }
+
+    const yTicks = 6;
+    for(let i=0;i<=yTicks;i++){
+      const y = yMin + i*(yMax-yMin)/yTicks;
+      const py = y2py(y);
+      ctx.beginPath();
+      ctx.moveTo(pad.l, py);
+      ctx.lineTo(pad.l + plotW, py);
+      ctx.stroke();
+    }
+
+    // Axes
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(pad.l, pad.t + plotH);
+    ctx.lineTo(pad.l + plotW, pad.t + plotH);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(pad.l, pad.t);
+    ctx.lineTo(pad.l, pad.t + plotH);
+    ctx.stroke();
+
+    // Labels
+    ctx.fillStyle = '#64748b';
+    ctx.font = '12px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial';
+    ctx.fillText('x', pad.l + plotW - 8, pad.t + plotH + 30);
+    ctx.fillText('y', pad.l - 28, pad.t + 10);
+
+    // Tick labels
+    ctx.fillStyle = '#64748b';
+    ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace';
+
+    for(let i=0;i<=xTicks;i++){
+      const x = xMin + i*(xMax-xMin)/xTicks;
+      const px = x2px(x);
+      ctx.fillText(x.toFixed(2), px - 14, pad.t + plotH + 18);
+    }
+    for(let i=0;i<=yTicks;i++){
+      const y = yMin + i*(yMax-yMin)/yTicks;
+      const py = y2py(y);
+      ctx.fillText(y.toFixed(2), 6, py + 4);
+    }
+
+    // Band (variance) first
+    if(state.bandMean){
+      ctx.save();
+      ctx.globalAlpha = 0.18;
+      ctx.fillStyle = '#2563eb'; // same hue as fit line
+      ctx.beginPath();
+      // upper
+      for(let i=0;i<state.gridX.length;i++){
+        const x = state.gridX[i];
+        const y = state.bandMean[i] + state.bandStd[i];
+        if(i===0) ctx.moveTo(x2px(x), y2py(y));
+        else ctx.lineTo(x2px(x), y2py(y));
+      }
+      // lower (reverse)
+      for(let i=state.gridX.length-1;i>=0;i--){
+        const x = state.gridX[i];
+        const y = state.bandMean[i] - state.bandStd[i];
+        ctx.lineTo(x2px(x), y2py(y));
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // mean prediction line (from resamples)
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for(let i=0;i<state.gridX.length;i++){
+        const x = state.gridX[i];
+        const y = state.bandMean[i];
+        if(i===0) ctx.moveTo(x2px(x), y2py(y));
+        else ctx.lineTo(x2px(x), y2py(y));
+      }
+      ctx.stroke();
+    }
+
+    // True function
+    ctx.strokeStyle = '#6b7280';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6,4]);
+    ctx.beginPath();
+    for(let i=0;i<state.gridX.length;i++){
+      const x = state.gridX[i];
+      const y = state.trueY[i];
+      if(i===0) ctx.moveTo(x2px(x), y2py(y));
+      else ctx.lineTo(x2px(x), y2py(y));
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Fitted curve (single fit)
+    ctx.strokeStyle = '#2563eb';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for(let i=0;i<state.gridX.length;i++){
+      const x = state.gridX[i];
+      const y = state.fitY[i];
+      if(i===0) ctx.moveTo(x2px(x), y2py(y));
+      else ctx.lineTo(x2px(x), y2py(y));
+    }
+    ctx.stroke();
+
+    // Data points: train vs val
+    for(const p of state.data){
+      const px = x2px(p.x), py = y2py(p.y);
+      ctx.beginPath();
+      ctx.arc(px, py, 4.2, 0, Math.PI*2);
+      ctx.fillStyle = p.split === 'train' ? '#16a34a' : '#dc2626';
+      ctx.globalAlpha = 0.9;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = 'rgba(15,23,42,.25)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // Legend (top-right)
+    const legendWidth = 260;               // rough width of legend block
+    const lx = pad.l + plotW - legendWidth - 12;
+    const ly = pad.t + 12;
+
+    ctx.font = '12px ui-sans-serif, system-ui';
+    ctx.fillStyle = '#0f172a';
+    ctx.fillText('Legend', lx, ly);
+
+    // small items
+    let y0 = ly + 12;
+    function legendLine(color, dash, text){
+      ctx.strokeStyle = color;
+      ctx.setLineDash(dash || []);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(lx, y0 + 12);
+      ctx.lineTo(lx + 28, y0 + 12);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#334155';
+      ctx.font = '12px ui-sans-serif, system-ui';
+      ctx.fillText(text, lx + 36, y0 + 16);
+      y0 += 18;
+    }
+    function legendDot(color, text){
+      ctx.beginPath();
+      ctx.arc(lx + 14, y0 + 12, 4.5, 0, Math.PI*2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(15,23,42,.25)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#334155';
+      ctx.fillText(text, lx + 36, y0 + 16);
+      y0 += 18;
+    }
+
+    legendLine('#2563eb', [], 'Single fitted model');
+    legendLine('#6b7280', [6,4], 'True function');
+    if(state.bandMean){
+      legendLine('#1d4ed8', [], 'Mean prediction (R resamples)');
+      // band sample
+      ctx.fillStyle = 'rgba(37,99,235,.18)';
+      ctx.fillRect(lx, y0 + 6, 28, 12);
+      ctx.strokeStyle = 'rgba(15,23,42,.12)';
+      ctx.strokeRect(lx, y0 + 6, 28, 12);
+      ctx.fillStyle = '#334155';
+      ctx.fillText('±1 std band (variance)', lx + 36, y0 + 16);
+      y0 += 18;
+    }
+    legendDot('#16a34a', 'Train points');
+    legendDot('#dc2626', 'Validation points');
+
+    // Decomposition bars overlay (bottom-right)
+    if(state.showDecomp && state.decomp){
+      const boxW = 280, boxH = 145;
+      // Decomposition overlay (bottom-left)
+      const bx = pad.l + 8;
+      const by = pad.t + plotH - boxH - 8;
+
+      ctx.save();
+      ctx.globalAlpha = 0.95;
+      // box
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = 'rgba(148,163,184,.55)';
+      ctx.lineWidth = 1;
+      roundRect(ctx, bx, by, boxW, boxH, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '12px ui-sans-serif, system-ui';
+      ctx.fillText('MSE decomposition (intuition)', bx+14, by+22);
+
+      const {bias2, variance, noise} = state.decomp;
+      const total = Math.max(1e-9, bias2 + variance + noise);
+
+      // bar layout
+      const barX = bx+14, barY = by+40, barW = boxW-28, barH = 14;
+
+      // background
+      ctx.fillStyle = '#f1f5f9';
+      roundRect(ctx, barX, barY, barW, barH, 999);
+      ctx.fill();
+
+      // segments
+      const seg1 = barW * (bias2/total);
+      const seg2 = barW * (variance/total);
+      const seg3 = barW * (noise/total);
+
+      ctx.fillStyle = '#f59e0b'; // bias
+      roundRect(ctx, barX, barY, seg1, barH, 999);
+      ctx.fill();
+
+      ctx.fillStyle = '#2563eb'; // variance
+      roundRect(ctx, barX + seg1, barY, seg2, barH, 0);
+      ctx.fill();
+
+      ctx.fillStyle = '#94a3b8'; // noise
+      roundRect(ctx, barX + seg1 + seg2, barY, seg3, barH, 999);
+      ctx.fill();
+
+      // labels
+      ctx.fillStyle = '#334155';
+      ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace';
+    //   legendLine('#f59e0b', [], 'Bias²');
+    //   legendLine('#2563eb', [], 'Variance');
+    //   legendLine('#94a3b8', [], 'Noise');
+    //   legendLine('#2563eb', [], 'Total');
+      ctx.fillText(`Bias²: ${bias2.toFixed(3)}`, barX, barY+34);
+      ctx.fillText(`Variance: ${variance.toFixed(3)}`, barX, barY+54);
+      ctx.fillText(`Noise: ${noise.toFixed(3)}`, barX, barY+74);
+      ctx.fillText(`Total: ${(bias2+variance+noise).toFixed(3)}`, barX, barY+94);
+
+      ctx.restore();
+    }
+  }
+
+  function roundRect(ctx, x, y, w, h, r){
+    const rr = Math.min(r, w/2, h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+rr, y);
+    ctx.arcTo(x+w, y, x+w, y+h, rr);
+    ctx.arcTo(x+w, y+h, x, y+h, rr);
+    ctx.arcTo(x, y+h, x, y, rr);
+    ctx.arcTo(x, y, x+w, y, rr);
+    ctx.closePath();
+  }
+
+  // ---------- State & App ----------
+  const ui = {
+    deg: document.getElementById('deg'),
+    lam: document.getElementById('lam'),
+    n: document.getElementById('n'),
+    sig: document.getElementById('sig'),
+    tr: document.getElementById('tr'),
+    r: document.getElementById('r'),
+    show: document.getElementById('show'),
+
+    degVal: document.getElementById('degVal'),
+    lamVal: document.getElementById('lamVal'),
+    nVal: document.getElementById('nVal'),
+    sigVal: document.getElementById('sigVal'),
+    trVal: document.getElementById('trVal'),
+    rVal: document.getElementById('rVal'),
+    showVal: document.getElementById('showVal'),
+
+    trainMse: document.getElementById('trainMse'),
+    valMse: document.getElementById('valMse'),
+    bias2: document.getElementById('bias2'),
+    variance: document.getElementById('var'),
+    noise: document.getElementById('noise'),
+    total: document.getElementById('total'),
+    formula: document.getElementById('formula'),
+
+    newData: document.getElementById('newData'),
+    resample: document.getElementById('resample'),
+    reset: document.getElementById('reset'),
+  };
+
+  const app = {
+    seed: 12345,
+    baseRng: mulberry32(12345),
+    data: [],
+    xsTrain: [],
+    ysTrain: [],
+    xsVal: [],
+    ysVal: [],
+    gridX: [],
+    trueY: [],
+    fitY: [],
+    weights: [],
+    bandMean: null,
+    bandStd: null,
+    decomp: null,
+  };
+
+  function lambdaFromSlider(){
+    const x = parseFloat(ui.lam.value);
+    return Math.pow(10, x);
+  }
+
+  function updateLabels(){
+    ui.degVal.textContent = ui.deg.value;
+    ui.nVal.textContent = ui.n.value;
+    ui.sigVal.textContent = parseFloat(ui.sig.value).toFixed(2);
+    ui.trVal.textContent = parseFloat(ui.tr.value).toFixed(2);
+    ui.rVal.textContent = ui.r.value;
+
+    const lam = lambdaFromSlider();
+    ui.lamVal.textContent = lam >= 1 ? lam.toFixed(2) : lam.toFixed(3);
+
+    ui.showVal.textContent = ui.show.checked ? 'On' : 'Off';
+  }
+
+  function genData(){
+    const n = parseInt(ui.n.value, 10);
+    const sigma = parseFloat(ui.sig.value);
+
+    // new seed each time you click New Data
+    app.seed = (app.seed * 1664525 + 1013904223) >>> 0;
+    const rng = mulberry32(app.seed);
+
+    // x uniform in [0,1]
+    const xs = new Array(n);
+    const ys = new Array(n);
+    for(let i=0;i<n;i++){
+      const x = rng();
+      const y = trueFunc(x) + sigma * randn(rng);
+      xs[i] = x;
+      ys[i] = y;
+    }
+
+    // split train/val
+    const frac = parseFloat(ui.tr.value);
+    const idx = shuffleIdx(n, rng);
+    const nTrain = Math.max(2, Math.floor(frac*n));
+
+    const trainIdx = idx.slice(0, nTrain);
+    const valIdx = idx.slice(nTrain);
+
+    app.data = [];
+    app.xsTrain = trainIdx.map(i => xs[i]);
+    app.ysTrain = trainIdx.map(i => ys[i]);
+    app.xsVal = valIdx.map(i => xs[i]);
+    app.ysVal = valIdx.map(i => ys[i]);
+
+    for(const i of trainIdx) app.data.push({x: xs[i], y: ys[i], split:'train'});
+    for(const i of valIdx) app.data.push({x: xs[i], y: ys[i], split:'val'});
+
+    // grid
+    const m = 220;
+    app.gridX = new Array(m);
+    app.trueY = new Array(m);
+    for(let i=0;i<m;i++){
+      const x = i/(m-1);
+      app.gridX[i] = x;
+      app.trueY[i] = trueFunc(x);
+    }
+
+    // reset band
+    app.bandMean = null;
+    app.bandStd = null;
+    app.decomp = null;
+  }
+
+  function fitSingle(){
+    const degree = parseInt(ui.deg.value, 10);
+    const lambda = lambdaFromSlider();
+    app.weights = fitPolyRidge(app.xsTrain, app.ysTrain, degree, lambda);
+
+    app.fitY = app.gridX.map(x => predictPoly(app.weights, x));
+
+    const tr = mse(app.xsTrain, app.ysTrain, app.weights);
+    const va = mse(app.xsVal, app.ysVal, app.weights);
+
+    ui.trainMse.textContent = tr.toFixed(4);
+    ui.valMse.textContent = va.toFixed(4);
+
+    // formula panel
+    ui.formula.innerHTML = `
+        <div class="formulaBlock">
+            <div class="formulaTitle">Data generating process</div>
+            <div class="math">
+            <span class="symbol">y</span> =
+            <span class="symbol">sin</span>(2<span class="symbol">π</span>x)
+            + <span class="symbol">ε</span>,
+            &nbsp;&nbsp;
+            <span class="symbol">ε</span> ~ 𝒩(0, <span class="symbol">σ</span><sup>2</sup>)
+            </div>
+        </div>
+
+        <div class="formulaBlock">
+            <div class="formulaTitle">Model hypothesis</div>
+            <div class="math">
+            <span class="symbol">ŷ</span>(x) =
+            <span class="symbol">Σ</span><sub>j=0..d</sub>
+            <span class="symbol">w</span><sub>j</sub> x<sup>j</sup>
+            &nbsp;&nbsp;
+            <span class="highlight">(d = ${degree})</span>
+            </div>
+        </div>
+
+        <div class="formulaBlock">
+            <div class="formulaTitle">Training objective (ridge regression)</div>
+            <div class="math">
+            <span class="symbol">w</span> =
+            arg&nbsp;min<sub>w</sub>
+            ‖X<span class="symbol">w</span> − <span class="symbol">y</span>‖<sup>2</sup>
+            + <span class="symbol">λ</span>‖<span class="symbol">w</span>‖<sup>2</sup>
+            &nbsp;&nbsp;
+            <span class="highlight">(λ = ${lambda.toExponential(2)})</span>
+            </div>
+        </div>
+
+        <div class="formulaBlock" style="margin-bottom:0;">
+            <div class="formulaTitle">Bias–variance intuition</div>
+            <div class="math">
+            <span class="symbol">MSE</span>
+            ≈
+            <span class="symbol">Bias</span><sup>2</sup>
+            +
+            <span class="symbol">Variance</span>
+            +
+            <span class="symbol">Noise</span>
+            </div>
+        </div>
+        `;
+
+  }
+
+  function runResamples(){
+    const degree = parseInt(ui.deg.value, 10);
+    const lambda = lambdaFromSlider();
+    const R = parseInt(ui.r.value, 10);
+    const sigma = parseFloat(ui.sig.value);
+
+    // Use a rng derived from current seed so drag updates feel coherent
+    const rng = mulberry32((app.seed ^ 0x9E3779B9) >>> 0);
+
+    const preds = [];
+    for(let r=0;r<R;r++){
+      const {bx, by} = bootstrapSample(app.xsTrain, app.ysTrain, rng);
+      const w = fitPolyRidge(bx, by, degree, lambda);
+      const py = app.gridX.map(x => predictPoly(w, x));
+      preds.push(py);
+    }
+
+    // mean and std across resamples
+    const m = app.gridX.length;
+    const mean = new Array(m).fill(0);
+    for(let i=0;i<m;i++){
+      let s = 0;
+      for(let r=0;r<R;r++) s += preds[r][i];
+      mean[i] = s / R;
+    }
+
+    const std = new Array(m).fill(0);
+    for(let i=0;i<m;i++){
+      let s2 = 0;
+      for(let r=0;r<R;r++){
+        const d = preds[r][i] - mean[i];
+        s2 += d*d;
+      }
+      std[i] = Math.sqrt(s2 / Math.max(1, R-1));
+    }
+
+    app.bandMean = mean;
+    app.bandStd = std;
+
+    // Bias² and Variance over grid (Monte Carlo-ish)
+    let bias2 = 0;
+    let variance = 0;
+    for(let i=0;i<m;i++){
+      const b = mean[i] - app.trueY[i];
+      bias2 += b*b;
+      variance += std[i]*std[i]; // var
+    }
+    bias2 /= m;
+    variance /= m;
+
+    const noise = sigma*sigma;
+    const total = bias2 + variance + noise;
+
+    app.decomp = {bias2, variance, noise};
+
+    ui.bias2.textContent = bias2.toFixed(4);
+    ui.variance.textContent = variance.toFixed(4);
+    ui.noise.textContent = noise.toFixed(4);
+    ui.total.textContent = total.toFixed(4);
+  }
+
+  function render(){
+    const state = {
+      data: app.data,
+      gridX: app.gridX,
+      trueY: app.trueY,
+      fitY: app.fitY,
+      bandMean: app.bandMean,
+      bandStd: app.bandStd,
+      showDecomp: ui.show.checked,
+      decomp: app.decomp
+    };
+    draw(state);
+  }
+
+  function recompute({resample=false}={}){
+    updateLabels();
+    fitSingle();
+    if(resample) runResamples();
+    else {
+      // If we don't resample, keep old band if degree/lambda changed?
+      // More honest: invalidate band when model settings change.
+      app.bandMean = null;
+      app.bandStd = null;
+      app.decomp = null;
+
+      ui.bias2.textContent = '—';
+      ui.variance.textContent = '—';
+      ui.noise.textContent = (parseFloat(ui.sig.value)**2).toFixed(4);
+      ui.total.textContent = '—';
+    }
+    render();
+  }
+
+  function resetAll(){
+    ui.deg.value = 5;
+    ui.lam.value = -1;     // 0.1
+    ui.n.value = 40;
+    ui.sig.value = 0.25;
+    ui.tr.value = 0.70;
+    ui.r.value = 30;
+    ui.show.checked = true;
+
+    updateLabels();
+    genData();
+    recompute({resample:true});
+  }
+
+  // ---------- Wire up events ----------
+  const sliders = [ui.deg, ui.lam, ui.n, ui.sig, ui.tr, ui.r];
+  for(const el of sliders){
+    el.addEventListener('input', () => {
+      updateLabels();
+      if(el === ui.n || el === ui.sig || el === ui.tr){
+        genData();
+        recompute({resample:true});
+      } else if(el === ui.r){
+        // just changes R, rerun resamples
+        recompute({resample:true});
+      } else {
+        // degree or lambda changes
+        recompute({resample:true});
+      }
+    });
+  }
+
+  ui.show.addEventListener('change', () => {
+    updateLabels();
+    render();
+  });
+
+  ui.newData.addEventListener('click', () => {
+    genData();
+    recompute({resample:true});
+  });
+
+  ui.resample.addEventListener('click', () => {
+    recompute({resample:true});
+  });
+
+  ui.reset.addEventListener('click', resetAll);
+
+  // ---------- Init ----------
+  resetAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,1793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <!-- INCLUDE: head.html -->
+<title>Interactive ML Learning Platform</title>
+    <link rel="stylesheet" href="shared-styles-bw.css">
+</head>
+<body>
+    <div class="container">
+        <div class="hero-section">
+            <div class="hero-title">Learn Machine Learning Interactively</div>
+            <div class="hero-subtitle">
+                Master machine learning concepts through hands-on visualization and experimentation. 
+                Adjust parameters, see real-time results, and build intuition for ML algorithms.
+            </div>
+            <!-- <a href="#models" class="cta-button">
+                <span>Start Learning</span>
+            </a> -->
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="section-nav">
+            <a href="#why-learn" class="nav-item">Why Learn Here</a>
+            <a href="#models" class="nav-item">Models</a>
+            <a href="#evaluation" class="nav-item">Evaluation</a>
+            <a href="#optimization" class="nav-item">Optimization</a>
+            <a href="#preprocessing" class="nav-item">Preprocessing</a>
+            <a href="#advanced" class="nav-item">Advanced</a>
+            <a href="#interest" class="nav-item">Stay Updated</a>
+        </nav>
+
+
+        <section id="why-learn" class="features-section">
+            <div class="header">
+                <div class="title">Why Learn Here?</div>
+                <div class="subtitle">Interactive learning that makes complex concepts intuitive</div>
+            </div>
+
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">🎮</div>
+                    <div class="feature-title">Interactive Controls</div>
+                    <div class="feature-description">
+                        Adjust parameters with sliders and drag elements directly. 
+                        See immediate results as you experiment.
+                    </div>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <div class="feature-title">Real-time Metrics</div>
+                    <div class="feature-description">
+                        Monitor error rates, accuracy, and other key metrics 
+                        as they update in real-time.
+                    </div>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">🎨</div>
+                    <div class="feature-title">Clean Visualizations</div>
+                    <div class="feature-description">
+                        Learn through clear, modern visualizations that 
+                        make abstract concepts easy to understand.
+                    </div>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">⚡</div>
+                    <div class="feature-title">No Setup Required</div>
+                    <div class="feature-description">
+                        Everything runs in your browser. No downloads, 
+                        installations, or complex setup needed.
+                    </div>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">🎯</div>
+                    <div class="feature-title">Guided Learning</div>
+                    <div class="feature-description">
+                        Each model includes clear instructions and tips to 
+                        guide your exploration and understanding.
+                    </div>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">📱</div>
+                    <div class="feature-title">Mobile Friendly</div>
+                    <div class="feature-description">
+                        Responsive design works perfectly on desktop, 
+                        tablet, and mobile devices.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <section id="models">
+            <div class="header">
+                <div class="title">Machine Learning Models</div>
+                <div class="subtitle">Explore algorithms organized by learning type</div>
+            </div>
+
+            <!-- Regression Section -->
+            <div class="category-section">
+                <h3 class="category-title">📈 Regression</h3>
+                <p class="category-description">Predict continuous values and understand relationships between variables</p>
+                
+                <div class="models-grid">
+                    <a href="linear-regression.html" class="model-card">
+                        <div class="model-icon">📈</div>
+                        <div class="model-title">Linear Regression</div>
+                        <div class="model-description">
+                            Learn how linear regression fits a line through data points. Adjust slope and intercept 
+                            to minimize error and understand the fundamentals of supervised learning.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <a href="regularization.html" class="model-card">
+                        <div class="model-icon">🎯</div>
+                        <div class="model-title">Lasso & Ridge</div>
+                        <div class="model-description">
+                            Understand regularization techniques. Visualize how L1 and L2 penalties 
+                            prevent overfitting and perform feature selection.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <a href="polynomial.html" class="model-card">
+                        <div class="model-icon">📐</div>
+                        <div class="model-title">Polynomial Regression</div>
+                        <div class="model-description">
+                            Explore non-linear relationships with polynomial features. See how degree affects 
+                            model complexity and the bias-variance tradeoff.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                </div>
+            </div>
+
+            <!-- Classification Section -->
+            <div class="category-section">
+                <h3 class="category-title">🎯 Classification</h3>
+                <p class="category-description">Predict categories and learn decision boundaries</p>
+                
+                <div class="models-grid">
+                    <a href="logistic-regression.html" class="model-card">
+                        <div class="model-icon">📊</div>
+                        <div class="model-title">Logistic Regression</div>
+                        <div class="model-description">
+                            Explore classification with sigmoid curves and decision boundaries. 
+                            See how probability transforms into binary predictions.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <a href="knn.html" class="model-card">
+                        <div class="model-icon">👥</div>
+                        <div class="model-title">K-Nearest Neighbors</div>
+                        <div class="model-description">
+                            Classify data points based on their neighbors. Adjust K values and see how 
+                            proximity affects predictions in real-time.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <div class="model-card">
+                        <div class="model-icon">🧠</div>
+                        <div class="model-title">Neural Networks</div>
+                        <div class="model-description">
+                            Explore multi-layer perceptrons with interactive neuron visualization. 
+                            Watch how weights and biases affect decision boundaries in real-time.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <a href="decision-tree.html" class="model-card">
+                        <div class="model-icon">🌳</div>
+                        <div class="model-title">Decision Trees</div>
+                        <div class="model-description">
+                            Build decision trees step-by-step and see how they partition data. 
+                            Understand splits, pruning, and feature importance visually.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <div class="model-card">
+                        <div class="model-icon">🔍</div>
+                        <div class="model-title">Support Vector Machines</div>
+                        <div class="model-description">
+                            Visualize support vectors and margins in 2D space. 
+                            Experiment with different kernels and regularization parameters.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <a href="naive-bayes.html" class="model-card">
+                        <div class="model-icon">🎲</div>
+                        <div class="model-title">Naive Bayes</div>
+                        <div class="model-description">
+                            Learn probabilistic classification with Bayes' theorem. 
+                            See how prior probabilities influence predictions.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Clustering Section -->
+            <div class="category-section">
+                <h3 class="category-title">🔗 Clustering</h3>
+                <p class="category-description">Discover hidden patterns and group similar data points</p>
+                
+                <div class="models-grid">
+                    <a href="k-means.html" class="model-card">
+                        <div class="model-icon">🎯</div>
+                        <div class="model-title">K-Means Clustering</div>
+                        <div class="model-description">
+                            Watch clusters form as you adjust the number of centroids. 
+                            Understand unsupervised learning through animated iterations.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <div class="model-card">
+                        <div class="model-icon">🌐</div>
+                        <div class="model-title">Hierarchical Clustering</div>
+                        <div class="model-description">
+                            Build dendrograms and explore agglomerative clustering. 
+                            See how distance metrics affect cluster formation.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🔍</div>
+                        <div class="model-title">DBSCAN</div>
+                        <div class="model-description">
+                            Discover density-based clustering that handles noise and arbitrary shapes. 
+                            Adjust epsilon and min-points parameters interactively.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Evaluation Metrics Section -->
+        <section id="evaluation">
+            <div class="header">
+                <div class="title">Model Evaluation & Metrics</div>
+                <div class="subtitle">Understand how to measure and validate model performance</div>
+            </div>
+
+            <div class="category-section">
+                <h3 class="category-title">📊 Classification Metrics</h3>
+                <p class="category-description">Learn to evaluate classification models with interactive confusion matrices and ROC curves</p>
+                
+                <div class="models-grid">
+                    <a href="metrics.html" class="model-card">
+                        <div class="model-icon">📋</div>
+                        <div class="model-title">Confusion Matrix</div>
+                        <div class="model-description">
+                            Interactive confusion matrix showing true/false positives and negatives. 
+                            Calculate precision, recall, and F1-score in real-time.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <a href="roc-curve.html" class="model-card">
+                        <div class="model-icon">📈</div>
+                        <div class="model-title">ROC Curve</div>
+                        <div class="model-description">
+                            Visualize the ROC curve and understand the trade-off between 
+                            true positive rate and false positive rate. Calculate AUC interactively.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
+                    </a>
+
+                    <div class="model-card">
+                        <div class="model-icon">⚖️</div>
+                        <div class="model-title">Precision-Recall Curve</div>
+                        <div class="model-description">
+                            Explore precision-recall curves for imbalanced datasets. 
+                            See how threshold selection affects model performance.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-section">
+                <h3 class="category-title">📐 Regression Metrics</h3>
+                <p class="category-description">Evaluate regression models with visual error analysis</p>
+                
+                <div class="models-grid">
+                    <div class="model-card">
+                        <div class="model-icon">📏</div>
+                        <div class="model-title">Error Metrics (MSE, MAE, R²)</div>
+                        <div class="model-description">
+                            Compare different error metrics visually. See how outliers 
+                            affect MSE vs MAE and understand R² interpretation.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🎯</div>
+                        <div class="model-title">Residual Analysis</div>
+                        <div class="model-description">
+                            Analyze residual plots to detect patterns and validate 
+                            model assumptions. Interactive residual visualization.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-section">
+                <h3 class="category-title">✅ Cross-Validation</h3>
+                <p class="category-description">Learn robust model validation techniques</p>
+                
+                <div class="models-grid">
+                    <div class="model-card">
+                        <div class="model-icon">🔄</div>
+                        <div class="model-title">K-Fold Cross-Validation</div>
+                        <div class="model-description">
+                            Visualize how k-fold CV splits data and provides robust 
+                            performance estimates. See variance across folds.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">📊</div>
+                        <div class="model-title">Learning Curves</div>
+                        <div class="model-description">
+                            Plot training vs validation error as data size increases. 
+                            Diagnose overfitting and underfitting visually.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Optimization Section -->
+        <section id="optimization">
+            <div class="header">
+                <div class="title">Optimization Algorithms</div>
+                <div class="subtitle">Visualize how algorithms find optimal solutions</div>
+            </div>
+
+            <div class="category-section">
+                <h3 class="category-title">⚡ Gradient Descent</h3>
+                <p class="category-description">Watch optimization algorithms navigate loss landscapes</p>
+                
+                <div class="models-grid">
+                    <div class="model-card">
+                        <div class="model-icon">🏔️</div>
+                        <div class="model-title">Gradient Descent Visualization</div>
+                        <div class="model-description">
+                            See gradient descent navigate 3D loss surfaces. Adjust learning 
+                            rate and watch convergence in real-time with animated paths.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🚀</div>
+                        <div class="model-title">Advanced Optimizers</div>
+                        <div class="model-description">
+                            Compare SGD, Adam, RMSprop, and more. Visualize momentum 
+                            and adaptive learning rates on different loss landscapes.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">📉</div>
+                        <div class="model-title">Loss Functions</div>
+                        <div class="model-description">
+                            Explore different loss functions interactively. See how 
+                            choice of loss affects optimization and model behavior.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-section">
+                <h3 class="category-title">🎛️ Hyperparameter Tuning</h3>
+                <p class="category-description">Learn systematic approaches to hyperparameter optimization</p>
+                
+                <div class="models-grid">
+                    <div class="model-card">
+                        <div class="model-icon">🎯</div>
+                        <div class="model-title">Grid Search</div>
+                        <div class="model-description">
+                            Visualize exhaustive grid search across parameter spaces. 
+                            See performance heatmaps and understand computational costs.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🎲</div>
+                        <div class="model-title">Random Search</div>
+                        <div class="model-description">
+                            Compare random search efficiency vs grid search. 
+                            Interactive parameter sampling with performance tracking.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Data Preprocessing Section -->
+        <section id="preprocessing">
+            <div class="header">
+                <div class="title">Data Preprocessing</div>
+                <div class="subtitle">Transform and prepare data for machine learning</div>
+            </div>
+
+            <div class="category-section">
+                <h3 class="category-title">🔧 Feature Engineering</h3>
+                <p class="category-description">Learn to transform raw data into meaningful features</p>
+                
+                <div class="models-grid">
+                    <div class="model-card">
+                        <div class="model-icon">📏</div>
+                        <div class="model-title">Feature Scaling</div>
+                        <div class="model-description">
+                            Compare normalization vs standardization effects. 
+                            See how scaling affects different algorithms interactively.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🎭</div>
+                        <div class="model-title">Encoding Categorical Data</div>
+                        <div class="model-description">
+                            Explore one-hot encoding, label encoding, and target encoding. 
+                            Understand when to use each technique.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🧹</div>
+                        <div class="model-title">Handling Missing Data</div>
+                        <div class="model-description">
+                            Compare imputation strategies: mean, median, mode, and advanced methods. 
+                            See impact on model performance.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-section">
+                <h3 class="category-title">📊 Dimensionality Reduction</h3>
+                <p class="category-description">Visualize high-dimensional data in lower dimensions</p>
+                
+                <div class="models-grid">
+                    <div class="model-card">
+                        <div class="model-icon">🎯</div>
+                        <div class="model-title">Principal Component Analysis</div>
+                        <div class="model-description">
+                            Watch PCA find principal components in real-time. 
+                            Explore explained variance and dimensionality reduction.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🗺️</div>
+                        <div class="model-title">t-SNE</div>
+                        <div class="model-description">
+                            Visualize high-dimensional data clustering with t-SNE. 
+                            Adjust perplexity and see how it affects embeddings.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Advanced Topics Section -->
+        <section id="advanced">
+            <div class="header">
+                <div class="title">Advanced Topics</div>
+                <div class="subtitle">Explore cutting-edge ML concepts and techniques</div>
+            </div>
+
+            <div class="category-section">
+                <h3 class="category-title">🧠 Deep Learning</h3>
+                <p class="category-description">Interactive neural network architectures and training</p>
+                
+                <div class="models-grid">
+                    <div class="model-card">
+                        <div class="model-icon">🕸️</div>
+                        <div class="model-title">Backpropagation</div>
+                        <div class="model-description">
+                            Visualize how gradients flow backward through networks. 
+                            Watch weights update in real-time during training.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🖼️</div>
+                        <div class="model-title">Convolutional Neural Networks</div>
+                        <div class="model-description">
+                            Explore CNN layers: convolution, pooling, and feature maps. 
+                            See how filters detect patterns in images.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-section">
+                <h3 class="category-title">🎯 Bias and Fairness</h3>
+                <p class="category-description">Understand and mitigate algorithmic bias</p>
+                
+                <div class="models-grid">
+                    <div class="model-card">
+                        <div class="model-icon">⚖️</div>
+                        <div class="model-title">Fairness Metrics</div>
+                        <div class="model-description">
+                            Explore different definitions of fairness: demographic parity, 
+                            equalized odds, and individual fairness.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+
+                    <div class="model-card">
+                        <div class="model-icon">🔍</div>
+                        <div class="model-title">Bias Detection</div>
+                        <div class="model-description">
+                            Interactive tools to detect and visualize bias in datasets 
+                            and model predictions across different groups.
+                        </div>
+                        <div class="model-status status-coming-soon">
+                            <span>Coming Soon</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Interest Capture Section -->
+        <section id="interest" class="interest-section">
+            <div class="header">
+                <div class="title">Stay in the Loop</div>
+                <div class="subtitle">Be the first to know about new modules and training opportunities</div>
+            </div>
+
+            <div class="interest-form-container">
+                <form id="interestForm" class="interest-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="firstName">First Name <span class="required">*</span></label>
+                            <input type="text" id="firstName" name="firstName" required>
+                            <div class="error-message" id="firstNameError"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="email">Email Address <span class="required">*</span></label>
+                            <input type="email" id="email" name="email" required>
+                            <div class="error-message" id="emailError"></div>
+                        </div>
+                    </div>
+
+                    <div class="interests-group">
+                        <h3>What interests you?</h3>
+                        <div class="checkbox-grid">
+                            <div class="checkbox-item">
+                                <input type="checkbox" id="newModules" name="interests" value="new_modules">
+                                <label for="newModules">
+                                    <span class="checkbox-icon">📚</span>
+                                    New Learning Modules
+                                </label>
+                            </div>
+                            
+                            <div class="checkbox-item">
+                                <input type="checkbox" id="companyTraining" name="interests" value="company_training">
+                                <label for="companyTraining">
+                                    <span class="checkbox-icon">🏢</span>
+                                    Company Training Programs
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="submit-btn">
+                        <span>Stay Updated</span>
+                    </button>
+                </form>
+
+                <div class="success-message" id="successMessage">
+                    <div class="success-icon">✅</div>
+                    <h3>Thank you for your interest!</h3>
+                    <p>We'll keep you updated on the latest developments.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <p>Developed by <a href="https://lelima.ai" target="_blank" rel="noopener noreferrer">Leandro Lima - lelima.ai</a></p>
+        </div>
+    </footer>
+
+    <style>
+        /* Enhanced Navigation */
+        html {
+            scroll-behavior: smooth;
+        }
+        .section-nav {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            padding: 1rem 0;
+            margin-bottom: 3rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            position: sticky;
+            top: 20px;
+            z-index: 100;
+        }
+
+        .nav-item {
+            padding: 0.5rem 1rem;
+            background: #ffffff;
+            color: #374151;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid #e5e7eb;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: left 0.5s;
+        }
+
+        .nav-item:hover {
+            background: #000000;
+            color: #ffffff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .nav-item:hover::before {
+            left: 100%;
+        }
+
+        /* Enhanced Category Sections */
+        .category-section {
+            margin-bottom: 4rem;
+            position: relative;
+        }
+
+        .category-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #000;
+            margin-bottom: 0.5rem;
+            text-align: center;
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .category-title::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(90deg, #000000, #666666);
+            border-radius: 2px;
+        }
+
+        .category-description {
+            font-size: 1rem;
+            color: #6b7280;
+            text-align: center;
+            margin-bottom: 2rem;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* Enhanced Model Cards */
+        .models-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .model-card {
+            background: #ffffff;
+            border: 2px solid #e5e7eb;
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-decoration: none;
+            color: inherit;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            transform-origin: center;
+        }
+
+        .model-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #000000, #666666);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.3s ease;
+        }
+
+        .model-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .model-card:hover {
+            border-color: #000000;
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .model-icon {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            display: block;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .model-card:hover .model-icon {
+            transform: scale(1.2) rotate(5deg);
+        }
+
+        /* Enhanced Status Badges */
+        .model-status {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 1rem;
+            display: inline-block;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .status-available {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            animation: pulse-green 2s infinite;
+        }
+
+        .status-coming-soon {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            animation: pulse-orange 3s infinite;
+        }
+
+        @keyframes pulse-green {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+        }
+
+        @keyframes pulse-orange {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+        }
+
+        /* Enhanced Features Grid */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .feature-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid #e5e7eb;
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg, transparent, rgba(0,0,0,0.03), transparent);
+            animation: rotate 10s linear infinite;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .feature-card:hover::before {
+            opacity: 1;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            border-color: #000000;
+        }
+
+        @keyframes rotate {
+            100% { transform: rotate(360deg); }
+        }
+
+        .feature-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            display: block;
+            transition: all 0.3s ease;
+        }
+
+        .feature-card:hover .feature-icon {
+            transform: scale(1.1);
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1));
+        }
+
+        .feature-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: #111827;
+        }
+
+        .feature-description {
+            color: #6b7280;
+            line-height: 1.6;
+        }
+
+        /* Interest Section Styles */
+        .interest-section {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: 20px;
+            margin: 4rem 0;
+            padding: 3rem 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .interest-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #000000, #666666);
+        }
+
+        .interest-form-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border: 1px solid #e5e7eb;
+        }
+
+        .interest-form {
+            display: block;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .form-group input {
+            padding: 0.75rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: #fafbfc;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #000000;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(0,0,0,0.1);
+        }
+
+        .interests-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .interests-group h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .checkbox-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            background: #f8fafc;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .checkbox-item:hover {
+            border-color: #000000;
+            background: #f1f5f9;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            margin-right: 0.75rem;
+            width: 18px;
+            height: 18px;
+            accent-color: #000000;
+            cursor: pointer;
+        }
+
+        .checkbox-item label {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            font-weight: 500;
+            color: #374151;
+            margin: 0;
+        }
+
+        .checkbox-icon {
+            margin-right: 0.5rem;
+            font-size: 1.2rem;
+        }
+
+        .submit-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #000000 0%, #333333 100%);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .submit-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .submit-btn:hover::before {
+            left: 100%;
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .success-message {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            border-radius: 12px;
+            animation: slideInUp 0.5s ease;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        .success-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            animation: bounce 0.6s ease;
+        }
+
+        .success-message h3 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.5rem;
+        }
+
+        .success-message p {
+            margin: 0;
+            opacity: 0.9;
+        }
+
+        .required {
+            color: #ef4444;
+        }
+
+        /* Loading spinner for submit button */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 0.5rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes bounce {
+            0%, 20%, 53%, 80%, 100% { 
+                transform: translate3d(0,0,0); 
+            }
+            40%, 43% { 
+                transform: translate3d(0,-15px,0); 
+            }
+            70% { 
+                transform: translate3d(0,-7px,0); 
+            }
+            90% { 
+                transform: translate3d(0,-2px,0); 
+            }
+        }
+
+        /* Error states */
+        .form-group.error input {
+            border-color: #ef4444;
+            background-color: #fef2f2;
+        }
+
+        .error-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+
+        /* Enhanced Footer */
+        .footer {
+            background: linear-gradient(135deg, #f9fafb 0%, #e5e7eb 100%);
+            border-top: 1px solid #e5e7eb;
+            padding: 2rem 0;
+            margin-top: 4rem;
+            position: relative;
+        }
+
+        .footer::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #000000, transparent);
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            text-align: center;
+        }
+
+        .footer-content p {
+            margin: 0;
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+
+        .footer-content a {
+            color: #000;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .footer-content a::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: #000;
+            transition: width 0.3s ease;
+        }
+
+        .footer-content a:hover::after {
+            width: 100%;
+        }
+
+        /* Mobile Responsiveness */
+        @media (max-width: 768px) {
+            .section-nav {
+                padding: 0.5rem;
+                margin: 1rem;
+                position: relative;
+                top: 0;
+            }
+
+            .nav-item {
+                padding: 0.4rem 0.8rem;
+                font-size: 0.9rem;
+            }
+
+            .category-title {
+                font-size: 1.5rem;
+            }
+
+            .category-description {
+                font-size: 0.9rem;
+                padding: 0 1rem;
+            }
+
+            .models-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .features-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .feature-card {
+                padding: 1.5rem;
+            }
+
+            .interest-section {
+                margin: 2rem 1rem;
+                padding: 2rem 1rem;
+            }
+
+            .interest-form-container {
+                padding: 1.5rem;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .checkbox-grid {
+                grid-template-columns: 1fr;
+                gap: 0.75rem;
+            }
+
+            .checkbox-item {
+                padding: 0.75rem;
+            }
+        }
+
+        /* Focus styles for accessibility */
+        .form-group input:focus,
+        .checkbox-item:focus-within,
+        .submit-btn:focus {
+            outline: 2px solid #000000;
+            outline-offset: 2px;
+        }
+
+        /* CTA Button Enhancement */
+        .cta-button {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #000000 0%, #333333 100%);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            padding: 1rem 2rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .cta-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .cta-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .cta-button:hover::before {
+            left: 100%;
+        }
+    </style>
+
+    <script>
+        // Form validation functions
+        function validateEmail(email) {
+            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return re.test(email);
+        }
+
+        function showError(fieldId, message) {
+            const field = document.getElementById(fieldId);
+            const errorDiv = document.getElementById(fieldId + 'Error');
+            const formGroup = field.parentElement;
+            
+            formGroup.classList.add('error');
+            errorDiv.textContent = message;
+        }
+
+        function clearError(fieldId) {
+            const field = document.getElementById(fieldId);
+            const errorDiv = document.getElementById(fieldId + 'Error');
+            const formGroup = field.parentElement;
+            
+            formGroup.classList.remove('error');
+            errorDiv.textContent = '';
+        }
+
+        function clearAllErrors() {
+            clearError('firstName');
+            clearError('email');
+        }
+
+        
+        // Interest form handling - Updated to use URL parameters
+        document.addEventListener('DOMContentLoaded', function() {
+            const interestForm = document.getElementById('interestForm');
+            if (!interestForm) return;
+            
+            interestForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                // Clear previous errors
+                clearAllErrors();
+                
+                // Get form data
+                const formData = new FormData(this);
+                const firstName = formData.get('firstName').trim();
+                const email = formData.get('email').trim();
+                const interests = formData.getAll('interests');
+                
+                // Validation
+                let hasErrors = false;
+                
+                if (!firstName) {
+                    showError('firstName', 'First name is required');
+                    hasErrors = true;
+                }
+                
+                if (!email) {
+                    showError('email', 'Email address is required');
+                    hasErrors = true;
+                } else if (!validateEmail(email)) {
+                    showError('email', 'Please enter a valid email address');
+                    hasErrors = true;
+                }
+                
+                if (hasErrors) {
+                    return;
+                }
+                
+                // Disable submit button and show loading
+                const submitBtn = this.querySelector('.submit-btn');
+                const originalText = submitBtn.innerHTML;
+                submitBtn.innerHTML = '<div class="loading-spinner"></div><span>Submitting...</span>';
+                submitBtn.disabled = true;
+                
+                try {
+                    // Use your Google Apps Script URL
+                    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyF70XEU0mR15xY3GtDsrO6ejoiLlpGtYT9lx46Lgn2Fv538W9OxdGBUaaKPIEc6JNsnA/exec';
+                    
+                    // Create URL parameters (same approach that worked with test button)
+                    const params = new URLSearchParams({
+                        firstName: firstName,
+                        email: email,
+                        interests: JSON.stringify(interests),
+                        source: 'homepage',
+                        userAgent: navigator.userAgent,
+                        referrer: document.referrer,
+                        action: 'submit'
+                    });
+                    
+                    const submitUrl = `${GOOGLE_SCRIPT_URL}?${params.toString()}`;
+                    console.log('Submitting form data via URL parameters');
+                    
+                    const response = await fetch(submitUrl, {
+                        method: 'GET',
+                        redirect: 'follow'
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                    
+                    const result = await response.json();
+                    console.log('Form submission response:', result);
+                    
+                    if (result.success) {
+                        // Show success message
+                        document.querySelector('.interest-form').style.display = 'none';
+                        document.getElementById('successMessage').classList.add('show');
+                        
+                        // Optional: Track with Google Analytics
+                        if (typeof gtag !== 'undefined') {
+                            gtag('event', 'form_submit', {
+                                event_category: 'engagement',
+                                event_label: 'interest_form',
+                                value: 1
+                            });
+                        }
+                        
+                        console.log('✅ Form submitted successfully!');
+                    } else {
+                        throw new Error(result.error || 'Submission failed');
+                    }
+                    
+                } catch (error) {
+                    console.error('Form submission error:', error);
+                    
+                    // Show user-friendly error message
+                    let errorMessage = 'Something went wrong. Please try again.';
+                    
+                    if (error.message.includes('Failed to fetch')) {
+                        errorMessage = 'Network error. Please check your connection and try again.';
+                    } else if (error.message.includes('HTTP')) {
+                        errorMessage = 'Server error. Please try again in a moment.';
+                    }
+                    
+                    alert(errorMessage);
+                    
+                    // Reset button
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                }
+            });
+
+            // Enhanced checkbox interactions (keep existing)
+            document.querySelectorAll('.checkbox-item').forEach(item => {
+                item.addEventListener('click', function(e) {
+                    if (e.target.type !== 'checkbox') {
+                        const checkbox = this.querySelector('input[type="checkbox"]');
+                        checkbox.checked = !checkbox.checked;
+                    }
+                });
+            });
+
+            // Real-time validation (keep existing)
+            document.querySelectorAll('.form-group input').forEach(input => {
+                input.addEventListener('blur', function() {
+                    if (this.id === 'email' && this.value) {
+                        if (!validateEmail(this.value)) {
+                            showError('email', 'Please enter a valid email address');
+                        } else {
+                            clearError('email');
+                        }
+                    }
+                });
+                
+                input.addEventListener('input', function() {
+                    if (this.value) {
+                        clearError(this.id);
+                    }
+                });
+            });
+        });
+
+
+        // Create scroll progress indicator
+        const scrollProgress = document.createElement('div');
+        scrollProgress.className = 'scroll-progress';
+        scrollProgress.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 0%;
+            height: 3px;
+            background: linear-gradient(90deg, #000000, #666666);
+            z-index: 1000;
+            transition: width 0.1s ease;
+        `;
+        document.body.appendChild(scrollProgress);
+
+        // Update scroll progress
+        window.addEventListener('scroll', () => {
+            const scrolled = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100;
+            scrollProgress.style.width = scrolled + '%';
+        });
+
+        // Enhanced smooth scrolling for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href');
+                const target = document.querySelector(targetId);
+                if (target) {
+                    const headerOffset = 100;
+                    const elementPosition = target.getBoundingClientRect().top;
+                    const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+
+                    window.scrollTo({
+                        top: offsetPosition,
+                        behavior: 'smooth'
+                    });
+
+                    // Add active state to nav item
+                    document.querySelectorAll('.nav-item').forEach(item => {
+                        item.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                }
+            });
+        });
+
+        // Enhanced hover effects for model cards
+        document.querySelectorAll('.model-card').forEach(card => {
+            card.addEventListener('mouseenter', function() {
+                this.style.borderColor = '#000000';
+                
+                // Add subtle rotation to icon
+                const icon = this.querySelector('.model-icon');
+                if (icon) {
+                    icon.style.transform = 'scale(1.2) rotate(5deg)';
+                }
+            });
+            
+            card.addEventListener('mouseleave', function() {
+                this.style.borderColor = '#e5e7eb';
+                
+                // Reset icon transform
+                const icon = this.querySelector('.model-icon');
+                if (icon) {
+                    icon.style.transform = 'scale(1) rotate(0deg)';
+                }
+            });
+        });
+
+        // Enhanced Intersection Observer for animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry, index) => {
+                if (entry.isIntersecting) {
+                    setTimeout(() => {
+                        entry.target.style.opacity = '1';
+                        entry.target.style.transform = 'translateY(0)';
+                        entry.target.classList.add('animate-in');
+                    }, index * 100); // Stagger animation
+                }
+            });
+        }, observerOptions);
+
+        // Apply animations to cards with staggered timing
+        document.querySelectorAll('.model-card, .feature-card').forEach((card, index) => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            card.style.transition = `opacity 0.6s ease ${index * 0.1}s, transform 0.6s ease ${index * 0.1}s`;
+            observer.observe(card);
+        });
+
+        // Create floating particles
+        function createParticle() {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.cssText = `
+                position: absolute;
+                width: 4px;
+                height: 4px;
+                background: rgba(0,0,0,0.1);
+                border-radius: 50%;
+                animation: float-particle 15s infinite linear;
+                left: ${Math.random() * 100}%;
+                animation-delay: ${Math.random() * 15}s;
+                animation-duration: ${15 + Math.random() * 10}s;
+            `;
+            
+            const particles = document.querySelector('.particles') || createParticlesContainer();
+            particles.appendChild(particle);
+
+            // Remove particle after animation
+            setTimeout(() => {
+                if (particle.parentNode) {
+                    particle.parentNode.removeChild(particle);
+                }
+            }, 25000);
+        }
+
+        function createParticlesContainer() {
+            const particles = document.createElement('div');
+            particles.className = 'particles';
+            particles.style.cssText = `
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                pointer-events: none;
+                overflow: hidden;
+            `;
+            document.querySelector('.hero-section').appendChild(particles);
+            return particles;
+        }
+
+        // Create particles periodically
+        setInterval(createParticle, 3000);
+
+        // Add parallax effect to hero section
+        window.addEventListener('scroll', () => {
+            const scrolled = window.pageYOffset;
+            const heroSection = document.querySelector('.hero-section');
+            if (heroSection) {
+                heroSection.style.transform = `translateY(${scrolled * 0.5}px)`;
+            }
+        });
+
+        // Enhanced typing animation for hero title
+        function typeWriter(element, text, speed = 100) {
+            let i = 0;
+            element.innerHTML = '';
+            
+            function type() {
+                if (i < text.length) {
+                    element.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            type();
+        }
+
+        // Add loading animation
+        window.addEventListener('load', () => {
+            const heroTitle = document.querySelector('.hero-title');
+            if (heroTitle) {
+                const originalText = heroTitle.textContent;
+                heroTitle.style.opacity = '1';
+                typeWriter(heroTitle, originalText, 80);
+            }
+        });
+
+        // Add dynamic navigation highlighting
+        window.addEventListener('scroll', () => {
+            const sections = document.querySelectorAll('section[id]');
+            const navItems = document.querySelectorAll('.nav-item');
+            
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                const sectionHeight = section.clientHeight;
+                if (scrollY >= (sectionTop - 200)) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navItems.forEach(item => {
+                item.classList.remove('active');
+                if (item.getAttribute('href') === `#${current}`) {
+                    item.classList.add('active');
+                }
+            });
+        });
+
+        // Add click ripple effect to buttons
+        document.querySelectorAll('.cta-button, .nav-item, .submit-btn').forEach(button => {
+            button.addEventListener('click', function(e) {
+                const ripple = document.createElement('div');
+                const rect = this.getBoundingClientRect();
+                const size = Math.max(rect.width, rect.height);
+                const x = e.clientX - rect.left - size / 2;
+                const y = e.clientY - rect.top - size / 2;
+                
+                ripple.style.cssText = `
+                    position: absolute;
+                    width: ${size}px;
+                    height: ${size}px;
+                    left: ${x}px;
+                    top: ${y}px;
+                    background: rgba(255,255,255,0.3);
+                    border-radius: 50%;
+                    transform: scale(0);
+                    animation: ripple 0.6s ease-out;
+                    pointer-events: none;
+                `;
+                
+                this.style.position = 'relative';
+                this.style.overflow = 'hidden';
+                this.appendChild(ripple);
+                
+                setTimeout(() => {
+                    ripple.remove();
+                }, 600);
+            });
+        });
+
+        // Add ripple animation keyframes
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes ripple {
+                to {
+                    transform: scale(2);
+                    opacity: 0;
+                }
+            }
+            .nav-item.active {
+                background: #000000;
+                color: #ffffff;
+                box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            }
+            @keyframes float-particle {
+                0% {
+                    transform: translateY(100vh) translateX(0);
+                    opacity: 0;
+                }
+                10% {
+                    opacity: 1;
+                }
+                90% {
+                    opacity: 1;
+                }
+                100% {
+                    transform: translateY(-100px) translateX(100px);
+                    opacity: 0;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>

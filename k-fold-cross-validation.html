@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+      <!-- Google tag (gtag.js) -->
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+      <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+
+        // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+        // When you add a page to a homepage category, add its file name (without .html) here too.
+        (function () {
+          var groups = {
+            'Regression': ['linear-regression', 'regularization', 'polynomial'],
+            'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+            'Clustering': ['k-means', 'hclustering', 'dbscan'],
+            'Generalization & Trade-offs': ['bias-variance-trade-off'],
+            'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+            'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+            'Deep Learning': ['backpropagation'],
+            'Getting Started': ['start-here'],
+            'Exercises': ['exercises']
+          };
+          var path = location.pathname;
+          var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+          var group = 'Other';
+          if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+          else if (page === '' || page === 'index') group = 'Homepage';
+          else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+          gtag('config', 'G-51FDLQBX48', { content_group: group });
+        })();
+      </script>
+<title>Interactive ML - K-Fold Cross-Validation</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1f2937;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --train: #34d399;
+      --valid: #f59e0b;
+      --unused: #334155;
+      --border: #334155;
+      --shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, #020617 0%, #0f172a 100%);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .hero {
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      margin: 0 0 10px 0;
+      font-size: 2rem;
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 1rem;
+      max-width: 860px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 22px;
+    }
+
+    .card {
+      background: rgba(17, 24, 39, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2, .card h3 {
+      margin-top: 0;
+    }
+
+    .controls {
+      display: grid;
+      gap: 16px;
+    }
+
+    .control-group label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .value-badge {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      color: var(--accent);
+      font-size: 0.95rem;
+      min-width: 48px;
+      text-align: center;
+    }
+
+    input[type="range"], select {
+      width: 100%;
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent);
+    }
+
+    select, button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.96rem;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+    }
+
+    button.primary {
+      background: linear-gradient(90deg, #0284c7, #0ea5e9);
+      border: none;
+      color: white;
+      font-weight: 700;
+    }
+
+    .mini-note {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin: 12px 0 18px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+
+    .dataset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(26px, 1fr));
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .sample {
+      height: 48px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border: 1px solid rgba(255,255,255,0.08);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      user-select: none;
+    }
+
+    .sample.train {
+      background: rgba(52, 211, 153, 0.22);
+      color: #d1fae5;
+      outline: 2px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .sample.valid {
+      background: rgba(245, 158, 11, 0.26);
+      color: #fef3c7;
+      outline: 2px solid rgba(245, 158, 11, 0.45);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(245, 158, 11, 0.15);
+    }
+
+    .sample.idle {
+      background: rgba(51, 65, 85, 0.65);
+      color: #cbd5e1;
+    }
+
+    .fold-row {
+      display: grid;
+      grid-template-columns: 84px 1fr;
+      gap: 12px;
+      align-items: center;
+      margin: 10px 0;
+    }
+
+    .fold-label {
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .fold-strip {
+      display: grid;
+      gap: 6px;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(18px, 1fr);
+    }
+
+    .fold-cell {
+      height: 20px;
+      border-radius: 6px;
+      background: rgba(51, 65, 85, 0.7);
+      border: 1px solid rgba(255,255,255,0.06);
+      transition: transform 0.2s ease, outline 0.2s ease, background 0.2s ease;
+    }
+
+    .fold-cell.current {
+      background: rgba(245, 158, 11, 0.35);
+      outline: 2px solid rgba(245, 158, 11, 0.45);
+      transform: scale(1.04);
+    }
+
+    .fold-cell.train {
+      background: rgba(52, 211, 153, 0.2);
+    }
+
+    .explanation-box {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-top: 14px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .stat {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .stat-title {
+      color: var(--muted);
+      font-size: 0.86rem;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+
+    .score-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      overflow: hidden;
+      border-radius: 14px;
+    }
+
+    .score-table th,
+    .score-table td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+    }
+
+    .score-table th {
+      color: #cbd5e1;
+      background: rgba(30, 41, 59, 0.9);
+    }
+
+    .score-table tr:nth-child(even) td {
+      background: rgba(15, 23, 42, 0.4);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      color: #bae6fd;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+    }
+
+    .footer-note {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 980px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <!-- <div class="pill">Interactive ML</div> -->
+      <h1>K-Fold Cross-Validation, step by step</h1>
+      <div class="subtitle">
+        This interactive page shows how one dataset is split into <strong>K folds</strong>, how each fold takes a turn as the validation set,
+        and how the model score is averaged across all rounds. Move the controls, step through each fold, and watch what changes.
+      </div>
+    </section>
+
+    <section class="grid">
+      <aside class="card">
+        <h2>Controls</h2>
+        <div class="controls">
+          <div class="control-group">
+            <label for="samplesRange">
+              Number of samples
+              <span class="value-badge" id="samplesValue">12</span>
+            </label>
+            <input id="samplesRange" type="range" min="8" max="30" value="12" />
+          </div>
+
+          <div class="control-group">
+            <label for="foldsRange">
+              Number of folds (K)
+              <span class="value-badge" id="foldsValue">4</span>
+            </label>
+            <input id="foldsRange" type="range" min="2" max="8" value="4" />
+          </div>
+
+          <div class="control-group">
+            <label for="difficultySelect">Dataset pattern</label>
+            <select id="difficultySelect">
+              <option value="easy">Easy to model</option>
+              <option value="medium" selected>Medium difficulty</option>
+              <option value="hard">Hard / noisy</option>
+            </select>
+            <div class="mini-note">This changes the simulated validation scores so users can see how average performance behaves.</div>
+          </div>
+
+          <div class="control-group">
+            <label for="shuffleSelect">Shuffle before splitting?</label>
+            <select id="shuffleSelect">
+              <option value="yes" selected>Yes</option>
+              <option value="no">No</option>
+            </select>
+          </div>
+
+          <div class="button-row">
+            <button id="prevBtn">◀ Previous fold</button>
+            <button id="nextBtn" class="primary">Next fold ▶</button>
+            <button id="resetBtn">Reset</button>
+          </div>
+        </div>
+
+        <div class="explanation-box">
+          <h3 style="margin-top:0;">What is happening?</h3>
+          <div id="stepExplanation"></div>
+        </div>
+      </aside>
+
+      <main class="card">
+        <h2>Visual walkthrough</h2>
+
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background: rgba(52, 211, 153, 0.6);"></span> Training data</span>
+          <span class="legend-item"><span class="swatch" style="background: rgba(245, 158, 11, 0.7);"></span> Validation fold</span>
+          <span class="legend-item"><span class="swatch" style="background: rgba(51, 65, 85, 0.9);"></span> Inactive / neutral state</span>
+        </div>
+
+        <h3>1) Dataset samples</h3>
+        <div id="datasetGrid" class="dataset-grid"></div>
+
+        <h3>2) Fold assignment</h3>
+        <div id="foldRows"></div>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <div class="stat-title">Current round</div>
+            <div class="stat-value" id="currentRound">1 / 4</div>
+          </div>
+          <div class="stat">
+            <div class="stat-title">Training samples</div>
+            <div class="stat-value" id="trainCount">9</div>
+          </div>
+          <div class="stat">
+            <div class="stat-title">Validation samples</div>
+            <div class="stat-value" id="validCount">3</div>
+          </div>
+          <div class="stat">
+            <div class="stat-title">Average validation score</div>
+            <div class="stat-value" id="avgScore">--</div>
+          </div>
+        </div>
+
+        <table class="score-table">
+          <thead>
+            <tr>
+              <th>Fold</th>
+              <th>Validation samples</th>
+              <th>Simulated score</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="scoreBody"></tbody>
+        </table>
+
+        <div class="footer-note">
+          K-Fold cross-validation helps us estimate how a model performs on unseen data by repeating the train/validate process multiple times,
+          instead of trusting a single split.
+        </div>
+      </main>
+    </section>
+  </div>
+
+  <script>
+    const samplesRange = document.getElementById('samplesRange');
+    const foldsRange = document.getElementById('foldsRange');
+    const difficultySelect = document.getElementById('difficultySelect');
+    const shuffleSelect = document.getElementById('shuffleSelect');
+
+    const samplesValue = document.getElementById('samplesValue');
+    const foldsValue = document.getElementById('foldsValue');
+    const datasetGrid = document.getElementById('datasetGrid');
+    const foldRows = document.getElementById('foldRows');
+    const scoreBody = document.getElementById('scoreBody');
+    const stepExplanation = document.getElementById('stepExplanation');
+    const currentRound = document.getElementById('currentRound');
+    const trainCount = document.getElementById('trainCount');
+    const validCount = document.getElementById('validCount');
+    const avgScore = document.getElementById('avgScore');
+
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    let state = {
+      nSamples: 12,
+      k: 4,
+      difficulty: 'medium',
+      shuffle: true,
+      currentFold: 0,
+      order: [],
+      folds: [],
+      scores: []
+    };
+
+    function makeOrder(n, shuffle) {
+      const arr = Array.from({ length: n }, (_, i) => i + 1);
+      if (!shuffle) return arr;
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor((Math.sin((i + 1) * 91.73) * 10000) % (i + 1));
+        const idx = Math.abs(j) % (i + 1);
+        [arr[i], arr[idx]] = [arr[idx], arr[i]];
+      }
+      return arr;
+    }
+
+    function splitIntoFolds(order, k) {
+      const folds = Array.from({ length: k }, () => []);
+      order.forEach((sample, idx) => {
+        folds[idx % k].push(sample);
+      });
+      return folds;
+    }
+
+    function simulateScore(foldIndex, difficulty, validSize) {
+      const baseMap = { easy: 0.90, medium: 0.82, hard: 0.71 };
+      const varianceMap = { easy: 0.02, medium: 0.05, hard: 0.09 };
+      const base = baseMap[difficulty];
+      const variance = varianceMap[difficulty];
+      const wave = Math.sin((foldIndex + 1) * 1.7) * variance;
+      const sizeAdj = Math.max(0, (4 - validSize)) * 0.01;
+      const raw = base + wave - sizeAdj;
+      return Math.max(0.5, Math.min(0.98, raw)).toFixed(3);
+    }
+
+    function rebuildState() {
+      let n = parseInt(samplesRange.value, 10);
+      let k = parseInt(foldsRange.value, 10);
+
+      if (k > n - 1) {
+        k = Math.max(2, n - 1);
+        foldsRange.value = k;
+      }
+
+      state.nSamples = n;
+      state.k = k;
+      state.difficulty = difficultySelect.value;
+      state.shuffle = shuffleSelect.value === 'yes';
+      state.currentFold = 0;
+      state.order = makeOrder(n, state.shuffle);
+      state.folds = splitIntoFolds(state.order, k);
+      state.scores = state.folds.map((fold, idx) => simulateScore(idx, state.difficulty, fold.length));
+
+      samplesValue.textContent = state.nSamples;
+      foldsValue.textContent = state.k;
+
+      render();
+    }
+
+    function getTrainAndValid(currentFold) {
+      const valid = state.folds[currentFold];
+      const train = state.folds.flatMap((fold, idx) => idx === currentFold ? [] : fold);
+      return { train, valid };
+    }
+
+    function renderDataset() {
+      datasetGrid.innerHTML = '';
+      const { train, valid } = getTrainAndValid(state.currentFold);
+
+      state.order.forEach(sample => {
+        const div = document.createElement('div');
+        div.className = 'sample idle';
+        if (valid.includes(sample)) div.className = 'sample valid';
+        else if (train.includes(sample)) div.className = 'sample train';
+        div.textContent = sample;
+        div.title = valid.includes(sample)
+          ? `Sample ${sample}: used for validation in this round`
+          : `Sample ${sample}: used for training in this round`;
+        datasetGrid.appendChild(div);
+      });
+    }
+
+    function renderFoldRows() {
+      foldRows.innerHTML = '';
+      state.folds.forEach((fold, idx) => {
+        const row = document.createElement('div');
+        row.className = 'fold-row';
+
+        const label = document.createElement('div');
+        label.className = 'fold-label';
+        label.textContent = `Fold ${idx + 1}`;
+
+        const strip = document.createElement('div');
+        strip.className = 'fold-strip';
+
+        fold.forEach(sample => {
+          const cell = document.createElement('div');
+          cell.className = 'fold-cell';
+          cell.title = `Sample ${sample}`;
+          if (idx === state.currentFold) {
+            cell.classList.add('current');
+          } else {
+            cell.classList.add('train');
+          }
+          strip.appendChild(cell);
+        });
+
+        row.appendChild(label);
+        row.appendChild(strip);
+        foldRows.appendChild(row);
+      });
+    }
+
+    function renderScores() {
+      scoreBody.innerHTML = '';
+      let sum = 0;
+      for (let i = 0; i < state.k; i++) {
+        const tr = document.createElement('tr');
+        const completed = i <= state.currentFold;
+        if (completed) sum += parseFloat(state.scores[i]);
+
+        const status = i < state.currentFold
+          ? 'Completed'
+          : i === state.currentFold
+          ? 'Current'
+          : 'Upcoming';
+
+        tr.innerHTML = `
+          <td>Fold ${i + 1}</td>
+          <td>${state.folds[i].join(', ')}</td>
+          <td>${completed ? state.scores[i] : '--'}</td>
+          <td>${status}</td>
+        `;
+        scoreBody.appendChild(tr);
+      }
+
+      const completedCount = state.currentFold + 1;
+      avgScore.textContent = (sum / completedCount).toFixed(3);
+    }
+
+    function renderStats() {
+      const { train, valid } = getTrainAndValid(state.currentFold);
+      currentRound.textContent = `${state.currentFold + 1} / ${state.k}`;
+      trainCount.textContent = train.length;
+      validCount.textContent = valid.length;
+    }
+
+    function renderExplanation() {
+      const { train, valid } = getTrainAndValid(state.currentFold);
+      const score = state.scores[state.currentFold];
+      stepExplanation.innerHTML = `
+        <p><strong>Round ${state.currentFold + 1}:</strong> Fold <strong>${state.currentFold + 1}</strong> is held out as the validation set.</p>
+        <p>The model is trained on <strong>${train.length}</strong> samples and then tested on <strong>${valid.length}</strong> validation samples: <strong>${valid.join(', ')}</strong>.</p>
+        <p>This round's simulated validation score is <strong>${score}</strong>. After all folds take a turn as validation, we average the scores to get a more stable estimate of model performance.</p>
+      `;
+    }
+
+    function render() {
+      renderDataset();
+      renderFoldRows();
+      renderScores();
+      renderStats();
+      renderExplanation();
+    }
+
+    samplesRange.addEventListener('input', rebuildState);
+    foldsRange.addEventListener('input', rebuildState);
+    difficultySelect.addEventListener('change', rebuildState);
+    shuffleSelect.addEventListener('change', rebuildState);
+
+    prevBtn.addEventListener('click', () => {
+      state.currentFold = (state.currentFold - 1 + state.k) % state.k;
+      render();
+    });
+
+    nextBtn.addEventListener('click', () => {
+      state.currentFold = (state.currentFold + 1) % state.k;
+      render();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      state.currentFold = 0;
+      render();
+    });
+
+    rebuildState();
+  </script>
+</body>
+</html>
