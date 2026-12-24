@@ -12,7 +12,28 @@
           function gtag(){dataLayer.push(arguments);}
           gtag('js', new Date());
 
-          gtag('config', 'G-51FDLQBX48');
+          // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+          // When you add a page to a homepage category, add its file name (without .html) here too.
+          (function () {
+            var groups = {
+              'Regression': ['linear-regression', 'regularization', 'polynomial'],
+              'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+              'Clustering': ['k-means', 'hclustering', 'dbscan'],
+              'Generalization & Trade-offs': ['bias-variance-trade-off'],
+              'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+              'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+              'Deep Learning': ['backpropagation'],
+              'Getting Started': ['start-here'],
+              'Exercises': ['exercises']
+            };
+            var path = location.pathname;
+            var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+            var group = 'Other';
+            if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+            else if (page === '' || page === 'index') group = 'Homepage';
+            else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+            gtag('config', 'G-51FDLQBX48', { content_group: group });
+          })();
         </script>
 <title>Interactive Support Vector Machine Demo</title>
     <style>

@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <!-- INCLUDE: head.html -->
+<title>ML Platform with Interest Form</title>
+    <style>
+        /* Base styles matching your existing design */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #ffffff;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Interest Section Styles */
+        .interest-section {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: 20px;
+            margin: 4rem 0;
+            padding: 3rem 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .interest-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #000000, #666666);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #000;
+            margin-bottom: 1rem;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #6b7280;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .interest-form-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border: 1px solid #e5e7eb;
+        }
+
+        .interest-form {
+            display: block;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .form-group input {
+            padding: 0.75rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: #fafbfc;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #000000;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(0,0,0,0.1);
+        }
+
+        .interests-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .interests-group h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .checkbox-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            background: #f8fafc;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .checkbox-item:hover {
+            border-color: #000000;
+            background: #f1f5f9;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            margin-right: 0.75rem;
+            width: 18px;
+            height: 18px;
+            accent-color: #000000;
+            cursor: pointer;
+        }
+
+        .checkbox-item label {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            font-weight: 500;
+            color: #374151;
+            margin: 0;
+        }
+
+        .checkbox-icon {
+            margin-right: 0.5rem;
+            font-size: 1.2rem;
+        }
+
+        .submit-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #000000 0%, #333333 100%);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .submit-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .submit-btn:hover::before {
+            left: 100%;
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .success-message {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            border-radius: 12px;
+            animation: slideInUp 0.5s ease;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        .success-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            animation: bounce 0.6s ease;
+        }
+
+        .success-message h3 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.5rem;
+        }
+
+        .success-message p {
+            margin: 0;
+            opacity: 0.9;
+        }
+
+        .required {
+            color: #ef4444;
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes bounce {
+            0%, 20%, 53%, 80%, 100% { 
+                transform: translate3d(0,0,0); 
+            }
+            40%, 43% { 
+                transform: translate3d(0,-15px,0); 
+            }
+            70% { 
+                transform: translate3d(0,-7px,0); 
+            }
+            90% { 
+                transform: translate3d(0,-2px,0); 
+            }
+        }
+
+        /* Loading spinner for submit button */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 0.5rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Mobile Responsiveness */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .interest-section {
+                margin: 2rem 0;
+                padding: 2rem 1rem;
+            }
+
+            .interest-form-container {
+                padding: 1.5rem;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .checkbox-grid {
+                grid-template-columns: 1fr;
+                gap: 0.75rem;
+            }
+
+            .checkbox-item {
+                padding: 0.75rem;
+            }
+
+            .title {
+                font-size: 2rem;
+            }
+
+            .subtitle {
+                font-size: 1rem;
+            }
+        }
+
+        /* Focus styles for accessibility */
+        .form-group input:focus,
+        .checkbox-item:focus-within,
+        .submit-btn:focus {
+            outline: 2px solid #000000;
+            outline-offset: 2px;
+        }
+
+        /* Error states */
+        .form-group.error input {
+            border-color: #ef4444;
+            background-color: #fef2f2;
+        }
+
+        .error-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Interest Capture Section -->
+        <section class="interest-section">
+            <div class="header">
+                <div class="title">Stay in the Loop</div>
+                <div class="subtitle">Be the first to know about new modules and training opportunities</div>
+            </div>
+
+            <div class="interest-form-container">
+                <form id="interestForm" class="interest-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="firstName">First Name <span class="required">*</span></label>
+                            <input type="text" id="firstName" name="firstName" required>
+                            <div class="error-message" id="firstNameError"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="email">Email Address <span class="required">*</span></label>
+                            <input type="email" id="email" name="email" required>
+                            <div class="error-message" id="emailError"></div>
+                        </div>
+                    </div>
+
+                    <div class="interests-group">
+                        <h3>What interests you?</h3>
+                        <div class="checkbox-grid">
+                            <div class="checkbox-item">
+                                <input type="checkbox" id="newModules" name="interests" value="new_modules">
+                                <label for="newModules">
+                                    <span class="checkbox-icon">📚</span>
+                                    New Learning Modules
+                                </label>
+                            </div>
+                            
+                            <div class="checkbox-item">
+                                <input type="checkbox" id="companyTraining" name="interests" value="company_training">
+                                <label for="companyTraining">
+                                    <span class="checkbox-icon">🏢</span>
+                                    Company Training Programs
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="submit-btn">
+                        <span>Stay Updated</span>
+                    </button>
+                </form>
+
+                <div class="success-message" id="successMessage">
+                    <div class="success-icon">✅</div>
+                    <h3>Thank you for your interest!</h3>
+                    <p>We'll keep you updated on the latest developments.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Form validation functions
+        function validateEmail(email) {
+            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return re.test(email);
+        }
+
+        function showError(fieldId, message) {
+            const field = document.getElementById(fieldId);
+            const errorDiv = document.getElementById(fieldId + 'Error');
+            const formGroup = field.parentElement;
+            
+            formGroup.classList.add('error');
+            errorDiv.textContent = message;
+        }
+
+        function clearError(fieldId) {
+            const field = document.getElementById(fieldId);
+            const errorDiv = document.getElementById(fieldId + 'Error');
+            const formGroup = field.parentElement;
+            
+            formGroup.classList.remove('error');
+            errorDiv.textContent = '';
+        }
+
+        function clearAllErrors() {
+            clearError('firstName');
+            clearError('email');
+        }
+
+        // Interest form handling
+        document.getElementById('interestForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Clear previous errors
+            clearAllErrors();
+            
+            // Get form data
+            const formData = new FormData(this);
+            const firstName = formData.get('firstName').trim();
+            const email = formData.get('email').trim();
+            const interests = formData.getAll('interests');
+            
+            // Validation
+            let hasErrors = false;
+            
+            if (!firstName) {
+                showError('firstName', 'First name is required');
+                hasErrors = true;
+            }
+            
+            if (!email) {
+                showError('email', 'Email address is required');
+                hasErrors = true;
+            } else if (!validateEmail(email)) {
+                showError('email', 'Please enter a valid email address');
+                hasErrors = true;
+            }
+            
+            if (hasErrors) {
+                return;
+            }
+            
+            // Disable submit button and show loading
+            const submitBtn = this.querySelector('.submit-btn');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<div class="loading-spinner"></div><span>Submitting...</span>';
+            submitBtn.disabled = true;
+            
+            try {
+                // Replace with your Google Apps Script Web App URL
+                const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxY9NYkRfNFmLUZq4y2OGq0E8ZMg7IxB6u9RVn24p8M2rP0DhtuzqKNRbMADCOzyw83Gw/exec';
+                
+                const response = await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        firstName,
+                        email,
+                        interests,
+                        source: 'homepage',
+                        userAgent: navigator.userAgent,
+                        referrer: document.referrer,
+                        timestamp: new Date().toISOString()
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    // Show success message
+                    document.querySelector('.interest-form').style.display = 'none';
+                    document.getElementById('successMessage').classList.add('show');
+                    
+                    console.log('Form submitted successfully:', result);
+                    
+                    // Optional: Track with Google Analytics
+                    if (typeof gtag !== 'undefined') {
+                        gtag('event', 'form_submit', {
+                            event_category: 'engagement',
+                            event_label: 'interest_form'
+                        });
+                    }
+                } else {
+                    throw new Error(result.error || 'Submission failed');
+                }
+                
+            } catch (error) {
+                console.error('Submission error:', error);
+                alert('Something went wrong. Please try again or contact support.');
+                
+                // Reset button
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Enhanced checkbox interactions
+        document.querySelectorAll('.checkbox-item').forEach(item => {
+            item.addEventListener('click', function(e) {
+                if (e.target.type !== 'checkbox') {
+                    const checkbox = this.querySelector('input[type="checkbox"]');
+                    checkbox.checked = !checkbox.checked;
+                }
+            });
+        });
+
+        // Add form field animations and real-time validation
+        document.querySelectorAll('.form-group input').forEach(input => {
+            input.addEventListener('focus', function() {
+                this.parentElement.classList.add('focused');
+            });
+            
+            input.addEventListener('blur', function() {
+                if (!this.value) {
+                    this.parentElement.classList.remove('focused');
+                }
+                
+                // Real-time validation on blur
+                if (this.id === 'email' && this.value) {
+                    if (!validateEmail(this.value)) {
+                        showError('email', 'Please enter a valid email address');
+                    } else {
+                        clearError('email');
+                    }
+                }
+            });
+            
+            input.addEventListener('input', function() {
+                // Clear errors as user types
+                if (this.value) {
+                    clearError(this.id);
+                }
+            });
+        });
+
+        // Add keyboard accessibility
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.target.matches('.checkbox-item')) {
+                e.preventDefault();
+                const checkbox = e.target.querySelector('input[type="checkbox"]');
+                checkbox.checked = !checkbox.checked;
+            }
+        });
+
+        // Add focus trap for form when it has focus
+        const form = document.getElementById('interestForm');
+        const focusableElements = 'input, button, [tabindex]:not([tabindex="-1"])';
+        
+        form.addEventListener('keydown', function(e) {
+            if (e.key === 'Tab') {
+                const focusableContent = form.querySelectorAll(focusableElements);
+                const firstFocusable = focusableContent[0];
+                const lastFocusable = focusableContent[focusableContent.length - 1];
+                
+                if (e.shiftKey) {
+                    if (document.activeElement === firstFocusable) {
+                        lastFocusable.focus();
+                        e.preventDefault();
+                    }
+                } else {
+                    if (document.activeElement === lastFocusable) {
+                        firstFocusable.focus();
+                        e.preventDefault();
+                    }
+                }
+            }
+        });
+
+        // Add smooth scroll to form if linked from navigation
+        if (window.location.hash === '#interest') {
+            document.querySelector('.interest-section').scrollIntoView({
+                behavior: 'smooth'
+            });
+        }
+
+        // Add form analytics (optional)
+        function trackFormInteraction(action, label) {
+            if (typeof gtag !== 'undefined') {
+                gtag('event', action, {
+                    event_category: 'form_interaction',
+                    event_label: label
+                });
+            }
+        }
+
+        // Track form interactions
+        document.getElementById('firstName').addEventListener('focus', () => trackFormInteraction('focus', 'first_name'));
+        document.getElementById('email').addEventListener('focus', () => trackFormInteraction('focus', 'email'));
+        document.querySelectorAll('input[name="interests"]').forEach(checkbox => {
+            checkbox.addEventListener('change', () => trackFormInteraction('checkbox_toggle', checkbox.value));
+        });
+    </script>
+</body>
+</html>

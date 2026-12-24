@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <!-- INCLUDE: head.html -->
+<title>Interactive Support Vector Machine Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .visualization-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .canvas-container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            position: relative;
+        }
+
+        canvas {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: crosshair;
+            transition: all 0.3s ease;
+        }
+
+        canvas:hover {
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .controls-panel {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            padding: 25px;
+            height: fit-content;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .control-group h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .slider-container {
+            margin-bottom: 15px;
+        }
+
+        .slider-container label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+            transition: all 0.3s ease;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            background: #5a67d8;
+            transform: scale(1.1);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .value-display {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        .kernel-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .kernel-btn {
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .kernel-btn.active {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .explanation-section {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .explanation-section h2 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 8px;
+        }
+
+        .step-guide {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .step {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            border-left: 4px solid #667eea;
+            transition: transform 0.3s ease;
+        }
+
+        .step:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .step-number {
+            background: #667eea;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .concept-box {
+            background: linear-gradient(135deg, #e8f4fd, #f0f8ff);
+            border: 1px solid #bee5eb;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+
+        .concept-box h4 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .highlight {
+            background: linear-gradient(120deg, #a8e6cf 0%, #dcedc1 100%);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        .parameter-explanation {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+
+        .parameter-explanation strong {
+            color: #b8860b;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid #333;
+        }
+
+        .status-bar {
+            background: #2c3e50;
+            color: white;
+            padding: 15px 30px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+            
+            .kernel-selector {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Interactive Support Vector Machine</h1>
+            <p>Learn how machines draw boundaries between different groups of data</p>
+        </div>
+
+        <div class="main-content">
+            <div class="visualization-section">
+                <!-- Beginner's Guide Section -->
+                <div class="explanation-section">
+                    <h2>🎓 What is a Support Vector Machine?</h2>
+                    <p style="font-size: 1.1em; line-height: 1.6; margin-bottom: 20px;">
+                        Imagine you have red and blue marbles scattered on a table, and you want to draw a line that best separates them. 
+                        A <span class="highlight">Support Vector Machine (SVM)</span> is like a smart ruler that finds the best possible line 
+                        (or curve) to separate different groups of data points.
+                    </p>
+
+                    <div class="step-guide">
+                        <div class="step">
+                            <div class="step-number">1</div>
+                            <h4>Add Data Points</h4>
+                            <p><strong>Left-click</strong> for red points, <strong>right-click</strong> for blue points. These represent your training data - examples the machine learns from.</p>
+                        </div>
+                        <div class="step">
+                            <div class="step-number">2</div>
+                            <h4>Watch the Boundary</h4>
+                            <p>The <span style="color: #e74c3c;">red</span> and <span style="color: #3498db;">blue</span> shaded regions show where the SVM thinks new points should be classified.</p>
+                        </div>
+                        <div class="step">
+                            <div class="step-number">3</div>
+                            <h4>Find Support Vectors</h4>
+                            <p>Points with <span style="color: #2ecc71;">green circles</span> are "support vectors" - the most important points that define the boundary.</p>
+                        </div>
+                        <div class="step">
+                            <div class="step-number">4</div>
+                            <h4>Experiment!</h4>
+                            <p>Try different kernels and adjust parameters to see how they change the decision boundary.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="canvas-container">
+                    <canvas id="svmCanvas" width="700" height="500"></canvas>
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #e74c3c;"></div>
+                            <span>Class A (Red)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #3498db;"></div>
+                            <span>Class B (Blue)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: transparent; border: 2px solid #2ecc71;"></div>
+                            <span>Support Vectors</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="concept-box">
+                    <h4>⚠️ Important Note About This Demo</h4>
+                    <p><strong>Educational Simplification:</strong> This demo uses a simplified SVM implementation for learning purposes. Real SVMs solve a complex quadratic optimization problem to find the optimal support vectors and their weights (alphas). Our simulation approximates this behavior to help you understand the core concepts.</p>
+                    <p><strong>What's Real:</strong> The kernel functions, parameter effects, and general decision boundary behavior accurately represent real SVM characteristics.</p>
+                    <p><strong>What's Simplified:</strong> The support vector selection and alpha calculation are approximated for real-time interaction and visual clarity.</p>
+                </div>
+
+                <div class="concept-box">
+                    <h4>💡 What Should You See?</h4>
+                    <p><strong>The Decision Boundary:</strong> The invisible line/curve separating red and blue regions. This is where the SVM is "undecided" about classification.</p>
+                    <p><strong>Support Vectors (Green Circles):</strong> These are the most important data points - they're closest to the boundary and actually determine where it goes. If you remove other points, the boundary stays the same, but remove a support vector and it changes!</p>
+                    <p><strong>Colored Regions:</strong> Light red and blue areas show the SVM's confidence. Darker = more confident about that classification.</p>
+                    <p><strong>Kernel Effects:</strong> Notice how different kernels create different boundary shapes - linear (straight), RBF (curved/circular), polynomial (wavy).</p>
+                </div>
+            </div>
+
+            <div class="controls-panel">
+                <div class="control-group">
+                    <h3>🎛️ SVM Parameters</h3>
+                    <p style="color: #666; font-size: 0.9em; margin-bottom: 15px;">Adjust these to see how they affect the decision boundary:</p>
+                    
+                    <div class="slider-container">
+                        <label>C (Regularization): <span class="value-display" id="cValue">1.0</span></label>
+                        <input type="range" id="cSlider" class="slider" min="0.1" max="10" step="0.1" value="1.0">
+                        <div class="parameter-explanation">
+                            <strong>Low C (0.1-1):</strong> Allows more misclassification, creates simpler boundaries (underfitting)<br>
+                            <strong>High C (5-10):</strong> Penalizes misclassification heavily, creates complex boundaries (potential overfitting)
+                        </div>
+                    </div>
+
+                    <div class="slider-container">
+                        <label>Gamma (RBF): <span class="value-display" id="gammaValue">1.0</span></label>
+                        <input type="range" id="gammaSlider" class="slider" min="0.1" max="5" step="0.1" value="1.0">
+                        <div class="parameter-explanation">
+                            <strong>Low Gamma (0.1-1):</strong> Each point has wide influence (smoother, simpler boundaries)<br>
+                            <strong>High Gamma (3-5):</strong> Each point has narrow influence (tighter, more complex boundaries)
+                        </div>
+                    </div>
+
+                    <div class="slider-container">
+                        <label>Degree (Poly): <span class="value-display" id="degreeValue">3</span></label>
+                        <input type="range" id="degreeSlider" class="slider" min="2" max="6" step="1" value="3">
+                        <div class="parameter-explanation">
+                            <strong>Low Degree (2-3):</strong> Creates simpler curved boundaries<br>
+                            <strong>High Degree (4-6):</strong> Creates more complex, wavy boundaries
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>🔧 Kernel Function</h3>
+                    <p style="color: #666; font-size: 0.9em; margin-bottom: 15px;">Different ways to draw the decision boundary:</p>
+                    <div class="kernel-selector">
+                        <div class="kernel-btn active" data-kernel="linear" title="Draws straight lines">Linear</div>
+                        <div class="kernel-btn" data-kernel="rbf" title="Creates smooth curves">RBF</div>
+                        <div class="kernel-btn" data-kernel="polynomial" title="Creates wavy boundaries">Polynomial</div>
+                        <div class="kernel-btn" data-kernel="sigmoid" title="Creates S-shaped curves">Sigmoid</div>
+                    </div>
+                    
+                    <div class="concept-box" style="margin-top: 15px;">
+                        <h4>🔍 Kernel Explanations:</h4>
+                        <p><strong>Linear:</strong> Perfect for data that can be separated by a straight line</p>
+                        <p><strong>RBF (Radial Basis Function):</strong> Great for circular or oval-shaped patterns</p>
+                        <p><strong>Polynomial:</strong> Good for data with curved, wavy patterns</p>
+                        <p><strong>Sigmoid:</strong> Creates S-shaped boundaries, similar to neural networks</p>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>📊 Data Controls</h3>
+                    <div class="button-group">
+                        <button class="btn btn-primary" id="generateData">Generate Random Data</button>
+                        <button class="btn btn-secondary" id="clearData">Clear All</button>
+                        <button class="btn btn-primary" id="showGrid">Toggle Grid</button>
+                    </div>
+                    <p style="color: #666; font-size: 0.9em; margin-top: 10px;">
+                        <strong>Tip:</strong> Start with "Generate Random Data" to see the SVM in action immediately!
+                    </p>
+                </div>
+
+                <div class="control-group">
+                    <h3>📈 Learning Experiments</h3>
+                    <div style="background: #f0f8ff; padding: 15px; border-radius: 8px; border-left: 4px solid #667eea;">
+                        <p><strong>Try This:</strong></p>
+                        <p>1. Generate random data and use Linear kernel</p>
+                        <p>2. Switch to RBF kernel - see the difference?</p>
+                        <p>3. Increase C from 1 to 10 - boundary gets more complex!</p>
+                        <p>4. Lower Gamma to 0.1 - boundary becomes smoother</p>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>ℹ️ Current Settings</h3>
+                    <p><strong>Kernel:</strong> <span id="currentKernel">Linear</span></p>
+                    <p><strong>Support Vectors:</strong> <span id="supportVectorCount">0</span></p>
+                    <p><strong>Training Points:</strong> <span id="pointCount">0</span></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="status-bar">
+            <span id="statusText">🚀 Ready to learn! Try clicking "Generate Random Data" to see your first SVM in action, then experiment with different kernels and parameters.</span>
+        </div>
+    </div>
+
+    <script>
+        class SVMDemo {
+            constructor() {
+                this.canvas = document.getElementById('svmCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.points = [];
+                this.supportVectors = [];
+                this.showGrid = false;
+                
+                // SVM parameters
+                this.C = 1.0;
+                this.gamma = 1.0;
+                this.degree = 3;
+                this.kernel = 'linear';
+                
+                this.setupEventListeners();
+                this.draw();
+                this.updateStatus('Ready to learn! Try "Generate Random Data" or add points by clicking.');
+            }
+
+            setupEventListeners() {
+                // Canvas events
+                this.canvas.addEventListener('click', (e) => this.addPoint(e, 1));
+                this.canvas.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    this.addPoint(e, -1);
+                });
+
+                // Parameter sliders
+                document.getElementById('cSlider').addEventListener('input', (e) => {
+                    this.C = parseFloat(e.target.value);
+                    document.getElementById('cValue').textContent = this.C.toFixed(1);
+                    this.trainSVM();
+                });
+
+                document.getElementById('gammaSlider').addEventListener('input', (e) => {
+                    this.gamma = parseFloat(e.target.value);
+                    document.getElementById('gammaValue').textContent = this.gamma.toFixed(1);
+                    this.trainSVM();
+                });
+
+                document.getElementById('degreeSlider').addEventListener('input', (e) => {
+                    this.degree = parseInt(e.target.value);
+                    document.getElementById('degreeValue').textContent = this.degree;
+                    this.trainSVM();
+                });
+
+                // Kernel selection
+                document.querySelectorAll('.kernel-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('.kernel-btn').forEach(b => b.classList.remove('active'));
+                        e.target.classList.add('active');
+                        this.kernel = e.target.dataset.kernel;
+                        document.getElementById('currentKernel').textContent = this.kernel.charAt(0).toUpperCase() + this.kernel.slice(1);
+                        this.trainSVM();
+                    });
+                });
+
+                // Control buttons
+                document.getElementById('generateData').addEventListener('click', () => this.generateRandomData());
+                document.getElementById('clearData').addEventListener('click', () => this.clearData());
+                document.getElementById('showGrid').addEventListener('click', () => {
+                    this.showGrid = !this.showGrid;
+                    this.draw();
+                });
+            }
+
+            addPoint(event, label) {
+                const rect = this.canvas.getBoundingClientRect();
+                const x = event.clientX - rect.left;
+                const y = event.clientY - rect.top;
+                
+                this.points.push({ x, y, label });
+                this.trainSVM();
+                this.updateStatus(`Added ${label === 1 ? 'red' : 'blue'} point. Total: ${this.points.length} points`);
+            }
+
+            generateRandomData() {
+                this.points = [];
+                const numPoints = 20;
+                
+                for (let i = 0; i < numPoints; i++) {
+                    const x = Math.random() * (this.canvas.width - 40) + 20;
+                    const y = Math.random() * (this.canvas.height - 40) + 20;
+                    const label = Math.random() > 0.5 ? 1 : -1;
+                    this.points.push({ x, y, label });
+                }
+                
+                this.trainSVM();
+                this.updateStatus(`Generated ${numPoints} random points`);
+            }
+
+            clearData() {
+                this.points = [];
+                this.supportVectors = [];
+                this.draw();
+                this.updateStatus('All data cleared. Click to add new points.');
+                document.getElementById('pointCount').textContent = '0';
+                document.getElementById('supportVectorCount').textContent = '0';
+            }
+
+            kernelFunction(x1, x2) {
+                const dx = x1.x - x2.x;
+                const dy = x1.y - x2.y;
+                const dist2 = dx * dx + dy * dy;
+                
+                // Normalize coordinates to [0,1] for better kernel behavior
+                const norm1 = { x: x1.x / this.canvas.width, y: x1.y / this.canvas.height };
+                const norm2 = { x: x2.x / this.canvas.width, y: x2.y / this.canvas.height };
+                const normDx = norm1.x - norm2.x;
+                const normDy = norm1.y - norm2.y;
+                const normDist2 = normDx * normDx + normDy * normDy;
+                const dot = norm1.x * norm2.x + norm1.y * norm2.y;
+                
+                switch (this.kernel) {
+                    case 'linear':
+                        return dot;
+                    case 'rbf':
+                        // Correct RBF: exp(-gamma * ||x-x'||²)
+                        return Math.exp(-this.gamma * normDist2);
+                    case 'polynomial':
+                        // Correct polynomial: (gamma * x^T * x' + 1)^degree
+                        return Math.pow(this.gamma * dot + 1, this.degree);
+                    case 'sigmoid':
+                        // Correct sigmoid: tanh(gamma * x^T * x' + 1)
+                        return Math.tanh(this.gamma * dot + 1);
+                    default:
+                        return dot;
+                }
+            }
+
+            trainSVM() {
+                if (this.points.length < 2) return;
+
+                const redPoints = this.points.filter(p => p.label === 1);
+                const bluePoints = this.points.filter(p => p.label === -1);
+                
+                if (redPoints.length === 0 || bluePoints.length === 0) {
+                    this.draw();
+                    return;
+                }
+
+                // Simplified but more realistic SVM simulation
+                // Find potential support vectors by looking at points near the decision boundary
+                this.supportVectors = [];
+                this.alphas = {};
+                
+                // For demonstration, we'll use a simplified approach that still shows realistic behavior
+                // Real SVMs solve: max Σαi - 0.5 ΣΣ αi αj yi yj K(xi,xj) subject to constraints
+                
+                // Step 1: Find candidates for support vectors (points that could be on the margin)
+                let candidates = [];
+                
+                // Add points that are close to opposite class points
+                for (let point of this.points) {
+                    let minDistToOpposite = Infinity;
+                    for (let other of this.points) {
+                        if (other.label !== point.label) {
+                            const dist = Math.sqrt((point.x - other.x) ** 2 + (point.y - other.y) ** 2);
+                            minDistToOpposite = Math.min(minDistToOpposite, dist);
+                        }
+                    }
+                    candidates.push({ point, distToOpposite: minDistToOpposite });
+                }
+                
+                // Sort by distance to opposite class (closer = more likely to be support vector)
+                candidates.sort((a, b) => a.distToOpposite - b.distToOpposite);
+                
+                // Select support vectors based on C parameter and kernel complexity
+                const maxSupportVectors = Math.min(
+                    Math.max(2, Math.floor(this.C * 4)), 
+                    this.points.length,
+                    12 // reasonable limit for visualization
+                );
+                
+                for (let i = 0; i < maxSupportVectors && i < candidates.length; i++) {
+                    const candidate = candidates[i].point;
+                    this.supportVectors.push(candidate);
+                    // Simplified alpha calculation for demo purposes
+                    this.alphas[`${candidate.x},${candidate.y}`] = 1.0 / maxSupportVectors;
+                }
+
+                this.draw();
+                document.getElementById('supportVectorCount').textContent = this.supportVectors.length;
+                document.getElementById('pointCount').textContent = this.points.length;
+            }
+
+            predict(x, y) {
+                if (this.supportVectors.length === 0) return 0;
+
+                // More realistic SVM prediction using the dual formulation:
+                // f(x) = Σ αi yi K(xi, x) + b
+                let decision = 0;
+                const testPoint = { x, y };
+                
+                for (let sv of this.supportVectors) {
+                    const alpha = this.alphas[`${sv.x},${sv.y}`] || (1.0 / this.supportVectors.length);
+                    const kernel = this.kernelFunction(testPoint, sv);
+                    decision += alpha * sv.label * kernel;
+                }
+                
+                // Add bias term (simplified)
+                const bias = 0.1;
+                decision += bias;
+                
+                // Scale the decision value for better visualization
+                return decision;
+            }
+
+            draw() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // Draw grid if enabled
+                if (this.showGrid) {
+                    this.drawGrid();
+                }
+                
+                // Draw decision boundary and margins
+                this.drawDecisionBoundary();
+                
+                // Draw points
+                for (let point of this.points) {
+                    this.drawPoint(point);
+                }
+                
+                // Highlight support vectors
+                for (let sv of this.supportVectors) {
+                    this.drawSupportVector(sv);
+                }
+            }
+
+            drawGrid() {
+                this.ctx.strokeStyle = '#f0f0f0';
+                this.ctx.lineWidth = 1;
+                
+                for (let x = 0; x < this.canvas.width; x += 20) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x, 0);
+                    this.ctx.lineTo(x, this.canvas.height);
+                    this.ctx.stroke();
+                }
+                
+                for (let y = 0; y < this.canvas.height; y += 20) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, y);
+                    this.ctx.lineTo(this.canvas.width, y);
+                    this.ctx.stroke();
+                }
+            }
+
+            drawDecisionBoundary() {
+                if (this.supportVectors.length === 0) return;
+
+                const imageData = this.ctx.createImageData(this.canvas.width, this.canvas.height);
+                const data = imageData.data;
+
+                for (let x = 0; x < this.canvas.width; x += 2) {
+                    for (let y = 0; y < this.canvas.height; y += 2) {
+                        const prediction = this.predict(x, y);
+                        const intensity = Math.abs(prediction);
+                        
+                        let r, g, b, a;
+                        
+                        if (prediction > 0.1) {
+                            // Red region
+                            r = 231;
+                            g = 76;
+                            b = 60;
+                            a = Math.min(intensity * 30, 30);
+                        } else if (prediction < -0.1) {
+                            // Blue region
+                            r = 52;
+                            g = 152;
+                            b = 219;
+                            a = Math.min(intensity * 30, 30);
+                        } else {
+                            // Decision boundary (white/transparent)
+                            r = 255;
+                            g = 255;
+                            b = 255;
+                            a = 40;
+                        }
+                        
+                        // Fill 2x2 block for performance
+                        for (let dx = 0; dx < 2 && x + dx < this.canvas.width; dx++) {
+                            for (let dy = 0; dy < 2 && y + dy < this.canvas.height; dy++) {
+                                const index = ((y + dy) * this.canvas.width + (x + dx)) * 4;
+                                data[index] = r;
+                                data[index + 1] = g;
+                                data[index + 2] = b;
+                                data[index + 3] = a;
+                            }
+                        }
+                    }
+                }
+                
+                this.ctx.putImageData(imageData, 0, 0);
+            }
+
+            drawPoint(point) {
+                this.ctx.beginPath();
+                this.ctx.arc(point.x, point.y, 8, 0, 2 * Math.PI);
+                this.ctx.fillStyle = point.label === 1 ? '#e74c3c' : '#3498db';
+                this.ctx.fill();
+                this.ctx.strokeStyle = '#2c3e50';
+                this.ctx.lineWidth = 2;
+                this.ctx.stroke();
+            }
+
+            drawSupportVector(sv) {
+                this.ctx.beginPath();
+                this.ctx.arc(sv.x, sv.y, 12, 0, 2 * Math.PI);
+                this.ctx.strokeStyle = '#2ecc71';
+                this.ctx.lineWidth = 3;
+                this.ctx.stroke();
+            }
+
+            updateStatus(message) {
+                document.getElementById('statusText').textContent = message;
+                
+                // Add helpful tips based on the current state
+                if (this.points.length === 0) {
+                    setTimeout(() => {
+                        document.getElementById('statusText').textContent = 
+                            "💡 Tip: Click 'Generate Random Data' for a quick start, or add points manually with left/right clicks!";
+                    }, 3000);
+                } else if (this.points.length < 4) {
+                    setTimeout(() => {
+                        document.getElementById('statusText').textContent = 
+                            "🎯 Add more points to see clearer boundaries. Try right-clicking to add blue points!";
+                    }, 2000);
+                } else if (this.supportVectors.length > 0) {
+                    setTimeout(() => {
+                        document.getElementById('statusText').textContent = 
+                            "✨ Great! Notice the green circles? Those are support vectors - the most important points!";
+                    }, 2000);
+                }
+            }
+        }
+
+        // Initialize the demo when the page loads
+        window.addEventListener('load', () => {
+            new SVMDemo();
+        });
+    </script>
+</body>
+</html>

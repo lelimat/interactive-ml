@@ -1,0 +1,202 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- INCLUDE: head.html -->
+<title>How Machine Learning Makes Predictions</title>
+<style>
+:root{
+  --bg:#07111f;--panel:#0d1b2e;--panel2:#10243d;--text:#eef6ff;--muted:#9eb1c7;
+  --accent:#55c2ff;--accent2:#8b7cff;--good:#42d392;--warn:#f6c453;--bad:#ff6b7a;
+  --border:rgba(255,255,255,.10);--shadow:0 24px 70px rgba(0,0,0,.35)
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:
+radial-gradient(circle at 15% 10%,rgba(85,194,255,.14),transparent 32%),
+radial-gradient(circle at 85% 0%,rgba(139,124,255,.15),transparent 30%),var(--bg);color:var(--text)}
+a{color:inherit}.wrap{width:min(1180px,92vw);margin:auto}.hero{padding:76px 0 34px}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;padding:8px 12px;border:1px solid var(--border);border-radius:999px;color:var(--accent);background:rgba(85,194,255,.07);font-size:13px;font-weight:700;letter-spacing:.04em}
+h1{font-size:clamp(42px,7vw,78px);line-height:.98;margin:22px 0 18px;max-width:950px}
+.lead{font-size:clamp(18px,2.3vw,24px);line-height:1.5;color:var(--muted);max-width:790px}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.btn{border:0;border-radius:14px;padding:13px 18px;font-weight:800;cursor:pointer;transition:.2s transform,.2s opacity;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#07111f;text-decoration:none}
+.btn:hover{transform:translateY(-2px)}.btn.secondary{background:transparent;color:var(--text);border:1px solid var(--border)}
+.section{padding:32px 0 72px}.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:22px}
+.card{background:linear-gradient(180deg,rgba(16,36,61,.95),rgba(13,27,46,.95));border:1px solid var(--border);border-radius:24px;box-shadow:var(--shadow)}
+.pad{padding:24px}.card h2{margin:0 0 8px;font-size:24px}.sub{margin:0 0 20px;color:var(--muted)}
+.control{padding:16px 0;border-bottom:1px solid var(--border)}.control:last-child{border-bottom:0}
+.control-head{display:flex;justify-content:space-between;gap:14px;margin-bottom:10px;font-weight:700}.value{color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.presets{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}
+.preset{padding:12px;border-radius:14px;border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--text);cursor:pointer;text-align:left}
+.preset b{display:block}.preset span{font-size:12px;color:var(--muted)}
+.gauge-wrap{display:grid;place-items:center;padding:8px 0 18px}
+.gauge{width:240px;height:240px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--accent) 0deg,rgba(255,255,255,.08) 0deg)}
+.gauge:after{content:"";position:absolute;inset:18px;border-radius:50%;background:var(--panel)}
+.gauge-center{position:relative;z-index:1;text-align:center}.score{font-size:58px;font-weight:900}.label{font-weight:800}.small{font-size:12px;color:var(--muted)}
+.contrib{display:grid;gap:14px}.row{display:grid;grid-template-columns:130px 1fr 58px;gap:10px;align-items:center}
+.track{height:12px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden}
+.fill{height:100%;border-radius:999px;transition:width .35s ease}.pos{background:linear-gradient(90deg,var(--good),var(--accent))}.neg{background:linear-gradient(90deg,var(--warn),var(--bad))}
+.chart{width:100%;height:330px}.chart svg{width:100%;height:100%}.axis{stroke:rgba(255,255,255,.2);stroke-width:1}.gridline{stroke:rgba(255,255,255,.07)}.curve{fill:none;stroke:var(--accent);stroke-width:5}.dot{fill:var(--accent2);stroke:white;stroke-width:3}
+.callout{padding:18px;border-radius:18px;background:rgba(85,194,255,.08);border:1px solid rgba(85,194,255,.2);color:#d9f3ff}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.step{padding:20px;border:1px solid var(--border);border-radius:18px;background:rgba(255,255,255,.025)}.num{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#07111f;font-weight:900}
+.footer-card{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:28px}
+@media(max-width:860px){.grid,.steps{grid-template-columns:1fr}.row{grid-template-columns:105px 1fr 50px}.footer-card{align-items:flex-start;flex-direction:column}.hero{padding-top:48px}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">LEVEL 1 · BUILD INTUITION</span>
+    <h1>How machine learning combines evidence</h1>
+    <p class="lead">Change a customer profile and watch a simple model combine several independent signals into one loan approval probability.</p>
+    <div class="hero-actions">
+      <a class="btn" href="#demo">Start exploring</a>
+      <a class="btn secondary" href="ml_hidden_patterns_advanced_premium.html">Jump to advanced level →</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+<section id="demo" class="section">
+  <div class="grid">
+    <div class="card pad">
+      <h2>1. Build a customer profile</h2>
+      <p class="sub">In this beginner model, each feature acts independently.</p>
+
+      <div class="control"><div class="control-head"><span>Annual income</span><span id="incomeValue" class="value"></span></div><input id="income" type="range" min="20" max="200" value="82"/></div>
+      <div class="control"><div class="control-head"><span>Existing debt</span><span id="debtValue" class="value"></span></div><input id="debt" type="range" min="0" max="150" value="22"/></div>
+      <div class="control"><div class="control-head"><span>Late payments</span><span id="lateValue" class="value"></span></div><input id="late" type="range" min="0" max="10" value="1"/></div>
+      <div class="control"><div class="control-head"><span>Requested loan</span><span id="loanValue" class="value"></span></div><input id="loan" type="range" min="5" max="150" value="35"/></div>
+
+      <div class="presets">
+        <button class="preset" data-preset="strong"><b>Strong profile</b><span>High income, low debt</span></button>
+        <button class="preset" data-preset="review"><b>Borderline profile</b><span>Mixed positive and negative signals</span></button>
+        <button class="preset" data-preset="risky"><b>Risky profile</b><span>High debt and late payments</span></button>
+        <button class="preset" data-preset="young"><b>Young professional</b><span>Moderate income, small loan</span></button>
+      </div>
+    </div>
+
+    <div class="card pad">
+      <h2>2. See the prediction</h2>
+      <p class="sub">The model converts all evidence into one probability.</p>
+      <div class="gauge-wrap">
+        <div id="gauge" class="gauge">
+          <div class="gauge-center">
+            <div id="score" class="score">0%</div>
+            <div id="decision" class="label"></div>
+            <div class="small">estimated approval probability</div>
+          </div>
+        </div>
+      </div>
+      <div id="summary" class="callout"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="grid">
+    <div class="card pad">
+      <h2>3. Inspect feature contributions</h2>
+      <p class="sub">Changing one feature changes only its own contribution.</p>
+      <div id="contributions" class="contrib"></div>
+    </div>
+
+    <div class="card pad">
+      <h2>4. Explore one learned relationship</h2>
+      <p class="sub">This curve shows how income affects approval while everything else stays fixed.</p>
+      <div class="chart"><svg id="chart" viewBox="0 0 560 330" role="img" aria-label="Income versus approval probability chart"></svg></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="steps">
+    <div class="step"><div class="num">1</div><h3>Learn from examples</h3><p class="sub">The model sees many historical customers and outcomes.</p></div>
+    <div class="step"><div class="num">2</div><h3>Assign weights</h3><p class="sub">It learns how strongly each feature should push the prediction up or down.</p></div>
+    <div class="step"><div class="num">3</div><h3>Combine signals</h3><p class="sub">The final probability summarizes all of those independent effects.</p></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="card footer-card">
+    <div>
+      <span class="eyebrow">READY TO LEVEL UP?</span>
+      <h2>What happens when features interact?</h2>
+      <p class="sub">In real models, the effect of income may depend on debt, loan size, or payment history.</p>
+    </div>
+    <a class="btn" href="ml_hidden_patterns_advanced_premium.html">Explore hidden patterns →</a>
+  </div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const inputs={income:$("income"),debt:$("debt"),late:$("late"),loan:$("loan")};
+const presets={
+  strong:{income:145,debt:8,late:0,loan:35},
+  review:{income:75,debt:48,late:2,loan:55},
+  risky:{income:42,debt:95,late:6,loan:90},
+  young:{income:62,debt:14,late:0,loan:22}
+};
+const fmtK=v=>"$"+Number(v).toLocaleString()+"k";
+const clamp=(x,a=0,b=100)=>Math.max(a,Math.min(b,x));
+const sigmoid=x=>1/(1+Math.exp(-x));
+
+function calc(vals){
+  const inc=(vals.income-80)*0.035;
+  const debt=-(vals.debt-25)*0.032;
+  const late=-vals.late*0.45;
+  const loan=-(vals.loan-35)*0.022;
+  const logit=.25+inc+debt+late+loan;
+  return {p:sigmoid(logit)*100,contrib:{Income:inc,Debt:debt,"Late payments":late,"Loan amount":loan}};
+}
+function renderContrib(contrib){
+  const max=3.2;
+  $("contributions").innerHTML=Object.entries(contrib).map(([name,v])=>{
+    const pct=Math.min(Math.abs(v)/max*100,100);
+    const sign=v>=0?"+":"";
+    return `<div class="row"><span>${name}</span><div class="track"><div class="fill ${v>=0?"pos":"neg"}" style="width:${pct}%"></div></div><b>${sign}${v.toFixed(2)}</b></div>`;
+  }).join("");
+}
+function drawChart(vals){
+  const svg=$("chart"),W=560,H=330,pad=50;
+  const points=[];
+  for(let inc=20;inc<=200;inc+=5){
+    points.push([inc,calc({...vals,income:inc}).p]);
+  }
+  const x=v=>pad+(v-20)/(180)*(W-2*pad), y=v=>H-pad-v/100*(H-2*pad);
+  let html="";
+  for(let t=0;t<=100;t+=25) html+=`<line class="gridline" x1="${pad}" x2="${W-pad}" y1="${y(t)}" y2="${y(t)}"/><text x="8" y="${y(t)+4}" fill="#9eb1c7" font-size="12">${t}%</text>`;
+  html+=`<line class="axis" x1="${pad}" x2="${W-pad}" y1="${H-pad}" y2="${H-pad}"/><line class="axis" x1="${pad}" x2="${pad}" y1="${pad}" y2="${H-pad}"/>`;
+  html+=`<path class="curve" d="${points.map((p,i)=>(i?"L":"M")+x(p[0])+" "+y(p[1])).join(" ")}"/>`;
+  const current=calc(vals).p;
+  html+=`<circle class="dot" cx="${x(vals.income)}" cy="${y(current)}" r="7"/><text x="${x(vals.income)+10}" y="${y(current)-10}" fill="#eef6ff" font-size="13">${fmtK(vals.income)} · ${current.toFixed(0)}%</text>`;
+  html+=`<text x="${W/2-30}" y="${H-10}" fill="#9eb1c7" font-size="12">Annual income</text>`;
+  svg.innerHTML=html;
+}
+function update(){
+  const vals={income:+inputs.income.value,debt:+inputs.debt.value,late:+inputs.late.value,loan:+inputs.loan.value};
+  $("incomeValue").textContent=fmtK(vals.income);
+  $("debtValue").textContent=fmtK(vals.debt);
+  $("lateValue").textContent=vals.late;
+  $("loanValue").textContent=fmtK(vals.loan);
+  const r=calc(vals),p=r.p;
+  $("score").textContent=p.toFixed(0)+"%";
+  $("decision").textContent=p>=70?"Likely approved":p>=45?"Needs review":"Likely declined";
+  const color=p>=70?"var(--good)":p>=45?"var(--warn)":"var(--bad)";
+  $("gauge").style.background=`conic-gradient(${color} ${p*3.6}deg,rgba(255,255,255,.08) 0deg)`;
+  $("summary").innerHTML=p>=70
+    ?"<b>Strong overall signal.</b> Positive evidence outweighs the risk factors."
+    :p>=45?"<b>Mixed evidence.</b> The model sees enough risk to require human review."
+    :"<b>Risk factors dominate.</b> Debt, late payments, or loan size are pushing the score down.";
+  renderContrib(r.contrib); drawChart(vals);
+}
+Object.values(inputs).forEach(el=>el.addEventListener("input",update));
+document.querySelectorAll(".preset").forEach(btn=>btn.addEventListener("click",()=>{
+  const p=presets[btn.dataset.preset];Object.entries(p).forEach(([k,v])=>inputs[k].value=v);update();
+}));
+update();
+</script>
+</body>
+</html>
