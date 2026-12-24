@@ -9,11 +9,302 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap">
-    <link rel="stylesheet" href="home.css">
+    <style>
+        /* Interactive ML homepage: modern minimal style.
+           Used only by index.html. Lesson pages keep shared-styles-bw.css. */
+
+        :root {
+            --bg: #fbfaf8;
+            --surface: #ffffff;
+            --text: #16151a;
+            --muted: #5f5d66;
+            --faint: #8d8b94;
+            --line: #e7e4df;
+            --line-strong: #d3cfc8;
+            --accent: #4b3bd6;
+            --accent-ink: #ffffff;
+            --accent-soft: #efedfc;
+            --ok: #1f7a4d;
+            --header-bg: rgba(251, 250, 248, 0.85);
+            --shadow: 0 1px 2px rgba(22, 21, 26, 0.04), 0 8px 24px rgba(22, 21, 26, 0.06);
+            --serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+            --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --radius: 14px;
+            --nav-h: 56px;
+            color-scheme: light;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                --bg: #111114;
+                --surface: #18181c;
+                --text: #eceaf0;
+                --muted: #a5a3ad;
+                --faint: #75737c;
+                --line: #2a2a30;
+                --line-strong: #3a3a42;
+                --accent: #a99dff;
+                --accent-ink: #15131f;
+                --accent-soft: #22203a;
+                --ok: #5fcf95;
+                --header-bg: rgba(17, 17, 20, 0.85);
+                --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+                color-scheme: dark;
+            }
+        }
+
+        :root[data-theme="dark"] {
+            --bg: #111114;
+            --surface: #18181c;
+            --text: #eceaf0;
+            --muted: #a5a3ad;
+            --faint: #75737c;
+            --line: #2a2a30;
+            --line-strong: #3a3a42;
+            --accent: #a99dff;
+            --accent-ink: #15131f;
+            --accent-soft: #22203a;
+            --ok: #5fcf95;
+            --header-bg: rgba(17, 17, 20, 0.85);
+            --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+            color-scheme: dark;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+        @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+        body {
+            font-family: var(--sans);
+            font-size: 16px;
+            line-height: 1.6;
+            color: var(--text);
+            background: var(--bg);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            counter-reset: section;
+        }
+
+        a { color: inherit; }
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+        .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+        .skip {
+            position: absolute; left: 16px; top: -48px; z-index: 100;
+            background: var(--accent); color: var(--accent-ink);
+            padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600;
+        }
+        .skip:focus { top: 12px; }
+
+        /* "New Section!" announcement bar */
+        .announce {
+            display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+            padding: 10px 16px; text-align: center; text-decoration: none;
+            background: var(--accent); color: var(--accent-ink); font-size: 0.9375rem;
+        }
+        .announce-tag {
+            flex: none; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+            padding: 3px 10px; border-radius: 999px;
+            background: var(--accent-ink); color: var(--accent);
+        }
+        .announce-text { font-weight: 500; }
+        @media (max-width: 640px) { .announce { flex-wrap: nowrap; gap: 10px; } .announce-more { display: none; } }
+        .announce-arrow { transition: transform .15s; }
+        .announce:hover .announce-text { text-decoration: underline; text-underline-offset: 3px; }
+        .announce:hover .announce-arrow { transform: translateX(3px); }
+
+        /* Top bar */
+        .site-header { border-bottom: 1px solid var(--line); }
+        .site-header .wrap {
+            display: flex; align-items: center; justify-content: space-between;
+            height: 64px; gap: 16px;
+        }
+        .brand {
+            font-family: var(--serif); font-size: 1.5rem; line-height: 1;
+            text-decoration: none; letter-spacing: -0.01em;
+        }
+        .top-links { display: flex; gap: 4px; }
+        .top-links a {
+            text-decoration: none; color: var(--muted); font-size: 0.9375rem; font-weight: 500;
+            padding: 8px 12px; border-radius: 8px; transition: color .15s, background .15s;
+        }
+        .top-links a:hover { color: var(--text); background: var(--accent-soft); }
+
+        /* Hero */
+        .hero { padding: 96px 0 72px; max-width: 760px; }
+        .eyebrow {
+            font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+            color: var(--accent); margin-bottom: 20px;
+        }
+        .hero h1 {
+            font-family: var(--serif); font-weight: 400;
+            font-size: clamp(2.75rem, 7vw, 5rem); line-height: 1.02; letter-spacing: -0.02em;
+            margin-bottom: 24px; text-wrap: balance;
+        }
+        .hero h1 em { font-style: italic; color: var(--accent); }
+        .lede { font-size: 1.1875rem; color: var(--muted); max-width: 620px; margin-bottom: 36px; }
+        .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+        .btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 12px 20px; border-radius: 10px; font-weight: 600; font-size: 0.9375rem;
+            text-decoration: none; border: 1px solid var(--line-strong); background: var(--surface);
+            transition: border-color .15s, background .15s, transform .15s;
+        }
+        .btn:hover { border-color: var(--text); }
+        .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+        .btn.primary:hover { filter: brightness(1.08); }
+        .btn .arrow { transition: transform .15s; }
+        .btn:hover .arrow { transform: translateX(3px); }
+
+        /* Section nav */
+        .section-nav {
+            position: sticky; top: 0; z-index: 50;
+            background: var(--header-bg);
+            backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px);
+            border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+            margin: 0 -24px; padding: 0 24px;
+        }
+        .section-nav .inner {
+            display: flex; gap: 4px; height: var(--nav-h); align-items: center;
+            overflow-x: auto; scrollbar-width: none;
+        }
+        .section-nav .inner::-webkit-scrollbar { display: none; }
+        .nav-item {
+            flex: none; text-decoration: none; color: var(--muted);
+            font-size: 0.9375rem; font-weight: 500;
+            padding: 6px 12px; border-radius: 999px; transition: color .15s, background .15s;
+        }
+        .nav-item:hover { color: var(--text); }
+        .nav-item.active { color: var(--text); background: var(--accent-soft); }
+
+        /* Sections */
+        main > section[id], .category-section[id], .model-card[id] { scroll-margin-top: calc(var(--nav-h) + 24px); }
+        main > section:not(.hero):not(.newsletter) { padding: 88px 0 8px; }
+
+        .header { margin-bottom: 40px; max-width: 720px; }
+        .header::before {
+            counter-increment: section;
+            content: counter(section, decimal-leading-zero);
+            display: block; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em;
+            color: var(--faint); margin-bottom: 12px; font-variant-numeric: tabular-nums;
+        }
+        .title {
+            font-family: var(--serif); font-weight: 400;
+            font-size: clamp(2.25rem, 5vw, 3.25rem); line-height: 1.08; letter-spacing: -0.015em;
+            margin-bottom: 10px;
+        }
+        .subtitle { font-size: 1.125rem; color: var(--muted); }
+
+        .callout {
+            margin-top: 24px; padding: 14px 18px; border-radius: 10px;
+            background: var(--accent-soft); color: var(--text); font-size: 1rem;
+        }
+        .callout a { color: var(--accent); font-weight: 600; text-underline-offset: 3px; }
+
+        .category-section { padding-top: 40px; border-top: 1px solid var(--line); margin-top: 40px; }
+        .header + .category-section { margin-top: 0; }
+        .category-title {
+            font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 4px;
+        }
+        .category-description { color: var(--muted); font-size: 0.9375rem; margin-bottom: 24px; max-width: 640px; }
+
+        /* Cards */
+        .models-grid {
+            display: grid; gap: 16px;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+        }
+
+        .model-card {
+            display: flex; flex-direction: column; gap: 10px;
+            padding: 22px; border-radius: var(--radius);
+            background: var(--surface); border: 1px solid var(--line);
+            text-decoration: none; color: inherit;
+            transition: border-color .2s, box-shadow .2s, transform .2s;
+        }
+        a.model-card:hover { border-color: var(--line-strong); box-shadow: var(--shadow); transform: translateY(-2px); }
+        a.model-card:hover .model-title { color: var(--accent); }
+
+        .model-icon {
+            width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+            background: var(--bg); border: 1px solid var(--line); font-size: 1.25rem; line-height: 1;
+        }
+        .model-title { font-weight: 600; font-size: 1.0625rem; letter-spacing: -0.01em; transition: color .15s; }
+        .model-description { color: var(--muted); font-size: 0.9375rem; line-height: 1.55; flex: 1; }
+
+        .model-status { font-size: 0.8125rem; font-weight: 500; display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+        .model-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+        .status-available { color: var(--ok); }
+        .status-coming-soon { color: var(--faint); }
+
+        /* Cards that aren't live yet stay quiet */
+        div.model-card { background: transparent; border-style: dashed; }
+        div.model-card .model-icon { filter: grayscale(1); opacity: 0.6; }
+        div.model-card .model-title { color: var(--muted); }
+
+        /* Featured series card */
+        .model-card { position: relative; }
+        .badge {
+            position: absolute; top: 22px; right: 22px;
+            font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+            padding: 3px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink);
+        }
+        .model-card.featured { grid-column: 1 / -1; padding: 28px; gap: 14px; border-color: var(--line-strong); }
+        .model-card.featured .model-title { font-family: var(--serif); font-weight: 400; font-size: clamp(1.625rem, 3vw, 2rem); line-height: 1.15; letter-spacing: -0.01em; }
+        .steps {
+            list-style: none; counter-reset: step;
+            display: grid; gap: 8px 24px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+            margin: 4px 0;
+        }
+        .steps li { counter-increment: step; display: flex; gap: 10px; align-items: baseline; font-size: 0.9375rem; }
+        .steps li::before {
+            content: counter(step); flex: none; width: 22px; height: 22px; border-radius: 50%;
+            display: grid; place-items: center; font-size: 0.75rem; font-weight: 600;
+            background: var(--accent-soft); color: var(--accent); font-variant-numeric: tabular-nums;
+        }
+        .model-card.featured .cta { color: var(--accent); font-weight: 600; font-size: 0.9375rem; }
+
+        /* Newsletter */
+        .newsletter {
+            margin: 96px 0 0; padding: 40px; border-radius: var(--radius);
+            background: var(--surface); border: 1px solid var(--line);
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px;
+        }
+        .newsletter h2 { font-family: var(--serif); font-weight: 400; font-size: 2rem; line-height: 1.1; margin-bottom: 6px; }
+        .newsletter p { color: var(--muted); }
+
+        /* Footer */
+        .site-footer { margin-top: 72px; border-top: 1px solid var(--line); }
+        .site-footer .wrap { padding-top: 28px; padding-bottom: 40px; color: var(--faint); font-size: 0.875rem; }
+        .site-footer a { color: var(--muted); text-underline-offset: 3px; }
+        .site-footer a:hover { color: var(--text); }
+
+        @media (max-width: 640px) {
+            .wrap { padding: 0 16px; }
+            .section-nav { margin: 0 -16px; padding: 0 16px; }
+            .hero { padding: 56px 0 48px; }
+            main > section:not(.hero):not(.newsletter) { padding-top: 64px; }
+            .top-links a { padding: 8px; }
+            .newsletter { padding: 28px 22px; }
+            .model-card.featured { padding: 22px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition: none !important; }
+        }
+    </style>
 
 </head>
 <body>
     <a class="skip" href="#models">Skip to lessons</a>
+
+    <a class="announce" href="#realtime-ml">
+        <span class="announce-tag">New Section!</span>
+        <span class="announce-text">From offline to real-time ML<span class="announce-more">: turn a batch model into a live system, one step at a time</span></span>
+        <span class="announce-arrow" aria-hidden="true">→</span>
+    </a>
 
     <header class="site-header">
         <div class="wrap">
@@ -572,6 +863,27 @@
                 <p class="category-description">Learn to design scalable and robust machine learning systems</p>
 
                 <div class="models-grid">
+                    <a href="realtime-ml/realtime-ml.html" class="model-card featured" id="realtime-ml">
+                        <div class="model-icon">🔄</div>
+                        <span class="badge">New</span>
+                        <div class="model-title">Real-time vs Batch Processing: From Offline to Real-Time ML</div>
+                        <div class="model-description">
+                            Start with a fraud model that runs as an overnight batch job, then wire in the parts yourself,
+                            one step at a time, until it is a live system that learns from every payment as it happens.
+                        </div>
+                        <ol class="steps">
+                            <li>Start with an offline model</li>
+                            <li>Answer while the customer waits</li>
+                            <li>Write everything down as events</li>
+                            <li>Give the model fresh facts</li>
+                            <li>Find out when the model is wrong</li>
+                            <li>Let the system retrain itself</li>
+                            <li>Learn from every payment</li>
+                            <li>Protect the model from bad lessons</li>
+                        </ol>
+                        <span class="cta">Start the series →</span>
+                    </a>
+
                     <div class="model-card">
                         <div class="model-icon">📊</div>
                         <div class="model-title">System Architecture</div>
@@ -597,18 +909,6 @@
                     </div>
 
                     <div class="model-card">
-                        <div class="model-icon">🔄</div>
-                        <div class="model-title">Real-time vs Batch Processing</div>
-                        <div class="model-description">
-                            Compare streaming and batch architectures. Interactive examples
-                            of when to use each approach for different use cases.
-                        </div>
-                        <div class="model-status status-coming-soon">
-                            <span>Coming Soon</span>
-                        </div>
-                    </div>
-
-                    <div class="model-card">
                         <div class="model-icon">🛡️</div>
                         <div class="model-title">ML Security & Privacy</div>
                         <div class="model-description">
@@ -619,33 +919,6 @@
                             <span>Coming Soon</span>
                         </div>
                     </div>
-                </div>
-            </div>
-
-            <div class="category-section" id="realtime-ml">
-                <h3 class="category-title">⚡ From Offline to Real-Time ML</h3>
-                <p class="category-description">Turn a batch model into a live system, one step at a time</p>
-
-                <div class="models-grid">
-                    <a href="realtime-ml/realtime-ml.html" class="model-card featured">
-                        <div class="model-icon">⚡</div>
-                        <div class="model-title">Offline to Real-Time: The Full Journey</div>
-                        <div class="model-description">
-                            Start with a fraud model that runs overnight, then wire in the parts yourself,
-                            one step at a time, until it learns from every payment as it happens.
-                        </div>
-                        <ol class="steps">
-                            <li>Start with an offline model</li>
-                            <li>Answer while the customer waits</li>
-                            <li>Write everything down as events</li>
-                            <li>Give the model fresh facts</li>
-                            <li>Find out when the model is wrong</li>
-                            <li>Let the system retrain itself</li>
-                            <li>Learn from every payment</li>
-                            <li>Protect the model from bad lessons</li>
-                        </ol>
-                        <span class="cta">Start the series →</span>
-                    </a>
                 </div>
             </div>
 
