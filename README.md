@@ -1,3 +1,6 @@
+# interactive-ml
+Material of the Interactive Machine Learning website and video courses
+
 # Interactive ML Website
 
 This is a mostly static educational website. Public pages are generated into the project root so existing URLs such as `linear-regression.html` continue to work.
