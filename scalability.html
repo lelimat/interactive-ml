@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+    // When you add a page to a homepage category, add its file name (without .html) here too.
+    (function () {
+      var groups = {
+        'Regression': ['linear-regression', 'regularization', 'polynomial'],
+        'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+        'Clustering': ['k-means', 'hclustering', 'dbscan'],
+        'Generalization & Trade-offs': ['bias-variance-trade-off'],
+        'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+        'Regression Metrics': ['error-metrics', 'residual-analysis'],
+        'Hyperparameter Tuning': ['grid-search', 'random-search'],
+        'Feature Engineering': ['feature-scaling', 'categorical-encoding', 'missing-data'],
+        'Dimensionality Reduction': ['pca', 't-sne'],
+        'ML Systems Design': ['system-architecture', 'scalability'],
+        'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+        'Gradient Descent': ['gradient-descent', 'advanced-optimizers', 'loss-functions'],
+        'Deep Learning': ['backpropagation', 'cnn'],
+        'Getting Started': ['start-here'],
+        'Exercises': ['exercises']
+      };
+      var path = location.pathname;
+      var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+      var group = 'Other';
+      if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+      else if (page === '' || page === 'index') group = 'Homepage';
+      else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+      gtag('config', 'G-51FDLQBX48', { content_group: group });
+    })();
+  </script>
+  <title>ML Serving Scalability: Latency, Load Balancing, Caching, Batching | Interactive ML</title>
+  <meta name="description" content="Simulate a model-serving system in your browser: traffic spikes, replicas, load balancing, caching, batching and autoscaling, with live p50 and p99 latency and the utilization hockey stick." />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --path: #db2777;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    a.eyebrow:hover { color: var(--ink); border-color: #cbd5e1; }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap { padding: 18px; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    #plot { cursor: crosshair; touch-action: none; }
+    #plot.is3d { cursor: grab; }
+    #plot.dragging { cursor: grabbing; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #f1f5f9;
+    }
+    .seg button {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+    .seg button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .canvas-hint {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    select { padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .presets button {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+    .status .dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status b { display: block; }
+    .status span { color: var(--muted); font-size: 14px; }
+    .status.good .dot { background: var(--good); }
+    .status.warn .dot { background: var(--warn); }
+    .status.bad .dot { background: var(--bad); }
+    .status.run .dot { background: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .chart-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .chart-title small { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0 18px 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .params { margin-top: 22px; padding: 22px; }
+    .params-head h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+    .params-head p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 900px; }
+    .params-head p.aside-note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .aside-note a { color: var(--accent); font-weight: 700; }
+    .formula-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .params-grid figure {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+    .params-grid figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .params-grid figcaption small { color: var(--muted); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .formula {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p, .callout li {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 900px;
+    }
+    .callout ol { margin: 8px 0 0; padding-left: 22px; }
+    .callout li b { color: var(--ink); }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .footer-note a { color: var(--accent); }
+
+    @media (max-width: 920px) {
+      .app, .explain, .params-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    #plot { cursor: crosshair; }
+    .seg-wide { display: flex; }
+    .seg-wide button { flex: 1; }
+    .fits { display: grid; gap: 8px; }
+    .fit-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f8fafc;
+      font-size: 14px;
+    }
+    .fit-row.on { border-color: rgba(37, 99, 235, 0.4); background: #eff6ff; }
+    .fit-row b { display: block; }
+    .fit-row span:not(.swatch) { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .fit-row em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #deltaControl.dim { opacity: 0.55; }
+    .race-note { margin: 0; color: var(--muted); font-size: 12px; }
+    .params + .params { margin-top: 22px; }
+    .params-grid.two { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+    .side-notes { display: grid; gap: 12px; }
+    .side-notes p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .side-notes p b { color: var(--ink); }
+    .side-notes p.aside-note {
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .params-head a { color: var(--accent); font-weight: 700; }
+    @media (max-width: 920px) { .params-grid.two { grid-template-columns: 1fr; } }
+
+    .control-head.mt { margin-top: 12px; margin-bottom: 4px; }
+    .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--ink); cursor: pointer; }
+    .check input { accent-color: var(--accent); margin: 0; }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .metric { padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: #f8fafc; min-width: 0; }
+    .metric span { font-weight: 800; color: var(--accent); font-size: 13px; letter-spacing: 0.02em; }
+    .metric b { display: block; font-size: 24px; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; }
+    .metric small { color: var(--muted); font-size: 12px; line-height: 1.3; display: block; }
+    .metric.neg { border-color: rgba(220, 38, 38, 0.4); background: #fef2f2; }
+    .metric.neg b { color: var(--bad); }
+    .params-grid.two.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bars { display: grid; gap: 12px; margin: 8px 0 4px; }
+    .bar-row { display: grid; grid-template-columns: 116px 1fr 62px; gap: 10px; align-items: center; font-size: 14px; }
+    .bar-label { font-weight: 700; color: var(--ink); }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 22px; border-radius: 8px; background: #f1f5f9; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 8px; transition: width 0.15s; }
+    .bar-fill.grey { background: #94a3b8; }
+    .bar-fill.blue { background: #2563eb; }
+    .bar-fill.red { background: #dc2626; }
+    .stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: #f1f5f9; }
+    .stack i { display: block; height: 100%; background: #fca5a5; border-right: 1px solid #fff; transition: width 0.15s; }
+    .stack i.big { background: #ea580c; }
+    .fig-note { margin: 12px 0 0; color: var(--muted); line-height: 1.5; font-size: 14px; }
+    .fig-note b { color: var(--ink); }
+    .explain.four { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 1100px) { .explain.four { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 920px) { .explain.four, .params-grid.two.even { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .bar-row { grid-template-columns: 78px 1fr 48px; gap: 8px; font-size: 13px; } }
+
+    .check.inline { margin: 0; align-self: center; }
+    .sel-row { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sel-row b { color: var(--ink); }
+    .verdict { margin-top: 8px; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; color: #334155; border: 1px solid var(--line); background: #f8fafc; }
+    .verdict.good { background: #f0fdf4; border-color: rgba(22, 163, 74, 0.35); }
+    .verdict.warn { background: #fefce8; border-color: rgba(202, 138, 4, 0.35); }
+    .verdict.bad { background: #fef2f2; border-color: rgba(220, 38, 38, 0.35); }
+    .race-banner { padding: 11px 14px; border-radius: 14px; font-weight: 700; font-size: 14px; border: 1px solid var(--line); background: #f8fafc; }
+    .race-banner.rand { background: #eff6ff; border-color: rgba(37, 99, 235, 0.35); color: #1e3a8a; }
+    .race-banner.grid { background: #fff7ed; border-color: rgba(234, 88, 12, 0.35); color: #9a3412; }
+    .table-wrap { overflow-x: auto; margin-top: 14px; }
+    table.cost { border-collapse: collapse; width: 100%; max-width: 760px; font-size: 15px; font-variant-numeric: tabular-nums; }
+    table.cost th, table.cost td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    table.cost th { color: var(--muted); font-size: 13px; font-weight: 700; }
+    table.cost tr:last-child td { color: var(--bad); font-weight: 700; }
+    .fig-note a, .footer-note a, .mini-card a { color: var(--accent); }
+    .side-notes button { justify-self: start; }
+
+    .toolbar + .toolbar { margin-top: -6px; }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .mini-table th, .mini-table td { padding: 6px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+    .mini-table th:first-child { text-align: left; }
+    .mini-table tr:first-child th { color: var(--muted); font-weight: 700; }
+    table.cost th.on, table.cost td.on { background: #eff6ff; color: var(--ink); }
+    table.cost tr:last-child td { color: inherit; font-weight: 400; }
+    table.cost tr:last-child td.on { color: var(--ink); }
+
+    .table-wrap.tight { margin-top: 0; }
+    .mini-table td.hot { color: var(--accent); font-weight: 800; }
+    .mini-table th { white-space: nowrap; }
+    table.cost tr.on td { background: #eff6ff; }
+    table.cost .swatch { display: inline-block; vertical-align: -1px; margin-right: 6px; }
+    .warn-text { color: var(--bad); }
+    button:disabled { opacity: 0.45; cursor: default; }
+
+    .mini-table td.off, table.cost td.off { color: var(--bad); font-weight: 700; }
+    .mini-table th { white-space: normal; }
+    #hist { margin-top: 12px; }
+    @media (max-width: 600px) { .toolbar .seg { display: flex; flex-wrap: wrap; max-width: 100%; } .toolbar .seg button { flex: 1 1 auto; } }
+
+    .params-grid.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 14px; }
+    @media (max-width: 1000px) { .params-grid.three { grid-template-columns: 1fr; } }
+    .params-grid.three canvas { width: 100%; height: auto; }
+    #sweep { width: 100%; height: auto; margin-top: 6px; }
+    .legend.small { font-size: 12px; margin-top: 6px; }
+    button.full { width: 100%; margin-top: 12px; }
+
+    #pca { width: 100%; height: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; }
+    .status { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .multi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+    .multi canvas { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .multi .fig-note { text-align: center; margin-top: 4px; }
+    @media (max-width: 920px) { .multi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .seg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .hint-inline { color: var(--muted); font-size: 13px; }
+    table.calc { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 8px; }
+    table.calc td { border: 1px solid var(--line); padding: 6px 4px; text-align: center; }
+    table.calc td.pos { background: #dbeafe; }
+    table.calc td.neg { background: #fee2e2; }
+    .calc-sum { margin: 8px 0 0; font-size: 14px; }
+    #pool { display: block; margin-top: 8px; width: 144px !important; height: 144px !important; background: #e2e8f0; }
+    .cnn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 14px; }
+    .cnn-grid canvas { width: 100%; height: auto; }
+    @media (max-width: 920px) { .cnn-grid { grid-template-columns: 1fr; } }
+    table.cost td.sub { color: var(--muted); font-size: 13px; }
+    .pred { display: grid; gap: 8px; margin-top: 8px; }
+    .pred-row { display: grid; grid-template-columns: 80px 1fr 46px; align-items: center; gap: 10px; font-size: 14px; }
+    .pred-row .bar { height: 14px; background: #f1f5f9; border-radius: 7px; overflow: hidden; }
+    .pred-row .bar i { display: block; height: 100%; background: #93c5fd; }
+    .pred-row.best .bar i { background: #2563eb; }
+    .pred-row.best span, .pred-row.best b { color: var(--ink); font-weight: 800; }
+    .pred-row b { text-align: right; font-variant-numeric: tabular-nums; }
+
+    #sys, #chart { width: 100%; height: auto; display: block; }
+    #chart { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; }
+    #hockey { width: 100%; height: auto; margin-top: 10px; }
+    .sim-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .scroll-hint { display: none; color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+    @media (max-width: 760px) { #sys, #chart { min-width: 680px; } .scroll-hint { display: block; } }
+    .metric b.bad { color: var(--bad); }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="eyebrow" href="index.html#advanced">← Interactive ML · ML systems design</a>
+    <h1>Scalability and performance: keeping predictions fast under load</h1>
+    <p class="hero-copy">
+      A model that answers in 40 ms on your laptop can take seconds in production when requests pile up. This is a live
+      simulation of a prediction service: send traffic, add replicas, cache, batch, and watch what happens to the slowest
+      requests.
+    </p>
+  </header>
+
+  <main>
+    <section class="app">
+      <div class="card">
+        <div class="canvas-wrap">
+          <div class="sim-scroll">
+            <canvas id="sys" width="760" height="250" aria-label="Requests flowing through a load balancer to model replicas, with their queues"></canvas>
+            <canvas id="chart" width="760" height="300" aria-label="Traffic, capacity and latency over time"></canvas>
+          </div>
+          <p class="scroll-hint">← Scroll sideways to see the whole simulation →</p>
+          <p class="canvas-hint" id="clock">Simulating 120 seconds at 10× speed.</p>
+        </div>
+        <div class="toolbar">
+          <button id="run" class="primary">↻ Run again</button>
+          <div class="seg" role="group" aria-label="Traffic pattern">
+            <button data-pat="steady" aria-pressed="true">Steady traffic</button>
+            <button data-pat="spike" aria-pressed="false">Sudden spike ×3</button>
+            <button data-pat="ramp" aria-pressed="false">Growing traffic</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="card controls">
+        <div class="control">
+          <div class="control-head"><label for="rate">Traffic</label><span class="value" id="rateVal"></span></div>
+          <input id="rate" type="range" min="20" max="600" step="10" value="150" />
+          <div class="control-head mt"><label for="reps">Model replicas</label><span class="value" id="repsVal"></span></div>
+          <input id="reps" type="range" min="1" max="32" step="1" value="8" />
+          <label class="check"><input type="checkbox" id="auto" /> Autoscaling (new replicas take 20 s to start)</label>
+        </div>
+        <div class="control">
+          <div class="control-head"><label>Load balancing</label></div>
+          <div class="seg seg-wide" role="group" aria-label="Load balancing">
+            <button data-lb="rr" aria-pressed="true">Round robin</button>
+            <button data-lb="least" aria-pressed="false">Least busy</button>
+          </div>
+          <div class="control-head mt"><label>Model</label></div>
+          <div class="seg seg-wide" role="group" aria-label="Model">
+            <button data-model="full" aria-pressed="true">Full: 40 ms</button>
+            <button data-model="fast" aria-pressed="false">Optimized: 15 ms</button>
+          </div>
+          <div class="control-head mt"><label for="cache">Cache hit rate</label><span class="value" id="cacheVal"></span></div>
+          <input id="cache" type="range" min="0" max="90" step="10" value="0" />
+          <div class="control-head mt"><label for="batch">Max batch size</label><span class="value" id="batchVal"></span></div>
+          <input id="batch" type="range" min="0" max="4" step="1" value="0" />
+        </div>
+        <div class="metric-grid">
+          <div class="metric"><span>Typical (p50)</span><b id="p50">–</b><small>half of requests are faster</small></div>
+          <div class="metric"><span>Slowest 1% (p99)</span><b id="p99">–</b><small>1 in 100 is slower</small></div>
+          <div class="metric"><span>Slower than 100 ms</span><b id="slow">–</b><small>the target in this example</small></div>
+          <div class="metric"><span>Replicas busy</span><b id="util">–</b><small id="cost">of the time</small></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>Why latency explodes near 100% busy</h2>
+        <p>The same service at steady traffic, from light to heavy (each point is its own 60-second simulation with your settings, placed at the busy time it measured). Requests arrive at random, so even below full capacity some arrive in bursts and wait in line. The closer the replicas get to 100% busy, the longer the lines.</p>
+      </div>
+      <canvas id="hockey" width="1100" height="280" aria-label="Latency against how busy the replicas are"></canvas>
+      <p class="fig-note" id="hockeyNote"></p>
+    </section>
+
+    <section class="explain four">
+      <article class="mini-card">
+        <h2>Watch the tail</h2>
+        <p>Averages hide the slow requests. Teams set targets on p95 or p99 because a page that calls several services hits somebody's slow tail on almost every load.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Leave headroom</h2>
+        <p>Queues grow sharply above about 70–80% busy. Plan capacity for peak traffic plus a margin, not for the average.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Do less work</h2>
+        <p>Caching repeated answers and shrinking the model (distillation, quantization) cut the work per request, often more cheaply than adding machines.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Batching and autoscaling</h2>
+        <p>Batching runs several requests at once, raising throughput, especially on GPUs. Autoscaling adds replicas as traffic grows, but new ones need time to start, so sudden spikes still hurt.</p>
+      </article>
+    </section>
+
+    <section class="callout">
+      <h2>Try these experiments</h2>
+      <ol>
+        <li><b>Switch Round robin to Least busy.</b> Same replicas, same traffic, but requests stop queueing behind a slow one, and p99 drops.</li>
+        <li><b>Drop to 6 replicas.</b> That is exactly enough capacity on paper (6 × 25 = 150 per second), and latency goes from milliseconds to seconds.</li>
+        <li><b>Run the spike, then turn on autoscaling.</b> It helps, but only after the new replicas boot, so the first 20 seconds of the spike still pile up.</li>
+        <li><b>Run the spike with a batch size of 8.</b> Each replica now handles about four times as many requests per second, and the spike is absorbed.</li>
+        <li><b>Use the optimized model or a 50% cache</b> at the default traffic, and compare the replicas-busy number: the same users served with far less work.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">Measure p99, not just the average</span>
+        <span class="pill">Keep replicas below ~75% busy</span>
+        <span class="pill">Smart load balancing</span>
+        <span class="pill">Cache and shrink the model</span>
+        <span class="pill">Batch for throughput</span>
+        <span class="pill">Autoscaling lags behind spikes</span>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: this is a discrete-event simulation running in your browser. Requests arrive at random (Poisson); each one takes 40 ms
+      on average (15 ms for the optimized model) with random variation, and a batch of <i>k</i> takes 1 + 0.15·(<i>k</i> − 1) times as long as one
+      request. A cache hit answers in 2 ms. Autoscaling aims for 60% busy, based on the traffic measured over the last 5 seconds. Real systems
+      differ in the details; the shapes are the same. Related: <a href="system-architecture.html">ML system architecture</a> and the
+      <a href="realtime-ml/realtime-ml-2-prediction-api.html">prediction API lesson</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+      function gauss(r) { const u = Math.max(r(), 1e-12), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+// min-heap of events [time, type, data]
+function Heap(){this.a=[];}
+Heap.prototype.push=function(e){const a=this.a;a.push(e);let i=a.length-1;while(i>0){const p=(i-1)>>1;if(a[p][0]<=a[i][0])break;[a[p],a[i]]=[a[i],a[p]];i=p;}};
+Heap.prototype.pop=function(){const a=this.a,top=a[0],last=a.pop();if(a.length){a[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<a.length&&a[l][0]<a[m][0])m=l;if(r<a.length&&a[r][0]<a[m][0])m=r;if(m===i)break;[a[m],a[i]]=[a[i],a[m]];i=m;}}return top;};
+/* cfg: rate (req/s), pattern ('steady'|'spike'|'ramp'), replicas, auto (bool), lb ('rr'|'least'), batch (max), cache (0..0.9), model ('full'|'fast'), seed, T (s) */
+function Sim(cfg){
+  this.cfg=cfg;this.r=rng(cfg.seed||1);this.ev=new Heap();this.t=0;this.T=cfg.T||120;
+  this.base=cfg.model==='fast'?0.015:0.040;this.rr=0;
+  this.reps=[];for(let i=0;i<cfg.replicas;i++)this.addReplica(0,true);
+  this.lat=[];this.win=[];this.arrivals=0;this.series=[];this.busyTime=0;this.repTime=0;this.cacheHits=0;this.done=0;
+  this.nextArrival();this.ev.push([1,'tick']);if(cfg.auto)this.ev.push([5,'scale']);
+}
+Sim.prototype.rate=function(t){const c=this.cfg;if(c.pattern==='spike')return c.rate*(t>=40&&t<70?3:1);if(c.pattern==='ramp')return c.rate*(0.3+1.7*Math.min(1,t/this.T));return c.rate;};
+Sim.prototype.addReplica=function(t,ready){const rep={q:[],busy:false,up:ready,alive:true,busySince:0,busyAcc:0,born:t};this.reps.push(rep);if(!ready)this.ev.push([t+20,'boot',rep]);return rep;};
+Sim.prototype.nextArrival=function(){const lam=Math.max(this.rate(this.t),1e-6);this.ev.push([this.t-Math.log(Math.max(this.r(),1e-12))/lam,'arr']);};
+Sim.prototype.service=function(k){ // batch of k requests; lognormal noise, CV ~0.5
+  const s=this.base*(1+0.15*(k-1));return s*Math.exp(0.47*gauss(this.r)-0.11);};
+Sim.prototype.pick=function(){const live=this.reps.filter(r=>r.up&&r.alive);if(!live.length)return null;
+  if(this.cfg.lb==='rr'){this.rr=(this.rr+1)%live.length;return live[this.rr];}
+  let best=live[0],bl=Infinity;for(const r of live){const l=r.q.length+(r.busy?r.inBatch:0);if(l<bl){bl=l;best=r;}}return best;};
+Sim.prototype.start=function(rep){if(rep.busy||!rep.q.length)return;const k=Math.min(this.cfg.batch,rep.q.length),batch=rep.q.splice(0,k);
+  rep.busy=true;rep.inBatch=k;rep.busySince=this.t;this.ev.push([this.t+this.service(k),'done',{rep,batch}]);};
+Sim.prototype.record=function(l){this.lat.push(l);this.win.push(l);this.done++;};
+Sim.prototype.step=function(untilT){untilT=Math.min(untilT,this.T);
+  while(this.ev.a.length&&this.ev.a[0][0]<=untilT){const [t,type,d]=this.ev.pop();
+    // utilisation accounting
+    this.t=t;
+    if(type==='arr'){this.arrivals++;if(t<this.T)this.nextArrival();
+      if(this.r()<this.cfg.cache){this.cacheHits++;this.record(0.002);continue;}
+      const rep=this.pick();if(!rep){this.record(1);continue;}rep.q.push(t);this.start(rep);}
+    else if(type==='done'){const {rep,batch}=d;rep.busy=false;rep.busyAcc+=t-rep.busySince;batch.forEach(a=>this.record(t-a));
+      if(!rep.alive&&!rep.q.length){continue;}this.start(rep);}
+    else if(type==='boot'){d.up=true;}
+    else if(type==='scale'){const live=this.reps.filter(r=>r.alive);const up=live.filter(r=>r.up);
+      // scale on the traffic measured over the last 5 s, aiming for 60% busy
+      const perRep=this.cfg.batch/(this.base*(1+0.15*(this.cfg.batch-1))),seen=this.arrivals/5*(1-this.cfg.cache);this.arrivals=0;
+      const need=Math.ceil(seen/(0.6*perRep));
+      const target=Math.max(1,Math.min(32,need)),pending=live.length;
+      if(target>pending)for(let i=pending;i<target;i++)this.addReplica(t,false);
+      else if(target<pending-1){const idle=live.filter(r=>r.up&&!r.busy&&!r.q.length);idle.slice(0,pending-target).forEach(r=>{r.alive=false;r.up=false;r.died=t;});}
+      if(t<this.T)this.ev.push([t+5,'scale']);}
+    else if(type==='tick'){const w=this.win.slice().sort((a,b)=>a-b),q=f=>w.length?w[Math.min(w.length-1,Math.floor(f*w.length))]:0;
+      const alive=this.reps.filter(r=>r.alive);
+      this.series.push({t,rate:this.rate(t-0.5),thr:w.length,p50:q(0.5),p99:q(0.99),reps:alive.length,ready:alive.filter(r=>r.up).length,queue:alive.reduce((a,r)=>a+r.q.length,0)});
+      this.repTime+=alive.length;this.win=[];if(t<this.T)this.ev.push([t+1,'tick']);}
+  }
+  this.t=untilT;
+};
+Sim.prototype.summary=function(){const s=this.lat.slice();this.reps.forEach(r=>r.q.forEach(a=>s.push(this.t-a)));s.sort((a,b)=>a-b),q=f=>s[Math.min(s.length-1,Math.floor(f*s.length))];
+  const busy=this.reps.reduce((a,r)=>a+r.busyAcc+(r.busy?this.t-r.busySince:0),0);
+  return {n:s.length,p50:q(.5),p95:q(.95),p99:q(.99),slow:s.filter(x=>x>0.1).length/s.length,avgReps:this.repTime/Math.max(1,this.series.length),util:busy/Math.max(1e-9,this.repTime)};};
+
+      const BATCHES = [1, 2, 4, 8, 16], SLO = 0.1, SPEED = 10, T = 120;
+      const $ = id => document.getElementById(id);
+      const st = { pattern: 'steady', lb: 'rr', model: 'full' };
+      const cfgNow = () => ({ rate: +$('rate').value, pattern: st.pattern, replicas: +$('reps').value, auto: $('auto').checked, lb: st.lb, batch: BATCHES[+$('batch').value], cache: +$('cache').value / 100, model: st.model, seed: 7, T });
+      let sim = null, runId = 0;
+      const ms = v => v >= 1 ? v.toFixed(1) + ' s' : Math.round(v * 1000) + ' ms';
+
+      // ---------- system picture ----------
+      function drawSystem() {
+        const cv = $('sys'), c = cv.getContext('2d'), W = cv.width, H = cv.height;
+        c.clearRect(0, 0, W, H);
+        const cfg = sim.cfg, rate = sim.rate(sim.t);
+        c.font = '700 13px Inter, system-ui, sans-serif'; c.fillStyle = '#0f172a';
+        c.fillText('Users', 18, 30); c.font = '12px Inter, system-ui, sans-serif'; c.fillStyle = '#64748b';
+        c.fillText(Math.round(rate) + ' requests/s', 18, 48);
+        // flow arrow and load balancer
+        c.strokeStyle = '#94a3b8'; c.lineWidth = 2; c.beginPath(); c.moveTo(18, 125); c.lineTo(110, 125); c.stroke();
+        c.beginPath(); c.moveTo(110, 125); c.lineTo(102, 120); c.lineTo(102, 130); c.closePath(); c.fillStyle = '#94a3b8'; c.fill();
+        // moving dots on the incoming arrow
+        const n = Math.min(10, Math.ceil(rate / 30));
+        for (let i = 0; i < n; i++) { const x = 18 + ((sim.t * 60 + i * 92 / n) % 92); c.beginPath(); c.arc(x, 125, 3, 0, 7); c.fillStyle = '#2563eb'; c.fill(); }
+        c.fillStyle = '#fff'; c.strokeStyle = '#cbd5e1'; c.lineWidth = 1.5; rr(c, 114, 86, 112, 78, 12); c.fill(); c.stroke();
+        c.fillStyle = '#0f172a'; c.font = '700 13px Inter, system-ui, sans-serif'; c.textAlign = 'center';
+        c.fillText('Load balancer', 170, 112); c.font = '11px Inter, system-ui, sans-serif'; c.fillStyle = '#64748b';
+        c.fillText(cfg.lb === 'rr' ? 'round robin' : 'least busy', 170, 128);
+        if (cfg.cache > 0) c.fillText(`cache answers ${Math.round(cfg.cache * 100)}%`, 170, 146);
+        c.textAlign = 'left';
+        // replicas grid
+        const live = sim.reps.filter(r => r.alive), cols = 8, x0 = 248, y0 = 14, bw = 56, bh = 52, gx = 6, gy = 8;
+        live.slice(0, 32).forEach((r, i) => {
+          const x = x0 + (i % cols) * (bw + gx), y = y0 + Math.floor(i / cols) * (bh + gy);
+          c.fillStyle = !r.up ? '#f1f5f9' : r.busy ? '#dbeafe' : '#fff'; c.strokeStyle = !r.up ? '#cbd5e1' : r.q.length > 20 ? '#dc2626' : '#93c5fd';
+          c.lineWidth = 1.5; c.setLineDash(r.up ? [] : [4, 3]); rr(c, x, y, bw, bh, 8); c.fill(); c.stroke(); c.setLineDash([]);
+          c.fillStyle = '#334155'; c.font = '600 10px Inter, system-ui, sans-serif';
+          c.fillText(r.up ? (r.busy ? `busy ×${r.inBatch}` : 'idle') : 'starting…', x + 5, y + 13);
+          // queue: one small square per waiting request (up to 18), then the count
+          const q = r.q.length;
+          for (let k = 0; k < Math.min(q, 18); k++) { c.fillStyle = q > 20 ? '#dc2626' : '#2563eb'; c.fillRect(x + 5 + (k % 9) * 6, y + 22 + Math.floor(k / 9) * 7, 4, 5); }
+          if (q) { c.fillStyle = q > 20 ? '#dc2626' : '#64748b'; c.font = '700 10px Inter, system-ui, sans-serif'; c.fillText(q > 18 ? `${q} waiting` : '', x + 5, y + 47); }
+        });
+        c.fillStyle = '#64748b'; c.font = '11px Inter, system-ui, sans-serif';
+        c.fillText('Each box is a model replica; small squares are requests waiting in its queue.', x0, H - 6);
+      }
+      function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+      // ---------- time-series chart ----------
+      function drawChart() {
+        const cv = $('chart'), c = cv.getContext('2d'), W = cv.width, H = cv.height, L = 56, R = 26;
+        c.clearRect(0, 0, W, H);
+        const S = sim.series, X = t => L + t / T * (W - L - R);
+        const perRep = sim.cfg.batch / (sim.base * (1 + 0.15 * (sim.cfg.batch - 1)));
+        // panel 1: traffic vs capacity
+        const top = 18, h1 = 100, maxR = Math.max(sim.cfg.rate * (sim.cfg.pattern === 'spike' ? 3 : sim.cfg.pattern === 'ramp' ? 2 : 1), ...S.map(p => p.ready * perRep / (1 - sim.cfg.cache || 1))) * 1.1;
+        const Y1 = v => top + h1 - Math.min(v, maxR) / maxR * h1;
+        c.font = '11px Inter, system-ui, sans-serif'; c.fillStyle = '#64748b'; c.strokeStyle = '#eef2f7';
+        [0, 0.5, 1].forEach(f => { c.beginPath(); c.moveTo(L, Y1(maxR * f)); c.lineTo(W - R, Y1(maxR * f)); c.stroke(); c.textAlign = 'right'; c.fillText(Math.round(maxR * f), L - 6, Y1(maxR * f) + 4); });
+        c.textAlign = 'left'; c.fillStyle = '#0f172a'; c.font = '700 12px Inter, system-ui, sans-serif'; c.fillText('Requests per second', L, 12);
+        const line = (key, col, f, Y, dash) => { c.strokeStyle = col; c.lineWidth = 2; c.setLineDash(dash || []); c.beginPath(); S.forEach((p, i) => { const v = f(p), y = Y(v); i ? c.lineTo(X(p.t), y) : c.moveTo(X(p.t), y); }); c.stroke(); c.setLineDash([]); };
+        line('rate', '#2563eb', p => p.rate, Y1);
+        line('cap', '#059669', p => p.ready * perRep / Math.max(1 - sim.cfg.cache, 0.05), Y1, [6, 4]);
+        legend(c, W - R - 300, 12, [['#2563eb', 'traffic'], ['#059669', 'capacity of ready replicas', true]]);
+        // panel 2: latency (log scale)
+        const top2 = 150, h2 = 118, lo = Math.log10(0.005), hi = Math.log10(60);
+        const Y2 = v => top2 + h2 - (Math.log10(Math.max(v, 0.005)) - lo) / (hi - lo) * h2;
+        c.font = '11px Inter, system-ui, sans-serif';
+        [0.01, 0.1, 1, 10].forEach(v => { c.strokeStyle = v === 0.1 ? '#fca5a5' : '#eef2f7'; c.lineWidth = 1; c.setLineDash(v === 0.1 ? [5, 4] : []); c.beginPath(); c.moveTo(L, Y2(v)); c.lineTo(W - R, Y2(v)); c.stroke(); c.setLineDash([]); c.fillStyle = '#64748b'; c.textAlign = 'right'; c.fillText(ms(v), L - 6, Y2(v) + 4); });
+        c.textAlign = 'left'; c.fillStyle = '#0f172a'; c.font = '700 12px Inter, system-ui, sans-serif'; c.fillText('Latency per second (log scale)', L, top2 - 8);
+        line('p50', '#7c3aed', p => p.p50, Y2); line('p99', '#db2777', p => p.p99, Y2);
+        legend(c, W - R - 300, top2 - 8, [['#7c3aed', 'p50'], ['#db2777', 'p99'], ['#fca5a5', '100 ms target', true]]);
+        c.fillStyle = '#64748b'; c.font = '11px Inter, system-ui, sans-serif'; c.textAlign = 'center';
+        for (let t = 0; t <= T; t += 20) c.fillText(t + ' s', X(t), H - 4);
+        if (sim.cfg.pattern === 'spike') { c.fillStyle = 'rgba(234,88,12,0.08)'; c.fillRect(X(40), top, X(70) - X(40), H - top - 16); c.fillStyle = '#ea580c'; c.fillText('spike', (X(40) + X(70)) / 2, top + h1 - 4); }
+        c.textAlign = 'left';
+      }
+      function legend(c, x, y, items) { c.font = '11px Inter, system-ui, sans-serif'; items.forEach(([col, t, dash]) => { c.strokeStyle = col; c.lineWidth = 2; c.setLineDash(dash ? [5, 3] : []); c.beginPath(); c.moveTo(x, y - 4); c.lineTo(x + 16, y - 4); c.stroke(); c.setLineDash([]); c.fillStyle = '#334155'; c.fillText(t, x + 20, y); x += 26 + c.measureText(t).width; }); }
+
+      function metrics() {
+        const m = sim.summary();
+        if (!m.n) return;
+        $('p50').textContent = ms(m.p50); $('p99').textContent = ms(m.p99);
+        $('slow').textContent = (m.slow * 100).toFixed(1) + '%'; $('util').textContent = Math.min(100, Math.round(m.util * 100)) + '%';
+        $('cost').textContent = `of the time; ${m.avgReps.toFixed(1)} replicas on average (cost)`;
+        [['p99', m.p99 > SLO], ['slow', m.slow > 0.05]].forEach(([id, bad]) => $(id).classList.toggle('bad', bad));
+      }
+      function labels() {
+        $('rateVal').textContent = $('rate').value + ' /s';
+        $('repsVal').textContent = $('auto').checked ? 'auto (start ' + $('reps').value + ')' : $('reps').value;
+        $('cacheVal').textContent = $('cache').value + '%'; $('batchVal').textContent = BATCHES[+$('batch').value];
+      }
+      function start() {
+        labels(); const id = ++runId; sim = new Sim(cfgNow());
+        let last = performance.now();
+        (function frame() {
+          if (id !== runId) return;
+          const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
+          sim.step(sim.t + dt * SPEED);
+          drawSystem(); drawChart(); metrics();
+          $('clock').textContent = sim.t < T ? `Simulated time: ${Math.floor(sim.t)} of ${T} s (running at ${SPEED}× speed)` : `Done: ${T} simulated seconds, ${sim.lat.length.toLocaleString()} requests answered.`;
+          if (sim.t < T) setTimeout(frame, 30);
+        })();
+        hockey();
+      }
+
+      // ---------- the hockey stick ----------
+      let hId = 0;
+      function hockey() {
+        const id = ++hId, base = cfgNow(), perRep = base.batch / ((base.model === 'fast' ? 0.015 : 0.04) * (1 + 0.15 * (base.batch - 1)));
+        // sweep the traffic; the x axis is the busy time each run actually measured
+        const capacity = base.replicas * perRep / Math.max(1 - base.cache, 0.05), U = [0.1, 0.3, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95, 0.98], pts = [];
+        const rates = U.map(u => u * capacity).concat([base.rate]);
+        let k = 0, cur = null;
+        (function next() {
+          if (id !== hId) return;
+          const s = new Sim({ ...base, pattern: 'steady', auto: false, rate: rates[k], T: 60, seed: 3 }); s.step(1e9);
+          const m = s.summary(), pt = { u: Math.min(1, m.util), p50: m.p50, p99: m.p99, over: rates[k] > capacity * 0.999 };
+          if (k < U.length) pts.push(pt); else cur = pt;
+          k++;
+          pts.sort((a, b) => a.u - b.u);
+          drawHockey(pts, cur);
+          if (k < rates.length) setTimeout(next, 0);
+        })();
+      }
+      function drawHockey(pts, cur) {
+        const cv = $('hockey'), c = cv.getContext('2d'), W = cv.width, H = cv.height, L = 70, R = 20, top = 16, B = 40;
+        c.clearRect(0, 0, W, H);
+        const raw = Math.max(0.3, ...pts.map(p => p.p99)) * 1.05, step = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 50].find(s => raw / s <= 5) || 100;
+        const maxV = Math.ceil(raw / step) * step, X = u => L + u * (W - L - R), Y = v => top + (1 - Math.min(v, maxV) / maxV) * (H - top - B);
+        c.font = '12px Inter, system-ui, sans-serif'; c.fillStyle = '#64748b'; c.strokeStyle = '#eef2f7';
+        for (let v = 0; v <= maxV + 1e-9; v += step) { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(W - R, Y(v)); c.stroke(); c.textAlign = 'right'; c.fillText(v ? ms(v) : '0', L - 8, Y(v) + 4); }
+        c.textAlign = 'center'; for (let u = 0; u <= 1.001; u += 0.1) c.fillText(Math.round(u * 100) + '%', X(u), H - 18);
+        c.fillText('share of time the replicas are busy (measured in each run)', (L + W - R) / 2, H - 2);
+        c.fillStyle = 'rgba(220,38,38,0.06)'; c.fillRect(X(0.8), top, X(1) - X(0.8), H - top - B);
+        c.strokeStyle = '#fca5a5'; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(L, Y(SLO)); c.lineTo(W - R, Y(SLO)); c.stroke(); c.setLineDash([]);
+        [['p50', '#7c3aed'], ['p99', '#db2777']].forEach(([k, col]) => {
+          c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); pts.forEach((p, i) => { i ? c.lineTo(X(p.u), Y(p[k])) : c.moveTo(X(p.u), Y(p[k])); }); c.stroke();
+          pts.forEach(p => { c.beginPath(); c.arc(X(p.u), Y(p[k]), 3.5, 0, 7); c.fillStyle = col; c.fill(); });
+          const lp = pts[pts.length - 1]; c.fillStyle = col; c.textAlign = 'left'; c.font = '700 12px Inter, system-ui, sans-serif';
+        });
+        c.textAlign = 'left';
+        if (cur) {
+          const x = X(cur.u), cu = cur.u; c.strokeStyle = '#0f172a'; c.lineWidth = 1.5; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(x, top); c.lineTo(x, H - B); c.stroke(); c.setLineDash([]);
+          c.fillStyle = '#0f172a'; c.font = '700 12px Inter, system-ui, sans-serif'; c.textAlign = cu > 0.8 ? 'right' : 'left';
+          c.fillText(cur.over ? 'your steady traffic: over capacity' : `your steady traffic: ${Math.round(cu * 100)}% busy, p99 ${ms(cur.p99)}`, x + (cu > 0.8 ? -6 : 6), top + 12);
+        }
+        c.textAlign = 'left'; legend(c, L + 10, top + 34, [['#7c3aed', 'p50'], ['#db2777', 'p99'], ['#fca5a5', '100 ms target', true]]);
+        if (pts.length === 10) {
+          const near = u => pts.reduce((b, p) => Math.abs(p.u - u) < Math.abs(b.u - u) ? p : b, pts[0]), a = near(0.5), b = pts[pts.length - 1];
+          $('hockeyNote').innerHTML = `With your settings, p99 is <b>${ms(a.p99)}</b> at ${Math.round(a.u * 100)}% busy and <b>${ms(b.p99)}</b> at ${Math.round(b.u * 100)}% busy: ${(b.p99 / a.p99).toFixed(1)}× slower, with no change except the amount of traffic.` +
+            (cfgNow().batch > 1 ? ' With batching, replicas look busy almost all the time once traffic is high, yet each batch takes more requests as the queue grows, so busy time stops being a good guide to spare capacity. Watch the queues and p99 instead.' : '');
+        }
+      }
+
+      ['rate', 'reps', 'cache', 'batch'].forEach(id => { $(id).addEventListener('input', labels); $(id).addEventListener('change', start); });
+      $('auto').addEventListener('change', start);
+      $('run').addEventListener('click', start);
+      [['pat', 'pattern'], ['lb', 'lb'], ['model', 'model']].forEach(([a, key]) => document.querySelectorAll(`[data-${a}]`).forEach(b => b.addEventListener('click', () => {
+        st[key] = b.dataset[a]; document.querySelectorAll(`[data-${a}]`).forEach(o => o.setAttribute('aria-pressed', o === b)); start();
+      })));
+      start();
+    })();
+  </script>
+</body>
+</html>
