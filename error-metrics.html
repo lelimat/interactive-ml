@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+    // When you add a page to a homepage category, add its file name (without .html) here too.
+    (function () {
+      var groups = {
+        'Regression': ['linear-regression', 'regularization', 'polynomial'],
+        'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+        'Clustering': ['k-means', 'hclustering', 'dbscan'],
+        'Generalization & Trade-offs': ['bias-variance-trade-off'],
+        'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+        'Regression Metrics': ['error-metrics', 'residual-analysis'],
+        'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+        'Gradient Descent': ['gradient-descent', 'advanced-optimizers', 'loss-functions'],
+        'Deep Learning': ['backpropagation'],
+        'Getting Started': ['start-here'],
+        'Exercises': ['exercises']
+      };
+      var path = location.pathname;
+      var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+      var group = 'Other';
+      if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+      else if (page === '' || page === 'index') group = 'Homepage';
+      else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+      gtag('config', 'G-51FDLQBX48', { content_group: group });
+    })();
+  </script>
+  <title>Error Metrics: MSE, RMSE, MAE and R² | Interactive ML</title>
+  <meta name="description" content="Drag data points, add an outlier or draw your own line, and watch MSE, RMSE, MAE and R² change. See why R² has no units and can be negative." />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --path: #db2777;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    a.eyebrow:hover { color: var(--ink); border-color: #cbd5e1; }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap { padding: 18px; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    #plot { cursor: crosshair; touch-action: none; }
+    #plot.is3d { cursor: grab; }
+    #plot.dragging { cursor: grabbing; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #f1f5f9;
+    }
+    .seg button {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+    .seg button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .canvas-hint {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    select { padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .presets button {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+    .status .dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status b { display: block; }
+    .status span { color: var(--muted); font-size: 14px; }
+    .status.good .dot { background: var(--good); }
+    .status.warn .dot { background: var(--warn); }
+    .status.bad .dot { background: var(--bad); }
+    .status.run .dot { background: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .chart-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .chart-title small { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0 18px 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .params { margin-top: 22px; padding: 22px; }
+    .params-head h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+    .params-head p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 900px; }
+    .params-head p.aside-note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .aside-note a { color: var(--accent); font-weight: 700; }
+    .formula-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .params-grid figure {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+    .params-grid figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .params-grid figcaption small { color: var(--muted); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .formula {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p, .callout li {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 900px;
+    }
+    .callout ol { margin: 8px 0 0; padding-left: 22px; }
+    .callout li b { color: var(--ink); }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .footer-note a { color: var(--accent); }
+
+    @media (max-width: 920px) {
+      .app, .explain, .params-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    #plot { cursor: crosshair; }
+    .seg-wide { display: flex; }
+    .seg-wide button { flex: 1; }
+    .fits { display: grid; gap: 8px; }
+    .fit-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f8fafc;
+      font-size: 14px;
+    }
+    .fit-row.on { border-color: rgba(37, 99, 235, 0.4); background: #eff6ff; }
+    .fit-row b { display: block; }
+    .fit-row span:not(.swatch) { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .fit-row em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #deltaControl.dim { opacity: 0.55; }
+    .race-note { margin: 0; color: var(--muted); font-size: 12px; }
+    .params + .params { margin-top: 22px; }
+    .params-grid.two { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+    .side-notes { display: grid; gap: 12px; }
+    .side-notes p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .side-notes p b { color: var(--ink); }
+    .side-notes p.aside-note {
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .params-head a { color: var(--accent); font-weight: 700; }
+    @media (max-width: 920px) { .params-grid.two { grid-template-columns: 1fr; } }
+
+    .control-head.mt { margin-top: 12px; margin-bottom: 4px; }
+    .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--ink); cursor: pointer; }
+    .check input { accent-color: var(--accent); margin: 0; }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .metric { padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: #f8fafc; min-width: 0; }
+    .metric span { font-weight: 800; color: var(--accent); font-size: 13px; letter-spacing: 0.02em; }
+    .metric b { display: block; font-size: 24px; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; }
+    .metric small { color: var(--muted); font-size: 12px; line-height: 1.3; display: block; }
+    .metric.neg { border-color: rgba(220, 38, 38, 0.4); background: #fef2f2; }
+    .metric.neg b { color: var(--bad); }
+    .params-grid.two.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bars { display: grid; gap: 12px; margin: 8px 0 4px; }
+    .bar-row { display: grid; grid-template-columns: 116px 1fr 62px; gap: 10px; align-items: center; font-size: 14px; }
+    .bar-label { font-weight: 700; color: var(--ink); }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 22px; border-radius: 8px; background: #f1f5f9; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 8px; transition: width 0.15s; }
+    .bar-fill.grey { background: #94a3b8; }
+    .bar-fill.blue { background: #2563eb; }
+    .bar-fill.red { background: #dc2626; }
+    .stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: #f1f5f9; }
+    .stack i { display: block; height: 100%; background: #fca5a5; border-right: 1px solid #fff; transition: width 0.15s; }
+    .stack i.big { background: #ea580c; }
+    .fig-note { margin: 12px 0 0; color: var(--muted); line-height: 1.5; font-size: 14px; }
+    .fig-note b { color: var(--ink); }
+    .explain.four { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 1100px) { .explain.four { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 920px) { .explain.four, .params-grid.two.even { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .bar-row { grid-template-columns: 78px 1fr 48px; gap: 8px; font-size: 13px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="eyebrow" href="index.html#evaluation">← Interactive ML · Regression metrics</a>
+    <h1>Error metrics: MSE, MAE and R²</h1>
+    <p class="hero-copy">
+      Once a model makes predictions, how good are they? Each metric answers a slightly different
+      question. Drag the points, add an outlier, or draw your own line, and watch <b>MSE</b>,
+      <b>RMSE</b>, <b>MAE</b> and <b>R²</b> react.
+    </p>
+  </header>
+
+  <main>
+    <section class="app">
+      <div class="card">
+        <div class="canvas-wrap">
+          <canvas id="plot" width="760" height="520" aria-label="Data points, model line and errors"></canvas>
+          <p class="canvas-hint">Drag a point to move it. Click an empty spot to add one. Double-click a point to remove it.</p>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><span class="swatch" style="background:#2563eb"></span> Model's predictions</div>
+          <div class="legend-item"><span class="swatch" style="background:#dc2626"></span> Errors (actual − predicted)</div>
+          <div class="legend-item" id="baseLegend"><span class="swatch" style="background:#94a3b8"></span> Baseline: always predict the mean</div>
+        </div>
+        <div class="toolbar">
+          <button id="outlier" class="primary">Add an outlier</button>
+          <button id="resetData">Reset data</button>
+        </div>
+      </div>
+
+      <aside class="card controls">
+        <div class="control">
+          <div class="control-head"><label>Model</label></div>
+          <div class="seg seg-wide" role="group" aria-label="Model">
+            <button data-mode="fit" aria-pressed="true">Best-fit line</button>
+            <button data-mode="manual" aria-pressed="false">My own line</button>
+          </div>
+          <div id="manual" hidden>
+            <div class="control-head mt"><label for="mIn">Slope (m)</label><span class="value" id="mVal"></span></div>
+            <input id="mIn" type="range" min="-1" max="2.5" step="0.01" />
+            <div class="control-head mt"><label for="bIn">Intercept (b)</label><span class="value" id="bVal"></span></div>
+            <input id="bIn" type="range" min="-4" max="8" step="0.05" />
+          </div>
+          <p class="hint" id="modeHint">The line with the smallest squared error, refitted whenever the data changes.</p>
+        </div>
+
+        <div class="control">
+          <div class="control-head"><label>Draw errors as</label></div>
+          <div class="seg seg-wide" role="group" aria-label="Error drawing">
+            <button data-draw="bars" aria-pressed="true">Lengths (MAE)</button>
+            <button data-draw="squares" aria-pressed="false">Squares (MSE)</button>
+          </div>
+          <label class="check"><input type="checkbox" id="showBase" /> Show the baseline that predicts the mean</label>
+          <label class="check"><input type="checkbox" id="scale10" /> Change units: multiply every y by 10</label>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric"><span>MSE</span><b id="mse">–</b><small>average squared error</small></div>
+          <div class="metric"><span>RMSE</span><b id="rmse">–</b><small>√MSE, in y's units</small></div>
+          <div class="metric"><span>MAE</span><b id="mae">–</b><small>average error size, in y's units</small></div>
+          <div class="metric" id="r2box"><span>R²</span><b id="r2">–</b><small>share of the variation explained</small></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>Two ways to read the errors</h2>
+        <p>The same errors, summarised two ways. On the left, R² compares the model with the simplest possible guess. On the right, you can see how much each single point counts toward MSE and toward MAE.</p>
+      </div>
+      <div class="params-grid two even">
+        <figure>
+          <figcaption>R² = 1 − model error ÷ baseline error <small>both measured as sums of squared errors</small></figcaption>
+          <div class="bars" id="r2bars"></div>
+          <p class="fig-note" id="r2note"></p>
+        </figure>
+        <figure>
+          <figcaption>Who contributes the error? <small>each segment is one point; the biggest error is orange</small></figcaption>
+          <div class="bars" id="contrib"></div>
+          <p class="fig-note" id="contribNote"></p>
+        </figure>
+      </div>
+    </section>
+
+    <section class="explain four">
+      <article class="mini-card">
+        <h2>MSE</h2>
+        <p>Mean squared error: square each error, then average. Big errors dominate. Its units are y's units squared, so the number is hard to read on its own.</p>
+        <p class="formula">mean( (y − ŷ)² )</p>
+      </article>
+      <article class="mini-card">
+        <h2>RMSE</h2>
+        <p>The square root of MSE, back in y's units. Read it as a typical error, but one that leans toward the large errors.</p>
+        <p class="formula">√MSE</p>
+      </article>
+      <article class="mini-card">
+        <h2>MAE</h2>
+        <p>Mean absolute error: the average size of an error, in y's units. Every unit of error counts the same, so one outlier can't take over.</p>
+        <p class="formula">mean( |y − ŷ| )</p>
+      </article>
+      <article class="mini-card">
+        <h2>R²</h2>
+        <p>How much better than predicting the mean every time. 1 is perfect, 0 is no better than the mean, and below 0 is worse than the mean. It has no units.</p>
+        <p class="formula">1 − Σ(y − ŷ)² / Σ(y − ȳ)²</p>
+      </article>
+    </section>
+
+    <section class="callout">
+      <h2>Try these experiments</h2>
+      <ol>
+        <li><b>Add an outlier.</b> MSE jumps much more than MAE. The contribution bars show why: one point owns a big share of MSE.</li>
+        <li><b>Tick “multiply every y by 10”</b>, like switching from metres to decimetres. MSE grows 100 times, RMSE and MAE grow 10 times, and R² does not change at all. That makes R² the easier one to compare across problems with different units.</li>
+        <li><b>Choose “My own line”</b> and drag the slope to a silly value. R² drops below 0: the line is now worse than just predicting the mean.</li>
+        <li><b>Show the baseline.</b> Its errors are what R² compares against. Drag the points so they nearly lie on a flat line and R² collapses, even though the errors stay small.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">MSE punishes big errors</span>
+        <span class="pill">RMSE and MAE in y's units</span>
+        <span class="pill">R² has no units</span>
+        <span class="pill">R² can be negative</span>
+        <span class="pill">Low error ≠ high R²</span>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: report a metric in the units people care about (RMSE or MAE) together with one that ignores units (R²).
+      Always measure on data the model did not train on; see <a href="k-fold-cross-validation.html">k-fold cross-validation</a>.
+      Errors that follow a pattern are a different problem, covered in <a href="residual-analysis.html">residual analysis</a>.
+      The same squared and absolute errors appear as training losses in <a href="loss-functions.html">loss functions</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      const BASE = [[0.8, 0.4], [1.5, -0.6], [2.2, 0.3], [3.0, -0.2], [3.6, 0.7], [4.3, -0.5], [5.1, 0.1],
+        [5.8, 0.6], [6.4, -0.7], [7.2, 0.2], [7.9, -0.3], [8.7, 0.5], [9.3, -0.4]]
+        .map(([x, e]) => ({ x, y: 0.8 * x + 1.5 + e }));
+      const XR = [0, 10], YR = [-1, 12];
+      const plot = document.getElementById('plot'), ctx = plot.getContext('2d');
+      const W = plot.width, H = plot.height, PAD = { l: 50, r: 18, t: 18, b: 40 };
+      const mIn = document.getElementById('mIn'), bIn = document.getElementById('bIn');
+      const showBase = document.getElementById('showBase'), scale10 = document.getElementById('scale10');
+
+      let pts = BASE.map(p => ({ ...p }));
+      let mode = 'fit', drawAs = 'bars', line = [0, 0], dragIdx = -1;
+
+      const k = () => scale10.checked ? 10 : 1;
+      const fmt = (v, d = 3) => {
+        if (!isFinite(v)) return '–';
+        const a = Math.abs(v);
+        if (a !== 0 && (a >= 1e5 || a < 0.001)) return v.toExponential(1);
+        return +v.toPrecision(d) + '';
+      };
+      function ols() {
+        const n = pts.length;
+        if (n === 0) return [0, 0];
+        const mx = pts.reduce((s, p) => s + p.x, 0) / n, my = pts.reduce((s, p) => s + p.y, 0) / n;
+        let sxx = 0, sxy = 0;
+        pts.forEach(p => { sxx += (p.x - mx) ** 2; sxy += (p.x - mx) * (p.y - my); });
+        const m = sxx > 1e-9 ? sxy / sxx : 0;
+        return [m, my - m * mx];
+      }
+      function metrics() {
+        const n = pts.length, [m, b] = line, s = k();
+        if (!n) return null;
+        const mean = pts.reduce((a, p) => a + p.y, 0) / n;
+        const res = pts.map(p => (p.y - (m * p.x + b)) * s);
+        const ssr = res.reduce((a, r) => a + r * r, 0);
+        const sst = pts.reduce((a, p) => a + ((p.y - mean) * s) ** 2, 0);
+        const mse = ssr / n, mae = res.reduce((a, r) => a + Math.abs(r), 0) / n;
+        return { n, mean, res, ssr, sst, mse, rmse: Math.sqrt(mse), mae, r2: sst > 1e-12 ? 1 - ssr / sst : NaN };
+      }
+
+      // ---------- Plot ----------
+      const X = x => PAD.l + (x - XR[0]) / (XR[1] - XR[0]) * (W - PAD.l - PAD.r);
+      const Y = y => PAD.t + (1 - (y - YR[0]) / (YR[1] - YR[0])) * (H - PAD.t - PAD.b);
+      const iX = px => XR[0] + (px - PAD.l) / (W - PAD.l - PAD.r) * (XR[1] - XR[0]);
+      const iY = py => YR[0] + (1 - (py - PAD.t) / (H - PAD.t - PAD.b)) * (YR[1] - YR[0]);
+      const syPx = (H - PAD.t - PAD.b) / (YR[1] - YR[0]);
+
+      function drawPlot(M) {
+        ctx.clearRect(0, 0, W, H);
+        ctx.font = '12px Inter, system-ui, sans-serif'; ctx.lineWidth = 1;
+        ctx.strokeStyle = '#eef2f7'; ctx.fillStyle = '#64748b';
+        for (let x = 0; x <= 10; x += 2) { ctx.beginPath(); ctx.moveTo(X(x), PAD.t); ctx.lineTo(X(x), H - PAD.b); ctx.stroke(); ctx.textAlign = 'center'; ctx.fillText(x, X(x), H - PAD.b + 18); }
+        for (let y = 0; y <= 12; y += 2) { ctx.beginPath(); ctx.moveTo(PAD.l, Y(y)); ctx.lineTo(W - PAD.r, Y(y)); ctx.stroke(); ctx.textAlign = 'right'; ctx.fillText(y * k(), PAD.l - 8, Y(y) + 4); }
+        ctx.textAlign = 'center'; ctx.fillText('x', (PAD.l + W - PAD.r) / 2, H - 6);
+        ctx.save(); ctx.translate(14, (PAD.t + H - PAD.b) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('y', 0, 0); ctx.restore();
+        ctx.textAlign = 'left';
+        ctx.save(); ctx.beginPath(); ctx.rect(PAD.l, PAD.t, W - PAD.l - PAD.r, H - PAD.t - PAD.b); ctx.clip();
+        const [m, b] = line;
+        const big = M ? M.res.reduce((bi, r, i, a) => Math.abs(r) > Math.abs(a[bi]) ? i : bi, 0) : -1;
+        if (M && showBase.checked) {
+          ctx.setLineDash([6, 5]); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(X(XR[0]), Y(M.mean)); ctx.lineTo(X(XR[1]), Y(M.mean)); ctx.stroke(); ctx.setLineDash([]);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.8)'; ctx.lineWidth = 2;
+          pts.forEach(p => { ctx.beginPath(); ctx.moveTo(X(p.x) + 4, Y(M.mean)); ctx.lineTo(X(p.x) + 4, Y(p.y)); ctx.stroke(); });
+        }
+        pts.forEach((p, i) => {
+          const yh = m * p.x + b, x = X(p.x), y0 = Y(yh), y1 = Y(p.y);
+          const col = i === big ? '#ea580c' : '#dc2626';
+          if (drawAs === 'squares') {
+            const s = Math.abs(p.y - yh) * syPx, dir = p.x > 5 ? -1 : 1;
+            ctx.fillStyle = i === big ? 'rgba(234, 88, 12, 0.16)' : 'rgba(220, 38, 38, 0.10)';
+            ctx.strokeStyle = i === big ? 'rgba(234, 88, 12, 0.7)' : 'rgba(220, 38, 38, 0.45)'; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.rect(dir > 0 ? x : x - s, Math.min(y0, y1), s, s); ctx.fill(); ctx.stroke();
+          } else {
+            ctx.strokeStyle = col; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+          }
+        });
+        ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(X(XR[0]), Y(m * XR[0] + b)); ctx.lineTo(X(XR[1]), Y(m * XR[1] + b)); ctx.stroke();
+        ctx.restore();
+        pts.forEach((p, i) => {
+          ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), i === dragIdx ? 8 : 6, 0, 7);
+          ctx.fillStyle = '#0f172a'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+        });
+        if (!pts.length) { ctx.fillStyle = '#64748b'; ctx.textAlign = 'center'; ctx.fillText('Click to add points', W / 2, H / 2); ctx.textAlign = 'left'; }
+      }
+
+      // ---------- Panels ----------
+      function bar(label, value, max, cls, text) {
+        const w = max > 0 ? Math.min(100, value / max * 100) : 0;
+        return `<div class="bar-row"><span class="bar-label">${label}</span>
+          <div class="bar-track"><div class="bar-fill ${cls}" style="width:${w}%"></div></div>
+          <span class="bar-val">${text}</span></div>`;
+      }
+      function renderPanels(M) {
+        const r2bars = document.getElementById('r2bars'), r2note = document.getElementById('r2note');
+        const contrib = document.getElementById('contrib'), cnote = document.getElementById('contribNote');
+        if (!M || M.n < 2) { r2bars.innerHTML = contrib.innerHTML = ''; r2note.textContent = cnote.textContent = 'Add at least two points.'; return; }
+        const max = Math.max(M.ssr, M.sst);
+        r2bars.innerHTML = bar('Baseline (mean)', M.sst, max, 'grey', fmt(M.sst)) + bar('Model', M.ssr, max, M.ssr > M.sst ? 'red' : 'blue', fmt(M.ssr));
+        r2note.innerHTML = !isFinite(M.r2) ? 'All points have the same y, so there is no variation to explain and R² is undefined.'
+          : M.r2 < 0 ? `The model's errors are <b>bigger</b> than the baseline's, so R² = 1 − ${fmt(M.ssr / M.sst)} = <b>${fmt(M.r2)}</b>: worse than always predicting the mean.`
+          : `The model removes <b>${Math.round(M.r2 * 100)}%</b> of the baseline's squared error, so R² = 1 − ${fmt(M.ssr / M.sst)} = <b>${fmt(M.r2)}</b>.`;
+        const sq = M.res.map(r => r * r), ab = M.res.map(r => Math.abs(r));
+        const sumSq = sq.reduce((a, v) => a + v, 0) || 1, sumAb = ab.reduce((a, v) => a + v, 0) || 1;
+        const big = ab.indexOf(Math.max(...ab));
+        const stack = (vals, sum) => `<div class="stack">${vals.map((v, i) =>
+          `<i class="${i === big ? 'big' : ''}" style="width:${v / sum * 100}%"></i>`).join('')}</div>`;
+        contrib.innerHTML = `<div class="bar-row"><span class="bar-label">MSE</span>${stack(sq, sumSq)}<span class="bar-val">${Math.round(sq[big] / sumSq * 100)}%</span></div>
+          <div class="bar-row"><span class="bar-label">MAE</span>${stack(ab, sumAb)}<span class="bar-val">${Math.round(ab[big] / sumAb * 100)}%</span></div>`;
+        cnote.innerHTML = `The biggest single error makes up <b>${Math.round(sq[big] / sumSq * 100)}%</b> of MSE but only <b>${Math.round(ab[big] / sumAb * 100)}%</b> of MAE. With ${M.n} points, an equal share would be ${Math.round(100 / M.n)}%.`;
+      }
+
+      function update() {
+        if (mode === 'fit') line = ols(); else line = [+mIn.value, +bIn.value];
+        document.getElementById('mVal').textContent = (+mIn.value).toFixed(2);
+        document.getElementById('bVal').textContent = (+bIn.value).toFixed(2);
+        const M = metrics();
+        drawPlot(M);
+        const set = (id, v) => { document.getElementById(id).textContent = M ? fmt(v) : '–'; };
+        set('mse', M && M.mse); set('rmse', M && M.rmse); set('mae', M && M.mae); set('r2', M && M.r2);
+        document.getElementById('r2box').classList.toggle('neg', !!M && M.r2 < 0);
+        document.getElementById('baseLegend').style.opacity = showBase.checked ? 1 : 0.45;
+        renderPanels(M);
+      }
+      let raf = 0;
+      const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; update(); }); };
+
+      // ---------- Controls ----------
+      document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+        mode = b.dataset.mode;
+        document.querySelectorAll('[data-mode]').forEach(o => o.setAttribute('aria-pressed', o === b));
+        document.getElementById('manual').hidden = mode !== 'manual';
+        if (mode === 'manual') { const [m, bb] = ols(); mIn.value = m.toFixed(2); bIn.value = bb.toFixed(2); }
+        document.getElementById('modeHint').textContent = mode === 'fit'
+          ? 'The line with the smallest squared error, refitted whenever the data changes.'
+          : 'Your line stays put while you move the data. Can you beat the best-fit line on MAE?';
+        schedule();
+      }));
+      document.querySelectorAll('[data-draw]').forEach(b => b.addEventListener('click', () => {
+        drawAs = b.dataset.draw;
+        document.querySelectorAll('[data-draw]').forEach(o => o.setAttribute('aria-pressed', o === b));
+        schedule();
+      }));
+      [mIn, bIn].forEach(el => el.addEventListener('input', schedule));
+      [showBase, scale10].forEach(el => el.addEventListener('change', schedule));
+      document.getElementById('outlier').addEventListener('click', () => { pts.push({ x: 8.4, y: 0.6 }); schedule(); });
+      document.getElementById('resetData').addEventListener('click', () => { pts = BASE.map(p => ({ ...p })); schedule(); });
+
+      // ---------- Pointer: drag points, click to add, double-click to remove ----------
+      const canvasXY = e => { const r = plot.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+      const hit = (px, py) => { let best = -1, bd = 256; pts.forEach((p, i) => { const d = (X(p.x) - px) ** 2 + (Y(p.y) - py) ** 2; if (d < bd) { bd = d; best = i; } }); return best; };
+      const clampPt = (px, py) => ({ x: Math.max(XR[0], Math.min(XR[1], iX(px))), y: Math.max(YR[0], Math.min(YR[1], iY(py))) });
+      plot.addEventListener('pointerdown', e => {
+        const [px, py] = canvasXY(e);
+        dragIdx = hit(px, py);
+        if (dragIdx < 0) {
+          if (px < PAD.l || px > W - PAD.r || py < PAD.t || py > H - PAD.b) return;
+          pts.push(clampPt(px, py)); dragIdx = pts.length - 1;
+        }
+        plot.setPointerCapture(e.pointerId); schedule();
+      });
+      plot.addEventListener('pointermove', e => {
+        const [px, py] = canvasXY(e);
+        if (dragIdx >= 0) { pts[dragIdx] = clampPt(px, py); schedule(); }
+        else plot.style.cursor = hit(px, py) >= 0 ? 'grab' : 'crosshair';
+      });
+      const endDrag = () => { if (dragIdx >= 0) { dragIdx = -1; schedule(); } };
+      plot.addEventListener('pointerup', endDrag);
+      plot.addEventListener('pointercancel', endDrag);
+      plot.addEventListener('dblclick', e => { const i = hit(...canvasXY(e)); if (i >= 0) { pts.splice(i, 1); schedule(); } });
+
+      update();
+    })();
+  </script>
+</body>
+</html>

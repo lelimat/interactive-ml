@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- INCLUDE: head.html -->
+  <title>Residual Analysis: Reading Residual Plots | Interactive ML</title>
+  <meta name="description" content="Fit a line or a curve and read the residual plots: residuals vs predicted, histogram and Q-Q plot. Spot curves, funnels and outliers that a good R² can hide." />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --path: #db2777;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    a.eyebrow:hover { color: var(--ink); border-color: #cbd5e1; }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap { padding: 18px; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    #plot { cursor: crosshair; touch-action: none; }
+    #plot.is3d { cursor: grab; }
+    #plot.dragging { cursor: grabbing; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #f1f5f9;
+    }
+    .seg button {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+    .seg button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .canvas-hint {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    select { padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .presets button {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+    .status .dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status b { display: block; }
+    .status span { color: var(--muted); font-size: 14px; }
+    .status.good .dot { background: var(--good); }
+    .status.warn .dot { background: var(--warn); }
+    .status.bad .dot { background: var(--bad); }
+    .status.run .dot { background: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .chart-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .chart-title small { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0 18px 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .params { margin-top: 22px; padding: 22px; }
+    .params-head h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+    .params-head p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 900px; }
+    .params-head p.aside-note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .aside-note a { color: var(--accent); font-weight: 700; }
+    .formula-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .params-grid figure {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+    .params-grid figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .params-grid figcaption small { color: var(--muted); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .formula {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p, .callout li {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 900px;
+    }
+    .callout ol { margin: 8px 0 0; padding-left: 22px; }
+    .callout li b { color: var(--ink); }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .footer-note a { color: var(--accent); }
+
+    @media (max-width: 920px) {
+      .app, .explain, .params-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    #plot { cursor: crosshair; }
+    .seg-wide { display: flex; }
+    .seg-wide button { flex: 1; }
+    .fits { display: grid; gap: 8px; }
+    .fit-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f8fafc;
+      font-size: 14px;
+    }
+    .fit-row.on { border-color: rgba(37, 99, 235, 0.4); background: #eff6ff; }
+    .fit-row b { display: block; }
+    .fit-row span:not(.swatch) { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .fit-row em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #deltaControl.dim { opacity: 0.55; }
+    .race-note { margin: 0; color: var(--muted); font-size: 12px; }
+    .params + .params { margin-top: 22px; }
+    .params-grid.two { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+    .side-notes { display: grid; gap: 12px; }
+    .side-notes p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .side-notes p b { color: var(--ink); }
+    .side-notes p.aside-note {
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .params-head a { color: var(--accent); font-weight: 700; }
+    @media (max-width: 920px) { .params-grid.two { grid-template-columns: 1fr; } }
+
+    .control-head.mt { margin-top: 12px; margin-bottom: 4px; }
+    .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--ink); cursor: pointer; }
+    .check input { accent-color: var(--accent); margin: 0; }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .metric { padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: #f8fafc; min-width: 0; }
+    .metric span { font-weight: 800; color: var(--accent); font-size: 13px; letter-spacing: 0.02em; }
+    .metric b { display: block; font-size: 24px; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; }
+    .metric small { color: var(--muted); font-size: 12px; line-height: 1.3; display: block; }
+    .metric.neg { border-color: rgba(220, 38, 38, 0.4); background: #fef2f2; }
+    .metric.neg b { color: var(--bad); }
+    .params-grid.two.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bars { display: grid; gap: 12px; margin: 8px 0 4px; }
+    .bar-row { display: grid; grid-template-columns: 116px 1fr 62px; gap: 10px; align-items: center; font-size: 14px; }
+    .bar-label { font-weight: 700; color: var(--ink); }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 22px; border-radius: 8px; background: #f1f5f9; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 8px; transition: width 0.15s; }
+    .bar-fill.grey { background: #94a3b8; }
+    .bar-fill.blue { background: #2563eb; }
+    .bar-fill.red { background: #dc2626; }
+    .stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: #f1f5f9; }
+    .stack i { display: block; height: 100%; background: #fca5a5; border-right: 1px solid #fff; transition: width 0.15s; }
+    .stack i.big { background: #ea580c; }
+    .fig-note { margin: 12px 0 0; color: var(--muted); line-height: 1.5; font-size: 14px; }
+    .fig-note b { color: var(--ink); }
+    .explain.four { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 1100px) { .explain.four { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 920px) { .explain.four, .params-grid.two.even { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .bar-row { grid-template-columns: 78px 1fr 48px; gap: 8px; font-size: 13px; } }
+
+    .diag { padding: 16px; border: 1px solid var(--line); border-radius: 18px; background: #fff; }
+    .diag-title { font-weight: 800; letter-spacing: -0.02em; margin-bottom: 10px; }
+    .diag-row { display: grid; grid-template-columns: 24px 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+    .diag-row:first-child { border-top: 0; padding-top: 0; }
+    .diag-row > span { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff; }
+    .diag-row.good > span { background: var(--good); }
+    .diag-row.warn > span { background: var(--warn); }
+    .diag-row b { display: block; font-size: 15px; }
+    .diag-row p { margin: 2px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .mini-card a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="eyebrow" href="index.html#evaluation">← Interactive ML · Regression metrics</a>
+    <h1>Residual analysis: what the leftovers tell you</h1>
+    <p class="hero-copy">
+      A <b>residual</b> is what the model got wrong for one point: actual minus predicted. If the model
+      has captured everything it can, the residuals look like random noise. If they show a pattern, the
+      model is missing something. Pick a dataset, fit a model, and read the residual plots.
+    </p>
+  </header>
+
+  <main>
+    <section class="app">
+      <div class="card">
+        <div class="canvas-wrap">
+          <canvas id="plot" width="760" height="460" aria-label="Data with the fitted model and its residuals"></canvas>
+          <p class="canvas-hint">Each red bar is one residual. Points flagged as outliers are drawn in orange in every chart.</p>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><span class="swatch" style="background:#2563eb"></span> Fitted model</div>
+          <div class="legend-item"><span class="swatch" style="background:#dc2626"></span> Residual (actual − predicted)</div>
+          <div class="legend-item"><span class="swatch" style="background:#ea580c"></span> Outlier (more than 3 standard deviations)</div>
+        </div>
+        <div class="toolbar">
+          <select id="dataset" aria-label="Dataset">
+            <option value="linear">Straight-line data</option>
+            <option value="curved">Curved data</option>
+            <option value="funnel">Spread grows with x</option>
+            <option value="outliers">A few outliers</option>
+          </select>
+          <div class="seg" role="group" aria-label="Model">
+            <button data-deg="1" aria-pressed="true">Straight line</button>
+            <button data-deg="2" aria-pressed="false">Curve (degree 2)</button>
+          </div>
+          <button id="resample">New sample</button>
+        </div>
+      </div>
+
+      <aside class="card controls">
+        <div class="control">
+          <div class="control-head"><label for="noise">Noise</label><span class="value" id="noiseVal"></span></div>
+          <input id="noise" type="range" min="0.1" max="2.5" step="0.1" value="0.8" />
+          <div class="control-head mt"><label for="n">Number of points</label><span class="value" id="nVal"></span></div>
+          <input id="n" type="range" min="20" max="200" step="10" value="70" />
+        </div>
+
+        <div class="diag" role="status" aria-live="polite">
+          <div class="diag-title">What the residuals say</div>
+          <div id="diag"></div>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric"><span>R²</span><b id="r2">–</b><small>can look fine even when the model is wrong</small></div>
+          <div class="metric"><span>Residual SD</span><b id="sd">–</b><small>typical size of a residual</small></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>Three ways to look at residuals</h2>
+        <p>Good residuals form a shapeless band around zero, have a roughly bell-shaped histogram, and lie close to the diagonal in the Q–Q plot.</p>
+      </div>
+      <div class="params-grid">
+        <figure>
+          <figcaption>Residuals vs predicted value <small>purple: the running average, which should hug 0</small></figcaption>
+          <canvas id="rvf" width="360" height="240" aria-label="Residuals against predicted values"></canvas>
+        </figure>
+        <figure>
+          <figcaption>Histogram of residuals <small>dashed: the bell curve they should follow</small></figcaption>
+          <canvas id="hist" width="360" height="240" aria-label="Histogram of residuals"></canvas>
+        </figure>
+        <figure>
+          <figcaption>Q–Q plot <small>points on the diagonal mean bell-shaped residuals</small></figcaption>
+          <canvas id="qq" width="360" height="240" aria-label="Normal quantile-quantile plot of residuals"></canvas>
+        </figure>
+      </div>
+    </section>
+
+    <section class="explain">
+      <article class="mini-card">
+        <h2>A curve: the model is too simple</h2>
+        <p>Residuals that are positive at both ends and negative in the middle (a smile), or the reverse, mean the data bends and the straight line doesn't. Try <b>Curved data</b>, then switch to <b>Curve (degree 2)</b>.</p>
+      </article>
+      <article class="mini-card">
+        <h2>A funnel: errors aren't equal</h2>
+        <p>If the band of residuals widens as predictions grow, the model is less reliable for big values. This is called <b>heteroscedasticity</b>. Predicting the log of y, or using weights, often helps.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Outliers: a few points don't fit</h2>
+        <p>Residuals far from the rest stretch the histogram's tails and bend the ends of the Q–Q plot. Check whether they are data errors before deciding what to do, and see <a href="loss-functions.html">loss functions</a> for fits that resist them.</p>
+      </article>
+    </section>
+
+    <section class="callout">
+      <h2>Try these experiments</h2>
+      <ol>
+        <li><b>Curved data with a straight line:</b> R² can still look decent, yet the residual plot shows a clear smile. A good score doesn't mean a good model.</li>
+        <li><b>Switch to Curve (degree 2):</b> the smile disappears and the running average flattens onto 0.</li>
+        <li><b>Spread grows with x:</b> no model choice fixes the funnel, because the problem is the noise itself, not the shape of the line.</li>
+        <li><b>A few outliers:</b> watch the Q–Q plot's ends peel away from the diagonal.</li>
+        <li><b>Turn the number of points down to 20</b> and press New sample a few times. With little data, random residuals can look patterned by chance.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">Residual = actual − predicted</span>
+        <span class="pill">Good residuals look like noise</span>
+        <span class="pill">Patterns mean missing structure</span>
+        <span class="pill">R² alone can hide problems</span>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: the checks on this page are simple rules of thumb (a curve fitted to the residuals, the link between
+      residual size and the prediction, and a 3-standard-deviation outlier rule), not formal statistical tests.
+      For the single-number summaries of these residuals, see <a href="error-metrics.html">error metrics</a>; for fitting
+      curves, see <a href="polynomial.html">polynomial regression</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      // ---------- Data ----------
+      const GEN = {
+        linear: x => 1 + 0.8 * x,
+        curved: x => 1 + 0.8 * x + 0.12 * (x - 5) * (x - 5),
+        funnel: x => 1 + 0.8 * x,
+        outliers: x => 1 + 0.8 * x
+      };
+      const plot = document.getElementById('plot'), ctx = plot.getContext('2d');
+      const W = plot.width, H = plot.height, PAD = { l: 46, r: 18, t: 16, b: 38 };
+      const dsSel = document.getElementById('dataset'), noiseIn = document.getElementById('noise'), nIn = document.getElementById('n');
+      let seed = 7, deg = 1, pts = [], fitC = [0, 0, 0], res = [], fitted = [], sd = 1, outl = [];
+
+      function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+      function gauss(r) { const u = Math.max(r(), 1e-12), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+      function makeData() {
+        const r = rng(seed), n = +nIn.value, s = +noiseIn.value, kind = dsSel.value;
+        pts = [];
+        for (let i = 0; i < n; i++) {
+          const x = 0.2 + 9.6 * r();
+          let e = gauss(r) * s;
+          if (kind === 'funnel') e = gauss(r) * s * (0.15 + 0.3 * x);
+          if (kind === 'outliers' && r() < 0.05) e += (r() < 0.5 ? -1 : 1) * (5 + 3 * r());
+          pts.push({ x, y: GEN[kind](x) + e });
+        }
+      }
+
+      // least squares with 1, x, x² (solve the normal equations)
+      function solve(A, b) {
+        const n = b.length, M = A.map((row, i) => [...row, b[i]]);
+        for (let c = 0; c < n; c++) {
+          let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+          [M[c], M[p]] = [M[p], M[c]];
+          if (Math.abs(M[c][c]) < 1e-12) return Array(n).fill(0);
+          for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+        }
+        return M.map((row, i) => row[n] / row[i]);
+      }
+      function polyfit(xs, ys, d) {
+        const m = d + 1, A = Array.from({ length: m }, () => Array(m).fill(0)), b = Array(m).fill(0);
+        xs.forEach((x, i) => { const pw = [1, x, x * x]; for (let r = 0; r < m; r++) { b[r] += pw[r] * ys[i]; for (let c = 0; c < m; c++) A[r][c] += pw[r] * pw[c]; } });
+        const c = solve(A, b); while (c.length < 3) c.push(0); return c;
+      }
+      const pred = (c, x) => c[0] + c[1] * x + c[2] * x * x;
+      const r2of = (ys, yh) => { const m = ys.reduce((a, v) => a + v, 0) / ys.length; let sr = 0, st = 0; ys.forEach((y, i) => { sr += (y - yh[i]) ** 2; st += (y - m) ** 2; }); return st > 0 ? 1 - sr / st : 0; };
+      function corr(a, b) {
+        const n = a.length, ma = a.reduce((s, v) => s + v, 0) / n, mb = b.reduce((s, v) => s + v, 0) / n;
+        let sab = 0, saa = 0, sbb = 0; for (let i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) ** 2; sbb += (b[i] - mb) ** 2; }
+        return saa > 0 && sbb > 0 ? sab / Math.sqrt(saa * sbb) : 0;
+      }
+
+      function analyse() {
+        const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+        fitC = polyfit(xs, ys, deg);
+        fitted = xs.map(x => pred(fitC, x));
+        res = ys.map((y, i) => y - fitted[i]);
+        sd = Math.sqrt(res.reduce((a, r) => a + r * r, 0) / Math.max(1, res.length - deg - 1));
+        outl = res.map(r => Math.abs(r) > 3 * sd);
+        // checks
+        const keep = res.map((_, i) => !outl[i]);
+        const fx = fitted.filter((_, i) => keep[i]), rr = res.filter((_, i) => keep[i]);
+        // how much a bend explains, beyond a straight tilt (a tilt can come from outliers pulling the fit)
+        const aux1 = polyfit(fx, rr, 1), aux2 = polyfit(fx, rr, 2);
+        const curveR2 = r2of(rr, fx.map(f => pred(aux2, f))) - r2of(rr, fx.map(f => pred(aux1, f)));
+        const funnel = corr(fx, rr.map(Math.abs));
+        const nOut = outl.filter(Boolean).length;
+        const items = [];
+        items.push(curveR2 > 0.25
+          ? ['warn', 'A curved pattern', `The residuals follow a curve (it explains ${Math.round(curveR2 * 100)}% of their variation). The model is missing a bend in the data.`]
+          : ['good', 'No curve', 'The residuals don\'t follow a trend across the predictions.']);
+        items.push(funnel > 0.3
+          ? ['warn', 'A funnel', 'Residuals get bigger as the prediction grows, so errors are not equally sized (heteroscedasticity).']
+          : ['good', 'Even spread', 'The residuals spread about as widely everywhere.']);
+        items.push(nOut > 0
+          ? ['warn', `${nOut} outlier${nOut > 1 ? 's' : ''}`, `${nOut > 1 ? 'These points are' : 'This point is'} more than 3 standard deviations from the model. Check ${nOut > 1 ? 'them' : 'it'} before trusting the fit.`]
+          : ['good', 'No outliers', 'No residual is more than 3 standard deviations from zero.']);
+        document.getElementById('diag').innerHTML = items.map(([k, t, d]) =>
+          `<div class="diag-row ${k}"><span>${k === 'good' ? '✓' : '!'}</span><div><b>${t}</b><p>${d}</p></div></div>`).join('');
+        document.getElementById('r2').textContent = r2of(ys, fitted).toFixed(3);
+        document.getElementById('sd').textContent = sd.toFixed(2);
+      }
+
+      // ---------- Charts ----------
+      function axes(c, cw, ch, pad, xr, yr, xl, yl) {
+        const X = v => pad.l + (v - xr[0]) / (xr[1] - xr[0]) * (cw - pad.l - pad.r);
+        const Y = v => pad.t + (1 - (v - yr[0]) / (yr[1] - yr[0])) * (ch - pad.t - pad.b);
+        c.clearRect(0, 0, cw, ch);
+        c.font = '12px Inter, system-ui, sans-serif'; c.fillStyle = '#64748b'; c.strokeStyle = '#eef2f7'; c.lineWidth = 1;
+        niceTicks(xr).forEach(t => { c.beginPath(); c.moveTo(X(t), pad.t); c.lineTo(X(t), ch - pad.b); c.stroke(); c.textAlign = 'center'; c.fillText(+t.toFixed(2), X(t), ch - pad.b + 15); });
+        niceTicks(yr).forEach(t => { c.beginPath(); c.moveTo(pad.l, Y(t)); c.lineTo(cw - pad.r, Y(t)); c.stroke(); c.textAlign = 'right'; c.fillText(+t.toFixed(2), pad.l - 6, Y(t) + 4); });
+        c.textAlign = 'center'; c.fillText(xl, (pad.l + cw - pad.r) / 2, ch - 3);
+        c.save(); c.translate(11, (pad.t + ch - pad.b) / 2); c.rotate(-Math.PI / 2); c.fillText(yl, 0, 0); c.restore();
+        c.textAlign = 'left';
+        return [X, Y];
+      }
+      function niceTicks([a, b]) {
+        const span = b - a, step0 = Math.pow(10, Math.floor(Math.log10(span / 4)));
+        const step = [1, 2, 5, 10].map(m => m * step0).find(s => span / s <= 6);
+        const out = []; for (let t = Math.ceil(a / step) * step; t <= b + 1e-9; t += step) out.push(+t.toFixed(10));
+        return out;
+      }
+      const dot = (c, x, y, r, col) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col; c.fill(); };
+
+      function drawMain() {
+        const ys = pts.map(p => p.y), lo = Math.min(...ys, 0), hi = Math.max(...ys, 10);
+        const [X, Y] = axes(ctx, W, H, PAD, [0, 10], [Math.floor(lo - 0.5), Math.ceil(hi + 0.5)], 'x', 'y');
+        ctx.lineWidth = 1.5;
+        pts.forEach((p, i) => { ctx.strokeStyle = outl[i] ? 'rgba(234,88,12,0.8)' : 'rgba(220,38,38,0.55)'; ctx.beginPath(); ctx.moveTo(X(p.x), Y(fitted[i])); ctx.lineTo(X(p.x), Y(p.y)); ctx.stroke(); });
+        ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 3.5; ctx.beginPath();
+        for (let i = 0; i <= 100; i++) { const x = i / 10; i ? ctx.lineTo(X(x), Y(pred(fitC, x))) : ctx.moveTo(X(x), Y(pred(fitC, x))); }
+        ctx.stroke();
+        pts.forEach((p, i) => { dot(ctx, X(p.x), Y(p.y), outl[i] ? 6 : 4.5, outl[i] ? '#ea580c' : '#0f172a'); });
+      }
+
+      function drawRvF() {
+        const cv = document.getElementById('rvf'), c = cv.getContext('2d');
+        const fl = Math.min(...fitted), fh = Math.max(...fitted), m = Math.max(...res.map(Math.abs), 1) * 1.1;
+        const pad = { l: 36, r: 10, t: 10, b: 32 };
+        const [X, Y] = axes(c, cv.width, cv.height, pad, [fl - 0.3, fh + 0.3], [-m, m], 'predicted value', 'residual');
+        c.fillStyle = 'rgba(37, 99, 235, 0.07)'; c.fillRect(pad.l, Y(2 * sd), cv.width - pad.l - pad.r, Y(-2 * sd) - Y(2 * sd));
+        c.strokeStyle = '#0f172a'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(pad.l, Y(0)); c.lineTo(cv.width - pad.r, Y(0)); c.stroke();
+        fitted.forEach((f, i) => dot(c, X(f), Y(res[i]), outl[i] ? 4.5 : 3, outl[i] ? '#ea580c' : 'rgba(15,23,42,0.7)'));
+        // running average of residuals, ordered by prediction
+        const order = fitted.map((f, i) => i).sort((a, b) => fitted[a] - fitted[b]);
+        const win = Math.max(5, Math.round(order.length * 0.18));
+        c.strokeStyle = '#7c3aed'; c.lineWidth = 3; c.beginPath();
+        order.forEach((idx, j) => {
+          const a = Math.max(0, j - (win >> 1)), b = Math.min(order.length, a + win);
+          let s = 0, cnt = 0; for (let q = a; q < b; q++) if (!outl[order[q]]) { s += res[order[q]]; cnt++; }
+          const yv = cnt ? s / cnt : 0;
+          j ? c.lineTo(X(fitted[idx]), Y(yv)) : c.moveTo(X(fitted[idx]), Y(yv));
+        });
+        c.stroke();
+      }
+
+      function drawHist() {
+        const cv = document.getElementById('hist'), c = cv.getContext('2d');
+        const m = Math.max(...res.map(Math.abs), 1) * 1.05, bins = 15, bw = 2 * m / bins;
+        const counts = Array(bins).fill(0), outBins = Array(bins).fill(0);
+        res.forEach((r, i) => { const b = Math.min(bins - 1, Math.floor((r + m) / bw)); counts[b]++; if (outl[i]) outBins[b]++; });
+        const pdfMax = res.length * bw / (sd * Math.sqrt(2 * Math.PI));
+        const top = Math.max(...counts, pdfMax) * 1.15;
+        const pad = { l: 36, r: 10, t: 10, b: 32 };
+        const [X, Y] = axes(c, cv.width, cv.height, pad, [-m, m], [0, top], 'residual', 'count');
+        counts.forEach((n, b) => {
+          const x0 = X(-m + b * bw) + 1, x1 = X(-m + (b + 1) * bw) - 1;
+          c.fillStyle = '#93c5fd'; c.fillRect(x0, Y(n), x1 - x0, Y(0) - Y(n));
+          if (outBins[b]) { c.fillStyle = '#ea580c'; c.fillRect(x0, Y(outBins[b]), x1 - x0, Y(0) - Y(outBins[b])); }
+        });
+        c.setLineDash([5, 4]); c.strokeStyle = '#0f172a'; c.lineWidth = 1.6; c.beginPath();
+        for (let i = 0; i <= 120; i++) { const r = -m + 2 * m * i / 120, v = res.length * bw * Math.exp(-0.5 * (r / sd) ** 2) / (sd * Math.sqrt(2 * Math.PI)); i ? c.lineTo(X(r), Y(v)) : c.moveTo(X(r), Y(v)); }
+        c.stroke(); c.setLineDash([]);
+      }
+
+      // inverse normal CDF (Acklam's approximation)
+      function qnorm(p) {
+        const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
+        const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+        const cc = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+        const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+        const pl = 0.02425;
+        if (p < pl) { const q = Math.sqrt(-2 * Math.log(p)); return (((((cc[0] * q + cc[1]) * q + cc[2]) * q + cc[3]) * q + cc[4]) * q + cc[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+        if (p > 1 - pl) return -qnorm(1 - p);
+        const q = p - 0.5, r = q * q;
+        return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+      }
+      function drawQQ() {
+        const cv = document.getElementById('qq'), c = cv.getContext('2d');
+        const idx = res.map((r, i) => i).sort((a, b) => res[a] - res[b]), n = idx.length;
+        const zs = idx.map(i => res[i] / sd), th = idx.map((_, j) => qnorm((j + 0.5) / n));
+        const m = Math.max(3, ...zs.map(Math.abs)) * 1.05, t = Math.max(...th.map(Math.abs)) * 1.1;
+        const pad = { l: 36, r: 10, t: 10, b: 32 };
+        const [X, Y] = axes(c, cv.width, cv.height, pad, [-t, t], [-m, m], 'expected for a bell curve', 'actual (in SDs)');
+        c.strokeStyle = '#94a3b8'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X(-t), Y(-t)); c.lineTo(X(t), Y(t)); c.stroke();
+        idx.forEach((i, j) => dot(c, X(th[j]), Y(zs[j]), outl[i] ? 4.5 : 3, outl[i] ? '#ea580c' : '#2563eb'));
+      }
+
+      function render() {
+        analyse(); drawMain(); drawRvF(); drawHist(); drawQQ();
+        document.getElementById('noiseVal').textContent = (+noiseIn.value).toFixed(1);
+        document.getElementById('nVal').textContent = nIn.value;
+      }
+      function regen() { makeData(); render(); }
+
+      dsSel.addEventListener('change', regen);
+      [noiseIn, nIn].forEach(el => el.addEventListener('input', regen));
+      document.getElementById('resample').addEventListener('click', () => { seed = (seed * 7919 + 13) % 100003; regen(); });
+      document.querySelectorAll('[data-deg]').forEach(b => b.addEventListener('click', () => {
+        deg = +b.dataset.deg;
+        document.querySelectorAll('[data-deg]').forEach(o => o.setAttribute('aria-pressed', o === b));
+        render();
+      }));
+      regen();
+    })();
+  </script>
+</body>
+</html>
