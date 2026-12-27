@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+    // When you add a page to a homepage category, add its file name (without .html) here too.
+    (function () {
+      var groups = {
+        'Regression': ['linear-regression', 'regularization', 'polynomial'],
+        'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+        'Clustering': ['k-means', 'hclustering', 'dbscan'],
+        'Generalization & Trade-offs': ['bias-variance-trade-off'],
+        'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+        'Regression Metrics': ['error-metrics', 'residual-analysis'],
+        'Hyperparameter Tuning': ['grid-search', 'random-search'],
+        'Feature Engineering': ['feature-scaling', 'categorical-encoding', 'missing-data'],
+        'Dimensionality Reduction': ['pca', 't-sne'],
+        'ML Systems Design': ['system-architecture', 'scalability', 'ml-security'],
+        'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+        'Gradient Descent': ['gradient-descent', 'advanced-optimizers', 'loss-functions'],
+        'Deep Learning': ['backpropagation', 'cnn'],
+        'MLOps & Production': ['cicd', 'model-monitoring'],
+        'Getting Started': ['start-here'],
+        'Exercises': ['exercises']
+      };
+      var path = location.pathname;
+      var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+      var group = 'Other';
+      if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+      else if (page === '' || page === 'index') group = 'Homepage';
+      else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+      gtag('config', 'G-51FDLQBX48', { content_group: group });
+    })();
+  </script>
+  <title>Model Monitoring: Data Drift, Concept Drift and Delayed Labels, Interactively | Interactive ML</title>
+  <meta name="description" content="Run a loan model for 90 days through data drift, concept drift and an upstream bug, and see which monitors notice: input drift (PSI), prediction drift, estimated and real accuracy with delayed labels. Plus KS test vs PSI, and the tools teams use." />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --path: #db2777;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    a.eyebrow:hover { color: var(--ink); border-color: #cbd5e1; }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap { padding: 18px; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    #plot { cursor: crosshair; touch-action: none; }
+    #plot.is3d { cursor: grab; }
+    #plot.dragging { cursor: grabbing; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #f1f5f9;
+    }
+    .seg button {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+    .seg button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .canvas-hint {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    select { padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .presets button {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+    .status .dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status b { display: block; }
+    .status span { color: var(--muted); font-size: 14px; }
+    .status.good .dot { background: var(--good); }
+    .status.warn .dot { background: var(--warn); }
+    .status.bad .dot { background: var(--bad); }
+    .status.run .dot { background: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .chart-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .chart-title small { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0 18px 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .params { margin-top: 22px; padding: 22px; }
+    .params-head h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+    .params-head p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 900px; }
+    .params-head p.aside-note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .aside-note a { color: var(--accent); font-weight: 700; }
+    .formula-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .params-grid figure {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+    .params-grid figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .params-grid figcaption small { color: var(--muted); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .formula {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p, .callout li {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 900px;
+    }
+    .callout ol { margin: 8px 0 0; padding-left: 22px; }
+    .callout li b { color: var(--ink); }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .footer-note a { color: var(--accent); }
+
+    @media (max-width: 920px) {
+      .app, .explain, .params-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    #plot { cursor: crosshair; }
+    .seg-wide { display: flex; }
+    .seg-wide button { flex: 1; }
+    .fits { display: grid; gap: 8px; }
+    .fit-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f8fafc;
+      font-size: 14px;
+    }
+    .fit-row.on { border-color: rgba(37, 99, 235, 0.4); background: #eff6ff; }
+    .fit-row b { display: block; }
+    .fit-row span:not(.swatch) { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .fit-row em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #deltaControl.dim { opacity: 0.55; }
+    .race-note { margin: 0; color: var(--muted); font-size: 12px; }
+    .params + .params { margin-top: 22px; }
+    .params-grid.two { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+    .side-notes { display: grid; gap: 12px; }
+    .side-notes p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .side-notes p b { color: var(--ink); }
+    .side-notes p.aside-note {
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .params-head a { color: var(--accent); font-weight: 700; }
+    @media (max-width: 920px) { .params-grid.two { grid-template-columns: 1fr; } }
+
+    .control-head.mt { margin-top: 12px; margin-bottom: 4px; }
+    .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--ink); cursor: pointer; }
+    .check input { accent-color: var(--accent); margin: 0; }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .metric { padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: #f8fafc; min-width: 0; }
+    .metric span { font-weight: 800; color: var(--accent); font-size: 13px; letter-spacing: 0.02em; }
+    .metric b { display: block; font-size: 24px; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; }
+    .metric small { color: var(--muted); font-size: 12px; line-height: 1.3; display: block; }
+    .metric.neg { border-color: rgba(220, 38, 38, 0.4); background: #fef2f2; }
+    .metric.neg b { color: var(--bad); }
+    .params-grid.two.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bars { display: grid; gap: 12px; margin: 8px 0 4px; }
+    .bar-row { display: grid; grid-template-columns: 116px 1fr 62px; gap: 10px; align-items: center; font-size: 14px; }
+    .bar-label { font-weight: 700; color: var(--ink); }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 22px; border-radius: 8px; background: #f1f5f9; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 8px; transition: width 0.15s; }
+    .bar-fill.grey { background: #94a3b8; }
+    .bar-fill.blue { background: #2563eb; }
+    .bar-fill.red { background: #dc2626; }
+    .stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: #f1f5f9; }
+    .stack i { display: block; height: 100%; background: #fca5a5; border-right: 1px solid #fff; transition: width 0.15s; }
+    .stack i.big { background: #ea580c; }
+    .fig-note { margin: 12px 0 0; color: var(--muted); line-height: 1.5; font-size: 14px; }
+    .fig-note b { color: var(--ink); }
+    .explain.four { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 1100px) { .explain.four { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 920px) { .explain.four, .params-grid.two.even { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .bar-row { grid-template-columns: 78px 1fr 48px; gap: 8px; font-size: 13px; } }
+
+    .check.inline { margin: 0; align-self: center; }
+    .sel-row { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sel-row b { color: var(--ink); }
+    .verdict { margin-top: 8px; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; color: #334155; border: 1px solid var(--line); background: #f8fafc; }
+    .verdict.good { background: #f0fdf4; border-color: rgba(22, 163, 74, 0.35); }
+    .verdict.warn { background: #fefce8; border-color: rgba(202, 138, 4, 0.35); }
+    .verdict.bad { background: #fef2f2; border-color: rgba(220, 38, 38, 0.35); }
+    .race-banner { padding: 11px 14px; border-radius: 14px; font-weight: 700; font-size: 14px; border: 1px solid var(--line); background: #f8fafc; }
+    .race-banner.rand { background: #eff6ff; border-color: rgba(37, 99, 235, 0.35); color: #1e3a8a; }
+    .race-banner.grid { background: #fff7ed; border-color: rgba(234, 88, 12, 0.35); color: #9a3412; }
+    .table-wrap { overflow-x: auto; margin-top: 14px; }
+    table.cost { border-collapse: collapse; width: 100%; max-width: 760px; font-size: 15px; font-variant-numeric: tabular-nums; }
+    table.cost th, table.cost td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    table.cost th { color: var(--muted); font-size: 13px; font-weight: 700; }
+    table.cost tr:last-child td { color: var(--bad); font-weight: 700; }
+    .fig-note a, .footer-note a, .mini-card a { color: var(--accent); }
+    .side-notes button { justify-self: start; }
+
+    .toolbar + .toolbar { margin-top: -6px; }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .mini-table th, .mini-table td { padding: 6px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+    .mini-table th:first-child { text-align: left; }
+    .mini-table tr:first-child th { color: var(--muted); font-weight: 700; }
+    table.cost th.on, table.cost td.on { background: #eff6ff; color: var(--ink); }
+    table.cost tr:last-child td { color: inherit; font-weight: 400; }
+    table.cost tr:last-child td.on { color: var(--ink); }
+
+    .table-wrap.tight { margin-top: 0; }
+    .mini-table td.hot { color: var(--accent); font-weight: 800; }
+    .mini-table th { white-space: nowrap; }
+    table.cost tr.on td { background: #eff6ff; }
+    table.cost .swatch { display: inline-block; vertical-align: -1px; margin-right: 6px; }
+    .warn-text { color: var(--bad); }
+    button:disabled { opacity: 0.45; cursor: default; }
+
+    .mini-table td.off, table.cost td.off { color: var(--bad); font-weight: 700; }
+    .mini-table th { white-space: normal; }
+    #hist { margin-top: 12px; }
+    @media (max-width: 600px) { .toolbar .seg { display: flex; flex-wrap: wrap; max-width: 100%; } .toolbar .seg button { flex: 1 1 auto; } }
+
+    .params-grid.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 14px; }
+    @media (max-width: 1000px) { .params-grid.three { grid-template-columns: 1fr; } }
+    .params-grid.three canvas { width: 100%; height: auto; }
+    #sweep { width: 100%; height: auto; margin-top: 6px; }
+    .legend.small { font-size: 12px; margin-top: 6px; }
+    button.full { width: 100%; margin-top: 12px; }
+
+    #pca { width: 100%; height: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; }
+    .status { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .multi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+    .multi canvas { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .multi .fig-note { text-align: center; margin-top: 4px; }
+    @media (max-width: 920px) { .multi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .seg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .hint-inline { color: var(--muted); font-size: 13px; }
+    table.calc { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 8px; }
+    table.calc td { border: 1px solid var(--line); padding: 6px 4px; text-align: center; }
+    table.calc td.pos { background: #dbeafe; }
+    table.calc td.neg { background: #fee2e2; }
+    .calc-sum { margin: 8px 0 0; font-size: 14px; }
+    #pool { display: block; margin-top: 8px; width: 144px !important; height: 144px !important; background: #e2e8f0; }
+    .cnn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 14px; }
+    .cnn-grid canvas { width: 100%; height: auto; }
+    @media (max-width: 920px) { .cnn-grid { grid-template-columns: 1fr; } }
+    table.cost td.sub { color: var(--muted); font-size: 13px; }
+    .pred { display: grid; gap: 8px; margin-top: 8px; }
+    .pred-row { display: grid; grid-template-columns: 80px 1fr 46px; align-items: center; gap: 10px; font-size: 14px; }
+    .pred-row .bar { height: 14px; background: #f1f5f9; border-radius: 7px; overflow: hidden; }
+    .pred-row .bar i { display: block; height: 100%; background: #93c5fd; }
+    .pred-row.best .bar i { background: #2563eb; }
+    .pred-row.best span, .pred-row.best b { color: var(--ink); font-weight: 800; }
+    .pred-row b { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .sc-desc { margin: 10px 0 0; font-size: 15px; color: var(--ink); line-height: 1.5; min-height: 46px; }
+    .mon-controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+    @media (max-width: 1000px) { .mon-controls { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px) { .mon-controls { grid-template-columns: 1fr; } }
+    .control-head.today { margin-top: 4px; } .control-head.today label { font-size: 14px; }
+    .canvas-scroll { overflow-x: auto; margin-top: 10px; border: 1px solid var(--line); border-radius: 14px; background: #f8fafc; }
+    .canvas-scroll canvas { width: 100%; min-width: 760px; height: auto; display: block; }
+    table.monitors td, table.tests td { color: var(--ink); font-size: 14px; }
+    table.monitors .good, table.monitors .bad, table.monitors .warn, table.monitors .muted { font-weight: 700; }
+    .good { color: #047857; } .bad { color: var(--bad); } .warn { color: #b45309; } .muted { color: var(--muted); font-weight: 500 !important; }
+    table.tests th { text-align: center; } table.tests th small { font-weight: 500; color: var(--muted); }
+    table.tests td { text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+    table.tests td.good { background: #ecfdf5; } table.tests td.warn { background: #fffbeb; } table.tests td.bad { background: #fef2f2; }
+    table.tests td:first-child { text-align: left; }
+    .scroll-hint { display: none; font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+    @media (max-width: 800px) { .scroll-hint { display: block; } }
+    .ctl-group { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .toolbar .hint-inline { margin-left: 4px; }
+    table.threats td { vertical-align: top; color: var(--ink); font-size: 14px; line-height: 1.45; }
+    .tools { margin: 14px 0 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: #f8fafc; font-size: 14px; line-height: 1.6; color: var(--ink); }
+    .tools > b:first-child { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .tools dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+    .tools dt { font-weight: 700; } .tools dd { margin: 0; color: #334155; }
+    @media (max-width: 600px) { .tools dl { grid-template-columns: 1fr; } .tools dd { margin-bottom: 6px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="eyebrow" href="index.html#advanced">← Interactive ML · MLOps and production</a>
+    <h1>Model monitoring: how do you know your model has stopped working?</h1>
+    <p class="hero-copy">
+      A model can fail in production without a single error message. Run a loan model for 90 days through four scenarios, watch the
+      monitors a real team would have, and see which ones notice, how quickly, and which ones raise false alarms.
+    </p>
+  </header>
+
+  <main>
+    <section class="card params">
+      <div class="params-head">
+        <h2>1. Ninety days of a loan-default model</h2>
+        <p>The model predicts whether an applicant will default, from their income and debt ratio. Whether they actually default is only known later, after the label delay. Pick what happens on day 40.</p>
+      </div>
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Scenario">
+          <button data-sc="quiet">Nothing changes</button><button data-sc="data" aria-pressed="true">New kind of applicant</button><button data-sc="concept">Economy changes</button><button data-sc="bug">Upstream bug</button>
+        </div>
+        <button id="play" class="primary">▶ Play the 90 days</button>
+      </div>
+      <p class="sc-desc" id="scDesc"></p>
+      <div class="mon-controls">
+        <div class="control">
+          <div class="chart-title">Applications per day</div>
+          <div class="seg" role="group" aria-label="Applications per day"><button data-n="100">100</button><button data-n="500" aria-pressed="true">500</button><button data-n="2000">2,000</button></div>
+        </div>
+        <div class="control">
+          <div class="chart-title">Outcomes known after</div>
+          <div class="seg" role="group" aria-label="Label delay"><button data-delay="0">0 days</button><button data-delay="7">7</button><button data-delay="30" aria-pressed="true">30</button><button data-delay="60">60</button></div>
+        </div>
+        <div class="control">
+          <div class="control-head"><label for="psiThr">Drift alert when PSI is above</label><span class="value" id="psiThrV"></span></div>
+          <input id="psiThr" type="range" min="0.05" max="0.5" step="0.01" value="0.2" />
+        </div>
+        <div class="control">
+          <div class="control-head"><label for="accThr">Accuracy alert when it drops by</label><span class="value" id="accThrV"></span></div>
+          <input id="accThr" type="range" min="1" max="10" step="0.5" value="3" />
+        </div>
+      </div>
+      <div class="control-head today"><label for="today">Today: day <b id="todayV"></b></label></div>
+      <input id="today" type="range" min="0" max="89" step="1" value="89" />
+      <div class="canvas-scroll"><canvas id="dash" width="1100" height="640" aria-label="Drift, predictions and accuracy over 90 days"></canvas></div>
+      <p class="scroll-hint">← Scroll the chart sideways to see all 90 days →</p>
+      <div class="table-wrap"><table class="cost monitors" id="monTable"></table></div>
+      <p class="fig-note" id="monNote"></p>
+      <div class="tools"><b>Tools people use</b>
+        <dl>
+          <dt>Drift and performance reports</dt><dd>Evidently, NannyML, whylogs and WhyLabs, Alibi Detect, Arize, Fiddler</dd>
+          <dt>Built into cloud platforms</dt><dd>SageMaker Model Monitor, Vertex AI Model Monitoring, Azure Machine Learning model monitoring, Databricks Lakehouse Monitoring</dd>
+          <dt>Estimating accuracy without labels</dt><dd>NannyML (confidence-based performance estimation, the dashed line above)</dd>
+          <dt>Dashboards and alerts</dt><dd>Prometheus and Grafana, Datadog, PagerDuty or Slack alerts</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>2. Which drift test should raise the alarm?</h2>
+        <p>
+          Two common ways to compare today's inputs with the training data: a statistical test (here the Kolmogorov–Smirnov test, which
+          asks “is there any difference at all?”) and a size measure (PSI, which asks “how big is the difference?”). Each cell is the share of
+          simulated days that raise an alert. The harmless shift moves the feature by 0.05 standard deviations; the real one by 0.5.
+        </p>
+      </div>
+      <div class="toolbar">
+        <span class="ctl-group"><span class="hint-inline">KS test alerts when p is below</span>
+          <div class="seg" role="group" aria-label="KS p-value threshold"><button data-p="0.05">0.05</button><button data-p="0.01" aria-pressed="true">0.01</button><button data-p="0.001">0.001</button></div></span>
+        <span class="ctl-group"><span class="hint-inline">PSI alerts above</span>
+          <div class="seg" role="group" aria-label="PSI threshold"><button data-psi="0.1" aria-pressed="true">0.1</button><button data-psi="0.2">0.2</button><button data-psi="0.25">0.25</button></div></span>
+      </div>
+      <div class="table-wrap"><table class="cost tests" id="testTable"><tbody><tr><td>Simulating…</td></tr></tbody></table></div>
+      <p class="fig-note" id="testNote"></p>
+      <div class="tools"><b>Tools people use</b>
+        <code>scipy.stats.ks_2samp</code> and <code>scipy.stats.chi2_contingency</code> for tests; PSI is standard in credit risk, and Wasserstein
+        or Jensen–Shannon distances are common elsewhere. <b>Evidently</b> picks a method by data type and sample size (a test for small samples, a
+        distance for large ones); <b>Alibi Detect</b> and <b>NannyML</b> add multivariate drift detection.
+      </div>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>3. What to monitor, from the server up</h2>
+        <p>Model problems are only one layer. Most teams watch all of these, starting with the cheapest and fastest signals.</p>
+      </div>
+      <div class="table-wrap"><table class="cost threats">
+        <thead><tr><th>Layer</th><th>What to watch</th><th>How fast it tells you</th><th>Tools people use</th></tr></thead>
+        <tbody>
+          <tr><td><b>Service health</b></td><td>Latency (p50, p99), error rate, requests per second, memory</td><td>Seconds</td><td>Prometheus, Grafana, Datadog, OpenTelemetry</td></tr>
+          <tr><td><b>Data quality</b></td><td>Missing values, out-of-range values, schema changes, row counts</td><td>Minutes</td><td>Great Expectations, Pandera, Soda, whylogs</td></tr>
+          <tr><td><b>Drift</b></td><td>Input and prediction distributions compared with training data</td><td>Hours to days (needs enough data)</td><td>Evidently, NannyML, Alibi Detect, WhyLabs, Arize, SageMaker Model Monitor</td></tr>
+          <tr><td><b>Model performance</b></td><td>Accuracy, calibration and errors by group, once true outcomes arrive</td><td>Days to months (the label delay)</td><td>Evidently, NannyML, MLflow, Arize, Fiddler</td></tr>
+          <tr><td><b>Business outcome</b></td><td>Approval rate, losses, complaints, revenue</td><td>Days to weeks</td><td>BI dashboards (Looker, Metabase, Tableau), experimentation platforms</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="explain four">
+      <article class="mini-card">
+        <h2>Data drift vs concept drift</h2>
+        <p><b>Data drift</b>: the inputs change. <b>Concept drift</b>: the link between inputs and outcome changes. Input monitors only see the first; concept drift shows up only in true outcomes.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Labels arrive late</h2>
+        <p>Whether a loan defaults takes months to learn. Until then, drift and prediction monitors are early warnings, and confidence-based estimates help only when the inputs, not the rules, changed.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Not every drift matters</h2>
+        <p>A drift alert means “look”, not “retrain”. In the new-applicant scenario the inputs move a lot, yet accuracy holds. Check performance and business impact before acting.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Avoid alert fatigue</h2>
+        <p>Thresholds that fire every week get ignored. Tune them on quiet periods, alert on sizes that matter, and send each alert with the chart that explains it.</p>
+      </article>
+    </section>
+
+    <section class="callout">
+      <h2>Try these experiments</h2>
+      <ol>
+        <li><b>Economy changes, outcomes after 30 days.</b> Every input monitor stays quiet. Only real accuracy catches it, about a month late. Try 60 days.</li>
+        <li><b>Upstream bug.</b> Input drift fires on day 40, and the estimated accuracy goes up: the model is very sure and very wrong.</li>
+        <li><b>New kind of applicant.</b> Drift alarms fire, but accuracy holds. Should anyone be woken up?</li>
+        <li><b>Nothing changes, 100 applications a day, PSI threshold 0.1.</b> Count the false alarms. Then raise the threshold or the traffic.</li>
+        <li><b>In section 2,</b> compare the KS test at 100,000 rows a day: it flags the harmless shift almost every day.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">Monitor inputs, predictions and outcomes</span>
+        <span class="pill">Labels arrive late</span>
+        <span class="pill">Concept drift hides from input monitors</span>
+        <span class="pill">Alert on sizes that matter</span>
+        <span class="pill">Tune thresholds on quiet periods</span>
+      </div>
+      <p class="aside-note">For the hands-on, event-by-event version with delayed fraud labels, see <a href="realtime-ml/realtime-ml-5-monitoring.html">Find out when the model is wrong</a> in the real-time ML series.</p>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: everything is simulated in your browser. Applicants have a log-normal income and a logit-normal debt ratio; default follows
+      a logistic model, which the deployed model matches exactly before day 40. PSI (population stability index) uses 10 bins cut at the training
+      deciles. Real accuracy is a 7-day rolling average, known only once the outcomes arrive; the baseline is days 0–29. Estimated accuracy is the
+      average of the model's confidence in its own prediction. Section 2 compares each day's sample with 50,000 training rows.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      const $ = id => document.getElementById(id);
+      function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+      function gauss(r) { const u = Math.max(r(), 1e-12), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+      const sig = z => 1 / (1 + Math.exp(-z));
+      const M = { b0: -0.4, bi: -1.4, bd: 3.2 }, zInc = inc => (Math.log(Math.max(inc, 1e-6)) - Math.log(45)) / 0.45;
+      function world(sc, day) {
+        const w = { mu: Math.log(45), dmu: -0.5, b0: M.b0, bi: M.bi, bd: M.bd, scale: 1 }, t = Math.max(0, Math.min(1, (day - 40) / 10));
+        if (sc === 'data') { w.mu -= 0.3 * t; w.dmu += 0.35 * t; }
+        if (sc === 'concept') { w.b0 += 0.9 * t; w.bi *= 1 - 0.6 * t; w.bd += 1.5 * t; }
+        if (sc === 'bug' && day >= 40) w.scale = 1000;
+        return w;
+      }
+      function applicant(r, w) { const inc = Math.exp(w.mu + 0.45 * gauss(r)), d = sig(w.dmu + 0.6 * gauss(r)); return { inc: inc * w.scale, d, y: r() < sig(w.b0 + w.bi * zInc(inc) + w.bd * (d - 0.38)) ? 1 : 0 }; }
+      const score = a => sig(M.b0 + M.bi * zInc(a.inc) + M.bd * (a.d - 0.38));
+      const edgesOf = (v, k = 10) => { const s = Float64Array.from(v).sort(); return [...Array(k - 1)].map((_, i) => s[Math.floor((i + 1) * s.length / k)]); };
+      function hist(v, e) { const h = new Array(e.length + 1).fill(0); for (const x of v) { let lo = 0, hi = e.length; while (lo < hi) { const m = (lo + hi) >> 1; if (x >= e[m]) lo = m + 1; else hi = m; } h[lo]++; } return h.map(c => c / v.length); }
+      function psi(e, a) { let s = 0; for (let i = 0; i < e.length; i++) { const E = Math.max(e[i], 1e-4), A = Math.max(a[i], 1e-4); s += (A - E) * Math.log(A / E); } return s; }
+
+      // reference (training) data
+      const REF = (() => { const r = rng(11), A = [...Array(20000)].map(() => applicant(r, world('quiet', 0))); const S = A.map(score);
+        const E = { inc: edgesOf(A.map(a => a.inc)), d: edgesOf(A.map(a => a.d)), s: edgesOf(S) };
+        return { E, H: { inc: hist(A.map(a => a.inc), E.inc), d: hist(A.map(a => a.d), E.d), s: hist(S, E.s) } }; })();
+      const cache = {};
+      function simulate(sc, n) {
+        const key = sc + n; if (cache[key]) return cache[key];
+        const r = rng(5), days = [];
+        for (let day = 0; day < 90; day++) {
+          const w = world(sc, day), A = []; for (let i = 0; i < n; i++) A.push(applicant(r, w));
+          const S = A.map(score); let ok = 0, conf = 0, flag = 0;
+          A.forEach((a, i) => { const p = S[i] > 0.5 ? 1 : 0; if (p === a.y) ok++; conf += Math.max(S[i], 1 - S[i]); flag += p; });
+          days.push({ pInc: psi(REF.H.inc, hist(A.map(a => a.inc), REF.E.inc)), pD: psi(REF.H.d, hist(A.map(a => a.d), REF.E.d)), pS: psi(REF.H.s, hist(S, REF.E.s)), acc: ok / n, est: conf / n, flag: flag / n });
+        }
+        days.forEach((d, i) => { const w = days.slice(Math.max(0, i - 6), i + 1); d.acc7 = w.reduce((a, x) => a + x.acc, 0) / w.length; d.est7 = w.reduce((a, x) => a + x.est, 0) / w.length; });
+        const base = days.slice(0, 30), avg = k => base.reduce((a, x) => a + x[k], 0) / 30;
+        return (cache[key] = { days, baseAcc: avg('acc'), baseEst: avg('est'), baseFlag: avg('flag') });
+      }
+      const DESC = {
+        quiet: 'Nothing changes. The world stays exactly like the training data, so any alert is a false alarm.',
+        data: 'From day 40, a marketing campaign brings in applicants with lower incomes and more debt. Who defaults, given income and debt, stays the same. This is data drift.',
+        concept: 'From day 40, interest rates rise. The same applicant now defaults more often, especially with high debt. The inputs look exactly as before. This is concept drift.',
+        bug: 'On day 40, an upstream change starts sending income in euros instead of thousands of euros (45,000 instead of 45). Every applicant now looks rich.',
+      };
+      let sc = 'data', n = 500, delay = 30, today = 89, playing = null;
+
+      function monitors(S) {
+        const thr = +$('psiThr').value, drop = +$('accThr').value / 100, D = S.days;
+        const first = (f, lag = 0) => { for (let d = 0; d < 90; d++) if (d + lag <= today && f(D[d], d)) return d + lag; return null; };
+        return [
+          { name: 'Input drift: income', needs: 'inputs', day: first(x => x.pInc > thr) },
+          { name: 'Input drift: debt ratio', needs: 'inputs', day: first(x => x.pD > thr) },
+          { name: 'Prediction drift (PSI of scores)', needs: 'predictions', day: first(x => x.pS > thr) },
+          { name: 'Estimated accuracy (from confidence)', needs: 'predictions', acc: true, day: first((x, d) => d >= 6 && x.est7 < S.baseEst - drop) },
+          { name: 'Real accuracy (7-day average)', acc: true, needs: `true outcomes, ${delay} days later`, day: first((x, d) => d >= 6 && x.acc7 < S.baseAcc - drop, delay) },
+        ];
+      }
+      function render() {
+        $('psiThrV').textContent = (+$('psiThr').value).toFixed(2); $('accThrV').textContent = (+$('accThr').value).toFixed(1) + ' pts'; $('todayV').textContent = today; $('today').value = today;
+        $('scDesc').textContent = DESC[sc];
+        const S = simulate(sc, n), mons = monitors(S);
+        draw(S, mons);
+        const start = sc === 'quiet' ? null : 40;
+        $('monTable').innerHTML = '<thead><tr><th>Monitor</th><th>Needs</th><th>First alert</th><th>' + (start ? 'After the change' : 'Verdict') + '</th></tr></thead><tbody>' +
+          mons.map(m => {
+            let when = m.day === null ? '<span class="muted">No alert yet</span>' : `Day ${m.day}`, verdict;
+            if (!start) verdict = m.day === null ? '<span class="good">Quiet, correctly</span>' : '<span class="bad">False alarm</span>';
+            else if (m.day === null && sc === 'bug' && m.name.includes('debt')) verdict = '<span class="good">Quiet, correctly: this input is unaffected</span>';
+            else if (m.day === null && sc === 'bug' && m.name.includes('Estimated')) verdict = '<span class="bad">Missed: it went up, not down</span>';
+            else if (m.day === null && sc === 'data' && m.acc) verdict = '<span class="good">Quiet, correctly: accuracy held</span>';
+            else if (m.day === null) verdict = today < 40 ? '<span class="muted">The change hasn’t started</span>' : '<span class="bad">Missed so far</span>';
+            else if (m.day < 40) verdict = '<span class="bad">False alarm before the change</span>';
+            else verdict = `<span class="${m.day - 40 <= 3 ? 'good' : 'warn'}">${m.day - 40 === 0 ? 'Same day' : (m.day - 40) + (m.day - 40 === 1 ? ' day' : ' days')}</span>`;
+            return `<tr><td><b>${m.name}</b></td><td>${m.needs}</td><td>${when}</td><td>${verdict}</td></tr>`;
+          }).join('') + '</tbody>';
+        const D = S.days, late = D.slice(60), avg = k => late.reduce((a, x) => a + x[k], 0) / late.length, pc = v => (v * 100).toFixed(1) + '%';
+        const notes = {
+          quiet: `Accuracy stays near ${pc(S.baseAcc)}. With ${n.toLocaleString()} applications a day, daily PSI wobbles by itself; a low threshold turns that noise into alarms.`,
+          data: `Inputs and predictions shift a lot, and the share predicted to default goes from ${pc(S.baseFlag)} to ${pc(avg('flag'))}. But accuracy holds (${pc(S.baseAcc)} before, ${pc(avg('acc'))} after day 60) because the rules didn't change. The alarm is real; the model is fine. The business, with many more rejections, may not be.`,
+          concept: `Accuracy falls from ${pc(S.baseAcc)} to ${pc(avg('acc'))}, yet inputs, predictions and the confidence estimate (${pc(avg('est'))}) all look normal. Only true outcomes reveal it, ${delay} days late.`,
+          bug: `The model now predicts almost nobody will default (${pc(avg('flag'))} flagged), and accuracy drops to ${pc(avg('acc'))}. Estimated accuracy rises to ${pc(avg('est'))}: the model is very sure, and very wrong. Input checks catch it the same day.`,
+        };
+        $('monNote').textContent = notes[sc];
+      }
+      function draw(S, mons) {
+        const cv = $('dash'), c = cv.getContext('2d'), W = cv.width, H = cv.height, L = 70, R = 200, D = S.days;
+        c.clearRect(0, 0, W, H);
+        const X = d => L + d / 89 * (W - L - R), panels = [[16, 180], [228, 380], [430, 600]];
+        const thr = +$('psiThr').value, drop = +$('accThr').value / 100;
+        c.font = '12px Inter, system-ui, sans-serif';
+        // shared: change start and x axis
+        panels.forEach(([t, b]) => {
+          c.fillStyle = '#fff'; c.fillRect(L, t, W - L - R, b - t);
+          if (sc !== 'quiet') { c.fillStyle = 'rgba(220,38,38,0.06)'; c.fillRect(X(40), t, X(89) - X(40), b - t); }
+          if (today < 89) { c.fillStyle = 'rgba(241,245,249,0.9)'; c.fillRect(X(today), t, X(89) - X(today), b - t); }
+          c.strokeStyle = '#e2e8f0'; c.strokeRect(L, t, W - L - R, b - t);
+        });
+        c.fillStyle = '#64748b'; c.textAlign = 'center';
+        for (let d = 0; d <= 90; d += 10) if (Math.abs(X(Math.min(d, 89)) - X(today)) > 34) c.fillText('day ' + d, X(Math.min(d, 89)), H - 18);
+        if (sc !== 'quiet') { c.fillStyle = '#b91c1c'; c.textAlign = 'left'; c.font = '700 12px Inter, system-ui, sans-serif'; c.fillText('change starts', X(40) + 4, 12); c.font = '12px Inter, system-ui, sans-serif'; }
+        const line = (pts, col, dash = [], w = 2) => { c.strokeStyle = col; c.lineWidth = w; c.setLineDash(dash); c.beginPath(); let s = false; pts.forEach(p => { if (!p) { s = false; return; } s ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); s = true; }); c.stroke(); c.setLineDash([]); c.lineWidth = 1; };
+        const label = (txt, y, col) => { c.fillStyle = col; c.textAlign = 'left'; c.font = '700 12px Inter, system-ui, sans-serif'; c.fillText(txt, W - R + 10, y); c.font = '12px Inter, system-ui, sans-serif'; };
+        const title = (txt, t) => { c.fillStyle = '#0f172a'; c.textAlign = 'left'; c.font = '700 13px Inter, system-ui, sans-serif'; c.fillText(txt, L + 8, t + 16); c.font = '12px Inter, system-ui, sans-serif'; };
+        const alertAt = (m, x, y, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x, y - 9); c.lineTo(x - 6, y - 18); c.lineTo(x + 6, y - 18); c.fill(); };
+        // panel 1: PSI
+        { const [t, b] = panels[0], top = Math.max(0.5, thr * 2), Y = v => b - Math.min(v, top) / top * (b - t - 24);
+          c.fillStyle = '#64748b'; c.textAlign = 'right'; [0, top / 2, top].forEach(v => c.fillText(v.toFixed(2), L - 8, Y(v) + 4));
+          c.strokeStyle = '#dc2626'; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(L, Y(thr)); c.lineTo(W - R, Y(thr)); c.stroke(); c.setLineDash([]);
+          const show = d => d <= today;
+          [['pInc', '#2563eb', 'income'], ['pD', '#7c3aed', 'debt ratio']].forEach(([k, col, lab], j) => {
+            line(D.map((x, d) => show(d) ? [X(d), Y(x[k])] : null), col);
+            const m = mons[j]; if (m.day !== null) alertAt(m, X(m.day), Y(D[m.day][k]), col);
+            label(lab + (D[Math.min(today, 89)][k] > top ? ' (off chart)' : ''), t + 30 + j * 18, col);
+          });
+          c.fillStyle = '#dc2626'; c.textAlign = 'left'; c.fillText('alert line', W - R + 10, Math.max(t + 70, Math.min(b - 4, Y(thr) + 4)));
+          title('Input drift (PSI against training data)', t); }
+        // panel 2: share predicted to default
+        { const [t, b] = panels[1], Y = v => b - v * (b - t - 24);
+          c.fillStyle = '#64748b'; c.textAlign = 'right'; [0, 0.5, 1].forEach(v => c.fillText(Math.round(v * 100) + '%', L - 8, Y(v) + 4));
+          line(D.map((x, d) => d <= today ? [X(d), Y(x.flag)] : null), '#0f766e');
+          const m = mons[2]; if (m.day !== null) alertAt(m, X(m.day), Y(D[m.day].flag), '#0f766e');
+          label('predicted to default', t + 30, '#0f766e'); c.fillStyle = '#64748b'; c.font = '11px Inter, system-ui, sans-serif'; c.fillText('alerts on the PSI', W - R + 10, t + 46); c.fillText('of the scores', W - R + 10, t + 60);
+          title('Predictions: share of applicants predicted to default', t); }
+        // panel 3: accuracy
+        { const [t, b] = panels[2], lo = 0.35, hi = 1, Y = v => b - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (b - t - 24);
+          c.fillStyle = '#64748b'; c.textAlign = 'right'; [0.4, 0.6, 0.8, 1].forEach(v => c.fillText(Math.round(v * 100) + '%', L - 8, Y(v) + 4));
+          const known = today - delay;
+          if (delay > 0) { const x0 = X(Math.max(0, known)); c.fillStyle = 'rgba(148,163,184,0.18)'; c.fillRect(x0, t, X(today) - x0, b - t); if (X(today) - x0 > 90) { c.fillStyle = '#64748b'; c.textAlign = 'center'; c.fillText('outcomes not known yet', (x0 + X(today)) / 2, b - 8); } }
+          c.strokeStyle = '#94a3b8'; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(L, Y(S.baseAcc)); c.lineTo(W - R, Y(S.baseAcc)); c.stroke();
+          c.strokeStyle = '#dc2626'; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(L, Y(S.baseAcc - drop)); c.lineTo(W - R, Y(S.baseAcc - drop)); c.stroke(); c.setLineDash([]);
+          line(D.map((x, d) => d <= today ? [X(d), Y(x.est7)] : null), '#f59e0b', [6, 4]);
+          line(D.map((x, d) => d <= known ? [X(d), Y(x.acc7)] : null), '#0f172a', [], 2.5);
+          const me = mons[3]; if (me.day !== null) alertAt(me, X(me.day), Y(D[me.day].est7), '#f59e0b');
+          const ma = mons[4]; if (ma.day !== null) { const d0 = ma.day - delay; alertAt(ma, X(d0), Y(D[d0].acc7), '#0f172a'); }
+          label('real accuracy', t + 30, '#0f172a'); label('estimated accuracy', t + 48, '#b45309');
+          c.fillStyle = '#dc2626'; c.textAlign = 'left'; c.fillText('alert line', W - R + 10, t + 70); c.fillStyle = '#64748b'; c.fillText('(baseline − ' + (drop * 100).toFixed(1) + ' pts)', W - R + 10, t + 86);
+          title('Accuracy (7-day average)', t); }
+        // today line
+        c.strokeStyle = '#0f172a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X(today), 16); c.lineTo(X(today), 600); c.stroke(); c.lineWidth = 1;
+        c.fillStyle = '#0f172a'; c.textAlign = 'center'; c.font = '700 11px Inter, system-ui, sans-serif'; c.fillText('today: day ' + today, Math.min(X(today), W - R - 10), H - 18); c.font = '12px Inter, system-ui, sans-serif';
+        c.fillStyle = '#64748b'; c.textAlign = 'left'; c.fillText('▼ = first alert', 6, H - 2);
+      }
+      const press = (sel, b) => document.querySelectorAll(sel).forEach(o => o.setAttribute('aria-pressed', o === b));
+      document.querySelectorAll('[data-sc]').forEach(b => b.addEventListener('click', () => { sc = b.dataset.sc; press('[data-sc]', b); render(); }));
+      document.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => { n = +b.dataset.n; press('[data-n]', b); render(); }));
+      document.querySelectorAll('[data-delay]').forEach(b => b.addEventListener('click', () => { delay = +b.dataset.delay; press('[data-delay]', b); render(); }));
+      ['psiThr', 'accThr'].forEach(id => $(id).addEventListener('input', render));
+      $('today').addEventListener('input', () => { today = +$('today').value; render(); });
+      $('play').addEventListener('click', () => { clearInterval(playing); today = 0; render(); playing = setInterval(() => { today++; render(); if (today >= 89) clearInterval(playing); }, 70); });
+      render();
+
+      // ================= 2. KS vs PSI =================
+      function ksP(A, B) { let i = 0, j = 0, D = 0; while (i < A.length && j < B.length) { const v = Math.min(A[i], B[j]); while (i < A.length && A[i] <= v) i++; while (j < B.length && B[j] <= v) j++; D = Math.max(D, Math.abs(i / A.length - j / B.length)); }
+        const ne = A.length * B.length / (A.length + B.length), l = (Math.sqrt(ne) + 0.12 + 0.11 / Math.sqrt(ne)) * D; let p = 0; for (let k = 1; k < 100; k++) p += 2 * (k % 2 ? 1 : -1) * Math.exp(-2 * k * k * l * l); return Math.max(0, Math.min(1, p)); }
+      const NS = [100, 1000, 10000, 100000], SH = [0, 0.05, 0.5], T2 = {};
+      const r2 = rng(3), ref = Float64Array.from({ length: 50000 }, () => gauss(r2)).sort(), E2 = edgesOf(ref), H2 = hist(ref, E2);
+      const jobs = []; NS.forEach(nn => SH.forEach(sh => jobs.push([nn, sh])));
+      let jj = 0;
+      (function tick() {
+        const t0 = performance.now();
+        while (jj < jobs.length && performance.now() - t0 < 40) {
+          const [nn, sh] = jobs[jj], days = nn >= 100000 ? 12 : 30, res = [];
+          for (let d = 0; d < days; d++) { const x = Float64Array.from({ length: nn }, () => gauss(r2) + sh).sort(); res.push([ksP(ref, x), psi(H2, hist(x, E2))]); }
+          T2[nn + '|' + sh] = res; jj++;
+        }
+        if (jj < jobs.length) setTimeout(tick, 0); else renderTests();
+      })();
+      let pThr = 0.01, psiThr2 = 0.1;
+      function renderTests() {
+        if (jj < jobs.length) return;
+        const rate = (nn, sh, k) => { const res = T2[nn + '|' + sh]; return res.filter(([p, s]) => k === 'ks' ? p < pThr : s > psiThr2).length / res.length; };
+        const cell = (v, want) => { const cls = want ? (v > 0.8 ? 'good' : v > 0.4 ? 'warn' : 'bad') : (v < 0.1 ? 'good' : v < 0.4 ? 'warn' : 'bad'); return `<td class="${cls}">${Math.round(v * 100)}%</td>`; };
+        let h = '<thead><tr><th rowspan="2">Rows per day</th><th colspan="2">No change<br><small>alerts are false alarms</small></th><th colspan="2">Harmless shift (0.05 SD)<br><small>alerts are noise</small></th><th colspan="2">Real shift (0.5 SD)<br><small>alerts are wanted</small></th></tr><tr>' + '<th>KS test</th><th>PSI</th>'.repeat(3) + '</tr></thead><tbody>';
+        NS.forEach(nn => { h += `<tr><td><b>${nn.toLocaleString()}</b></td>`; SH.forEach((sh, k) => { h += cell(rate(nn, sh, 'ks'), k === 2) + cell(rate(nn, sh, 'psi'), k === 2); }); h += '</tr>'; });
+        $('testTable').innerHTML = h + '</tbody>';
+        const ksBig = rate(100000, 0.05, 'ks'), psiSmall = rate(100, 0, 'psi'), ksSmallReal = rate(100, 0.5, 'ks');
+        $('testNote').innerHTML = `With 100,000 rows a day, the KS test flags the harmless shift on ${Math.round(ksBig * 100)}% of days: with enough data, every tiny difference is “significant”. With 100 rows, PSI raises false alarms on ${Math.round(psiSmall * 100)}% of quiet days, because 10 bins of 10 rows are noisy, while the KS test catches the real shift on ${Math.round(ksSmallReal * 100)}% of days. Pick the method for the amount of data you have, and alert on a size that matters.`;
+      }
+      document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { pThr = +b.dataset.p; press('[data-p]', b); renderTests(); }));
+      document.querySelectorAll('[data-psi]').forEach(b => b.addEventListener('click', () => { psiThr2 = +b.dataset.psi; press('[data-psi]', b); renderTests(); }));
+    })();
+  </script>
+</body>
+</html>
