@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- INCLUDE: head.html -->
+  <title>ML System Architecture: Pipelines, Feature Stores and Serving | Interactive ML</title>
+  <meta name="description" content="An interactive map of a production ML system: data, feature, training and serving pipelines. Compare batch and online designs, trace a prediction, and see what breaks when a component fails." />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --path: #db2777;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    a.eyebrow:hover { color: var(--ink); border-color: #cbd5e1; }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap { padding: 18px; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    #plot { cursor: crosshair; touch-action: none; }
+    #plot.is3d { cursor: grab; }
+    #plot.dragging { cursor: grabbing; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #f1f5f9;
+    }
+    .seg button {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+    .seg button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .canvas-hint {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    select { padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .presets button {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+    .status .dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status b { display: block; }
+    .status span { color: var(--muted); font-size: 14px; }
+    .status.good .dot { background: var(--good); }
+    .status.warn .dot { background: var(--warn); }
+    .status.bad .dot { background: var(--bad); }
+    .status.run .dot { background: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .chart-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .chart-title small { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0 18px 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .params { margin-top: 22px; padding: 22px; }
+    .params-head h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+    .params-head p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 900px; }
+    .params-head p.aside-note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .aside-note a { color: var(--accent); font-weight: 700; }
+    .formula-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .params-grid figure {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+    .params-grid figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .params-grid figcaption small { color: var(--muted); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .formula {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p, .callout li {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 900px;
+    }
+    .callout ol { margin: 8px 0 0; padding-left: 22px; }
+    .callout li b { color: var(--ink); }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .footer-note a { color: var(--accent); }
+
+    @media (max-width: 920px) {
+      .app, .explain, .params-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    #plot { cursor: crosshair; }
+    .seg-wide { display: flex; }
+    .seg-wide button { flex: 1; }
+    .fits { display: grid; gap: 8px; }
+    .fit-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f8fafc;
+      font-size: 14px;
+    }
+    .fit-row.on { border-color: rgba(37, 99, 235, 0.4); background: #eff6ff; }
+    .fit-row b { display: block; }
+    .fit-row span:not(.swatch) { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .fit-row em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #deltaControl.dim { opacity: 0.55; }
+    .race-note { margin: 0; color: var(--muted); font-size: 12px; }
+    .params + .params { margin-top: 22px; }
+    .params-grid.two { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+    .side-notes { display: grid; gap: 12px; }
+    .side-notes p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .side-notes p b { color: var(--ink); }
+    .side-notes p.aside-note {
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .params-head a { color: var(--accent); font-weight: 700; }
+    @media (max-width: 920px) { .params-grid.two { grid-template-columns: 1fr; } }
+
+    .control-head.mt { margin-top: 12px; margin-bottom: 4px; }
+    .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--ink); cursor: pointer; }
+    .check input { accent-color: var(--accent); margin: 0; }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .metric { padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: #f8fafc; min-width: 0; }
+    .metric span { font-weight: 800; color: var(--accent); font-size: 13px; letter-spacing: 0.02em; }
+    .metric b { display: block; font-size: 24px; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; }
+    .metric small { color: var(--muted); font-size: 12px; line-height: 1.3; display: block; }
+    .metric.neg { border-color: rgba(220, 38, 38, 0.4); background: #fef2f2; }
+    .metric.neg b { color: var(--bad); }
+    .params-grid.two.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bars { display: grid; gap: 12px; margin: 8px 0 4px; }
+    .bar-row { display: grid; grid-template-columns: 116px 1fr 62px; gap: 10px; align-items: center; font-size: 14px; }
+    .bar-label { font-weight: 700; color: var(--ink); }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 22px; border-radius: 8px; background: #f1f5f9; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 8px; transition: width 0.15s; }
+    .bar-fill.grey { background: #94a3b8; }
+    .bar-fill.blue { background: #2563eb; }
+    .bar-fill.red { background: #dc2626; }
+    .stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: #f1f5f9; }
+    .stack i { display: block; height: 100%; background: #fca5a5; border-right: 1px solid #fff; transition: width 0.15s; }
+    .stack i.big { background: #ea580c; }
+    .fig-note { margin: 12px 0 0; color: var(--muted); line-height: 1.5; font-size: 14px; }
+    .fig-note b { color: var(--ink); }
+    .explain.four { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 1100px) { .explain.four { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 920px) { .explain.four, .params-grid.two.even { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .bar-row { grid-template-columns: 78px 1fr 48px; gap: 8px; font-size: 13px; } }
+
+    .check.inline { margin: 0; align-self: center; }
+    .sel-row { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sel-row b { color: var(--ink); }
+    .verdict { margin-top: 8px; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; color: #334155; border: 1px solid var(--line); background: #f8fafc; }
+    .verdict.good { background: #f0fdf4; border-color: rgba(22, 163, 74, 0.35); }
+    .verdict.warn { background: #fefce8; border-color: rgba(202, 138, 4, 0.35); }
+    .verdict.bad { background: #fef2f2; border-color: rgba(220, 38, 38, 0.35); }
+    .race-banner { padding: 11px 14px; border-radius: 14px; font-weight: 700; font-size: 14px; border: 1px solid var(--line); background: #f8fafc; }
+    .race-banner.rand { background: #eff6ff; border-color: rgba(37, 99, 235, 0.35); color: #1e3a8a; }
+    .race-banner.grid { background: #fff7ed; border-color: rgba(234, 88, 12, 0.35); color: #9a3412; }
+    .table-wrap { overflow-x: auto; margin-top: 14px; }
+    table.cost { border-collapse: collapse; width: 100%; max-width: 760px; font-size: 15px; font-variant-numeric: tabular-nums; }
+    table.cost th, table.cost td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    table.cost th { color: var(--muted); font-size: 13px; font-weight: 700; }
+    table.cost tr:last-child td { color: var(--bad); font-weight: 700; }
+    .fig-note a, .footer-note a, .mini-card a { color: var(--accent); }
+    .side-notes button { justify-self: start; }
+
+    .toolbar + .toolbar { margin-top: -6px; }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .mini-table th, .mini-table td { padding: 6px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+    .mini-table th:first-child { text-align: left; }
+    .mini-table tr:first-child th { color: var(--muted); font-weight: 700; }
+    table.cost th.on, table.cost td.on { background: #eff6ff; color: var(--ink); }
+    table.cost tr:last-child td { color: inherit; font-weight: 400; }
+    table.cost tr:last-child td.on { color: var(--ink); }
+
+    .table-wrap.tight { margin-top: 0; }
+    .mini-table td.hot { color: var(--accent); font-weight: 800; }
+    .mini-table th { white-space: nowrap; }
+    table.cost tr.on td { background: #eff6ff; }
+    table.cost .swatch { display: inline-block; vertical-align: -1px; margin-right: 6px; }
+    .warn-text { color: var(--bad); }
+    button:disabled { opacity: 0.45; cursor: default; }
+
+    .mini-table td.off, table.cost td.off { color: var(--bad); font-weight: 700; }
+    .mini-table th { white-space: normal; }
+    #hist { margin-top: 12px; }
+    @media (max-width: 600px) { .toolbar .seg { display: flex; flex-wrap: wrap; max-width: 100%; } .toolbar .seg button { flex: 1 1 auto; } }
+
+    .params-grid.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 14px; }
+    @media (max-width: 1000px) { .params-grid.three { grid-template-columns: 1fr; } }
+    .params-grid.three canvas { width: 100%; height: auto; }
+    #sweep { width: 100%; height: auto; margin-top: 6px; }
+    .legend.small { font-size: 12px; margin-top: 6px; }
+    button.full { width: 100%; margin-top: 12px; }
+
+    #pca { width: 100%; height: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; }
+    .status { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .multi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+    .multi canvas { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .multi .fig-note { text-align: center; margin-top: 4px; }
+    @media (max-width: 920px) { .multi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .seg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .hint-inline { color: var(--muted); font-size: 13px; }
+    table.calc { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 8px; }
+    table.calc td { border: 1px solid var(--line); padding: 6px 4px; text-align: center; }
+    table.calc td.pos { background: #dbeafe; }
+    table.calc td.neg { background: #fee2e2; }
+    .calc-sum { margin: 8px 0 0; font-size: 14px; }
+    #pool { display: block; margin-top: 8px; width: 144px !important; height: 144px !important; background: #e2e8f0; }
+    .cnn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 14px; }
+    .cnn-grid canvas { width: 100%; height: auto; }
+    @media (max-width: 920px) { .cnn-grid { grid-template-columns: 1fr; } }
+    table.cost td.sub { color: var(--muted); font-size: 13px; }
+    .pred { display: grid; gap: 8px; margin-top: 8px; }
+    .pred-row { display: grid; grid-template-columns: 80px 1fr 46px; align-items: center; gap: 10px; font-size: 14px; }
+    .pred-row .bar { height: 14px; background: #f1f5f9; border-radius: 7px; overflow: hidden; }
+    .pred-row .bar i { display: block; height: 100%; background: #93c5fd; }
+    .pred-row.best .bar i { background: #2563eb; }
+    .pred-row.best span, .pred-row.best b { color: var(--ink); font-weight: 800; }
+    .pred-row b { text-align: right; font-variant-numeric: tabular-nums; }
+
+    #diagram { width: 100%; height: auto; display: block; }
+    .diagram-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .scroll-hint { display: none; color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+    @media (max-width: 760px) { #diagram { min-width: 720px; } .scroll-hint { display: block; } }
+    #diagram .lane { font: 800 11px Inter, system-ui, sans-serif; fill: #94a3b8; letter-spacing: 0.08em; }
+    #diagram .node { cursor: pointer; }
+    #diagram .node:focus { outline: none; }
+    #diagram .node:focus rect, #diagram .node:hover rect { stroke: #2563eb; }
+    #diagram .nt { font: 800 15px Inter, system-ui, sans-serif; fill: #0f172a; text-anchor: middle; }
+    #diagram .ns { font: 500 12px Inter, system-ui, sans-serif; fill: #64748b; text-anchor: middle; }
+    .seg-col { display: grid; width: 100%; }
+    .seg-col button { text-align: left; }
+    .steps { margin: 12px 0 0; padding-left: 22px; color: var(--muted); font-size: 14px; min-height: 0; }
+    .steps li { margin: 4px 0; transition: color .2s; }
+    .steps li.now { color: #db2777; font-weight: 700; }
+    .steps li.done { color: var(--ink); }
+    .dtext { margin: 6px 0 8px; font-size: 14px; color: var(--ink); line-height: 1.5; }
+    button.danger { border-color: #fca5a5; background: #fef2f2; color: #b91c1c; }
+    .failbox { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fff7ed; border: 1px solid #fed7aa; font-size: 13px; line-height: 1.5; }
+    .failbox p { margin: 4px 0; }
+    .warn-text { color: #b45309; }
+    table.cost th.on, table.cost td.on { background: #eff6ff; color: var(--ink); }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="eyebrow" href="index.html#advanced">← Interactive ML · ML systems design</a>
+    <h1>ML system architecture: the parts around the model</h1>
+    <p class="hero-copy">
+      In a real product the model is one small box. Around it sit pipelines that collect data, build features, train and check
+      new versions, serve predictions and watch how they do. Pick a use case, follow a request through the system, and break a
+      part to see what depends on it.
+    </p>
+  </header>
+
+  <main>
+    <section class="app">
+      <div class="card">
+        <div class="canvas-wrap">
+          <div class="diagram-scroll">
+            <svg id="diagram" viewBox="0 0 900 545" role="img" aria-label="Diagram of an ML system: data, training and serving lanes"></svg>
+          </div>
+          <p class="scroll-hint">← Scroll sideways to see the whole diagram →</p>
+          <p class="canvas-hint">Click any component to see what it does and what happens if it fails. Dashed arrows are the feedback loop.</p>
+        </div>
+        <div class="toolbar">
+          <button class="primary" data-trace="predict">▶ Trace a prediction</button>
+          <button data-trace="update">▶ Trace a model update</button>
+          <button data-trace="feedback">▶ Trace the feedback loop</button>
+        </div>
+        <ol class="steps" id="steps"></ol>
+      </div>
+
+      <aside class="card controls">
+        <div class="control">
+          <div class="control-head"><label>Use case</label></div>
+          <div class="seg seg-col" role="group" aria-label="Use case">
+            <button data-preset="email" aria-pressed="false">Weekly recommendation email</button>
+            <button data-preset="search" aria-pressed="false">Search ranking</button>
+            <button data-preset="fraud" aria-pressed="true">Fraud check at checkout</button>
+          </div>
+        </div>
+        <div class="control">
+          <div class="control-head"><label>How predictions are made</label></div>
+          <div class="seg seg-wide" role="group" aria-label="Serving">
+            <button data-serve="batch">Ahead of time (batch)</button>
+            <button data-serve="online">On request (online)</button>
+          </div>
+          <div class="control-head mt"><label>How fresh the features are</label></div>
+          <div class="seg seg-wide" role="group" aria-label="Freshness">
+            <button data-fresh="daily">Updated daily</button>
+            <button data-fresh="stream">Real time (event stream)</button>
+          </div>
+          <p class="hint warn-text" id="combo"></p>
+        </div>
+        <div class="control" id="detail"></div>
+      </aside>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>What this design gives you</h2>
+        <p>The same model, three ways to run it. Times are typical orders of magnitude, not measurements: your numbers depend on the model, the hardware and the network.</p>
+      </div>
+      <div class="table-wrap"><table class="cost" id="summary"></table></div>
+    </section>
+
+    <section class="explain four">
+      <article class="mini-card">
+        <h2>Two loops</h2>
+        <p>The <b>training loop</b> runs offline on a schedule: data → features → model → checks → registry. The <b>serving loop</b> runs when users show up. They meet in two places: the model registry and the feature store.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Batch or online?</h2>
+        <p>If you know who will need a prediction and they can wait a day, compute everything ahead of time: simpler and cheaper. Go online when the prediction depends on the request itself, like a search query or a basket.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Training–serving skew</h2>
+        <p>If training and serving compute features in different code, the live model sees different inputs from the ones it learned on. A feature store avoids that by serving the same values to both.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Start simple</h2>
+        <p>Every box is something to build, run and fix. Begin with batch predictions and daily features; add an online service and an event stream only when the product needs them.</p>
+      </article>
+    </section>
+
+    <section class="callout">
+      <h2>Try these experiments</h2>
+      <ol>
+        <li><b>Trace a prediction</b> for each use case and compare the paths. The email never calls the model while the user waits; the fraud check calls it on every purchase.</li>
+        <li><b>Pick “Ahead of time” with “Real time”.</b> The event stream keeps features fresh, but predictions are only computed nightly, so the freshness is wasted.</li>
+        <li><b>Click the feature store and press “What if it fails?”.</b> Count how much turns orange in online mode, then in batch mode.</li>
+        <li><b>Click evaluation and fail it.</b> Nothing stops working, which is exactly the danger: a worse model can ship silently.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">The model is a small part</span>
+        <span class="pill">Batch first, online when needed</span>
+        <span class="pill">Feature store prevents skew</span>
+        <span class="pill">Registry makes rollback easy</span>
+        <span class="pill">Log everything for the next model</span>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: tool names are common examples, not recommendations. To build a small version of the online design step by step,
+      with a live prediction API, an event stream, monitoring and automatic retraining, follow the
+      <a href="realtime-ml/realtime-ml.html">real-time ML series</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      const NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('diagram');
+      const COLX = [90, 270, 450, 630, 810], ROWY = [100, 280, 450], BW = 150, BH = 58;
+      const N = {
+        sources: { c: 0, r: 0, t: 'Business data', s: 'orders, clicks, payments', what: 'Everything the model learns from: orders, clicks, payments, sensor readings. Usually owned by other teams’ systems.', tools: 'Product databases, app logs, third-party APIs', fail: 'No new data arrives. Training runs on old data and features go stale.', fix: 'Alert on data volume and freshness; agree schema contracts with the teams that own the data.' },
+        stream: { c: 1, r: 0, t: 'Event stream', s: 'events within seconds', when: c => c.fresh === 'stream', what: 'Carries each event within seconds of it happening, so features can reflect what a user just did.', tools: 'Kafka, Kinesis, Pub/Sub', fail: 'Real-time features stop updating and the model keeps scoring stale values.', fix: 'Monitor consumer lag; fall back to the daily features.', link: ['realtime-ml/realtime-ml-3-event-stream.html', 'Write everything down as events'] },
+        warehouse: { c: 2, r: 0, t: 'Data warehouse', s: 'the full history', what: 'Keeps the whole history in one place for analysis and training.', tools: 'BigQuery, Snowflake, files on S3', fail: 'Feature and training pipelines have nothing to read. Live predictions keep working on the last features.', fix: 'Partitioned tables and pipelines that can re-run for a missed day.' },
+        featpipe: { c: 3, r: 0, t: 'Feature pipeline', s: 'raw data → model inputs', what: 'Turns raw data into model inputs, such as averages, counts and encodings, on a schedule.', tools: 'Airflow, dbt, Spark', fail: 'Features stop refreshing or come out wrong. A silent bug here hurts every model that uses them.', fix: 'Validate each run (ranges, missing values, distributions) before publishing.', link: ['feature-scaling.html', 'Feature scaling'] },
+        featstore: { c: 4, r: 0, t: 'Feature store', s: 'shared by both loops', what: 'Serves the same feature values to training (full history) and to live predictions (latest values), so the model sees the same inputs in both places.', tools: 'Feast, Tecton, or a database plus a cache', fail: 'Predictions can’t get their inputs. The service must fall back to defaults or a simpler model.', fix: 'A replicated low-latency store, and sensible default values for every feature.', link: ['realtime-ml/realtime-ml-4-live-features.html', 'Give the model fresh facts'] },
+        training: { c: 2, r: 1, t: 'Training pipeline', s: 'fits a new model', what: 'Pulls features and labels, trains a model, and records the data, code and settings it used.', tools: 'scikit-learn, PyTorch, run by a scheduler', fail: 'No new model. The current one keeps serving and slowly goes out of date.', fix: 'Alert on failed runs; the previous model stays in place.', link: ['grid-search.html', 'Grid search'] },
+        evaluation: { c: 3, r: 1, t: 'Evaluation', s: 'is it better?', what: 'Scores the new model on held-out data and compares it with the one in production before anything ships.', tools: 'Test sets, cross-validation, a release gate', fail: 'Nothing visibly breaks, so a worse model can reach users without anyone noticing.', fix: 'An automatic release gate: block deployment unless the new model beats the current one.', link: ['realtime-ml/realtime-ml-8-release-gate.html', 'Protect the model from bad lessons'] },
+        registry: { c: 4, r: 1, t: 'Model registry', s: 'versioned models', what: 'Stores every approved model with its metrics and lineage, so you can deploy, compare and roll back.', tools: 'MLflow, cloud model registries', fail: 'You can’t ship a new model or roll back quickly to a known good one.', fix: 'Keep the registry backed up; serving keeps the model it already loaded.' },
+        app: { c: 0, r: 2, t: 'Product', s: 'page, email, checkout', what: 'Where predictions get used. The product decides what to do with a score: show, rank, block, send.', tools: 'Web and mobile apps, email systems', fail: 'Not part of the ML system, but it must cope with a slow or missing prediction.', fix: 'Time-outs and a fallback answer, such as a rule or popular items.' },
+        monitoring: { c: 1, r: 2, t: 'Monitoring', s: 'drift, errors, accuracy', what: 'Watches latency, errors, input drift and live accuracy; alerts people or triggers retraining when they slip.', tools: 'Prometheus, Grafana, Evidently', fail: 'Problems go unnoticed until users or the business notice them.', fix: 'Monitor the monitor: alert when metrics stop arriving.', link: ['realtime-ml/realtime-ml-5-monitoring.html', 'Find out when the model is wrong'] },
+        logs: { c: 2, r: 2, t: 'Prediction logs', s: 'what was predicted', what: 'Records each prediction, the features used and, later, what actually happened.', tools: 'Event stream, warehouse tables', fail: 'You can’t measure live accuracy or build the next training set from real usage.', fix: 'Log asynchronously so a logging problem never slows a prediction.' },
+        service: { c: 3, r: 2, t: 'Model service', s: 'answers each request', when: c => c.serve === 'online', what: 'Receives a request, fetches features, runs the model and replies, usually in tens of milliseconds.', tools: 'FastAPI, BentoML, cloud endpoints, Kubernetes', fail: 'Users get no prediction at all; the product must fall back on something.', fix: 'Several copies behind a load balancer, and a time-out with a fallback answer.', link: ['realtime-ml/realtime-ml-2-prediction-api.html', 'Answer while the customer waits'] },
+        batch: { c: 3, r: 2, t: 'Batch scoring', s: 'scores everyone nightly', when: c => c.serve === 'batch', what: 'Runs the model for every user or item on a schedule and saves the answers.', tools: 'Spark, a scheduled Python job', fail: 'Yesterday’s predictions stay in use, which is usually fine for a while.', fix: 'Alert if a run is missed; keep the previous results.' },
+        cache: { c: 4, r: 2, t: 'Prediction store', s: 'precomputed answers', when: c => c.serve === 'batch', what: 'Holds the precomputed predictions so the product can look one up in a few milliseconds.', tools: 'Redis, DynamoDB, a database table', fail: 'The product has no predictions to show.', fix: 'Replicate it; serve popular items or a default when a lookup fails.' }
+      };
+      // edges: [from, to, condition, waypoints, feedback?]
+      const E = [
+        ['sources', 'warehouse', null, [[90, 40], [450, 40]]],
+        ['sources', 'stream', c => c.fresh === 'stream'],
+        ['stream', 'warehouse', c => c.fresh === 'stream'],
+        ['stream', 'featstore', c => c.fresh === 'stream', [[270, 170], [810, 170]]],
+        ['warehouse', 'featpipe'], ['featpipe', 'featstore'],
+        ['featstore', 'training'], ['training', 'evaluation'], ['evaluation', 'registry'],
+        ['registry', 'service', c => c.serve === 'online'], ['featstore', 'service', c => c.serve === 'online'],
+        ['app', 'service', c => c.serve === 'online', [[90, 505], [630, 505]]],
+        ['service', 'logs', c => c.serve === 'online'],
+        ['registry', 'batch', c => c.serve === 'batch'], ['featstore', 'batch', c => c.serve === 'batch'], ['batch', 'cache', c => c.serve === 'batch'],
+        ['app', 'cache', c => c.serve === 'batch', [[90, 525], [810, 525]]],
+        ['app', 'logs', c => c.serve === 'batch', [[90, 505], [450, 505]]],
+        ['logs', 'monitoring', null, null, true], ['monitoring', 'training', null, null, true],
+        ['logs', 'warehouse', null, [[362, 450], [362, 100]], true]
+      ];
+      const PRESETS = { email: { serve: 'batch', fresh: 'daily' }, search: { serve: 'online', fresh: 'daily' }, fraud: { serve: 'online', fresh: 'stream' } };
+      let cfg = { ...PRESETS.fraud }, selected = 'featstore', failing = false, tracing = 0;
+
+      const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
+      const pos = id => [COLX[N[id].c], ROWY[N[id].r]];
+      const active = id => !N[id].when || N[id].when(cfg);
+      const edgeOn = e => (!e[2] || e[2](cfg)) && active(e[0]) && active(e[1]);
+      function clip([cx, cy], [tx, ty]) { // where the line from a box centre toward (tx,ty) leaves the box
+        const dx = tx - cx, dy = ty - cy, sx = dx ? (BW / 2) / Math.abs(dx) : Infinity, sy = dy ? (BH / 2) / Math.abs(dy) : Infinity, s = Math.min(sx, sy);
+        return [cx + dx * s, cy + dy * s];
+      }
+      function edgePath(e) {
+        const a = pos(e[0]), b = pos(e[1]), via = e[3] || [];
+        const pts = [clip(a, via[0] || b), ...via, clip(b, via.length ? via[via.length - 1] : a)];
+        return 'M' + pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' L');
+      }
+      function downstream(id) {
+        const out = new Set(), stack = [id];
+        while (stack.length) { const x = stack.pop(); E.forEach(e => { if (!e[4] && edgeOn(e) && e[0] === x && !out.has(e[1])) { out.add(e[1]); stack.push(e[1]); } }); }
+        if (N[id] && (id === 'service' || id === 'cache')) out.add('app');
+        return out;
+      }
+      let edgeEls = {};
+      function draw() {
+        svg.innerHTML = '';
+        const defs = el('defs', {});
+        [['arr', '#64748b'], ['arrRed', '#dc2626']].forEach(([id, c]) => { const m = el('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs); el('path', { d: 'M0,0 L10,5 L0,10 z', fill: c }, m); });
+        [['Data', 50, 95], ['Training (offline)', 230, 95], ['Serving (online)', 400, 95]].forEach(([t, y, h], i) => {
+          el('rect', { x: 4, y, width: 892, height: h, rx: 14, fill: ['#f8fafc', '#faf5ff', '#f0f9ff'][i], stroke: '#eef2f7' });
+          const tx = el('text', { x: 14, y: y + 16, class: 'lane' }); tx.textContent = t.toUpperCase();
+        });
+        const bad = failing ? downstream(selected) : new Set();
+        edgeEls = {};
+        E.forEach(e => {
+          if (!edgeOn(e)) return;
+          const hit = failing && (e[0] === selected || bad.has(e[0])) && !e[4];
+          const p = el('path', { d: edgePath(e), fill: 'none', stroke: hit ? '#dc2626' : e[4] ? '#a78bfa' : '#94a3b8', 'stroke-width': 2, 'stroke-dasharray': e[4] ? '6 5' : 'none', 'marker-end': hit ? 'url(#arrRed)' : 'url(#arr)' });
+          edgeEls[e[0] + '>' + e[1]] = p;
+        });
+        Object.keys(N).forEach(id => {
+          if (!active(id)) return;
+          const [x, y] = pos(id), n = N[id], isSel = id === selected;
+          const fill = failing && id === selected ? '#fee2e2' : bad.has(id) ? '#ffedd5' : '#fff';
+          const stroke = failing && id === selected ? '#dc2626' : bad.has(id) ? '#f97316' : isSel ? '#2563eb' : '#cbd5e1';
+          const g = el('g', { class: 'node', tabindex: 0, role: 'button', 'aria-label': n.t });
+          el('rect', { x: x - BW / 2, y: y - BH / 2, width: BW, height: BH, rx: 12, fill, stroke, 'stroke-width': isSel || bad.has(id) ? 2.5 : 1.5 }, g);
+          const t1 = el('text', { x, y: y - 3, class: 'nt' }, g); t1.textContent = n.t;
+          const t2 = el('text', { x, y: y + 15, class: 'ns' }, g); t2.textContent = n.s;
+          g.addEventListener('click', () => { selected = id; failing = false; draw(); detail(); });
+          g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selected = id; failing = false; draw(); detail(); } });
+        });
+      }
+      function detail() {
+        const n = N[selected], box = document.getElementById('detail');
+        if (!active(selected)) { box.innerHTML = '<p class="hint">Click a component in the diagram.</p>'; return; }
+        const bad = [...downstream(selected)].filter(active).map(id => N[id].t);
+        box.innerHTML = `<div class="chart-title">${n.t}</div><p class="dtext">${n.what}</p><p class="hint"><b>Common tools:</b> ${n.tools}</p>` +
+          `<button id="failBtn" class="${failing ? 'danger' : ''}">${failing ? '✓ Back to normal' : '⚠ What if it fails?'}</button>` +
+          (failing ? `<div class="failbox"><p><b>Impact:</b> ${n.fail}</p>${bad.length ? `<p><b>Affected downstream:</b> ${bad.join(', ')}.</p>` : '<p><b>Affected downstream:</b> nothing directly, which is why it can fail silently.</p>'}<p><b>Usual safeguard:</b> ${n.fix}</p></div>` : '') +
+          (n.link ? `<p class="hint">Hands-on: <a href="${n.link[0]}">${n.link[1]}</a></p>` : '');
+        document.getElementById('failBtn').addEventListener('click', () => { failing = !failing; draw(); detail(); });
+      }
+
+      // ---------- traces ----------
+      function traceSteps(kind) {
+        if (kind === 'predict') {
+          if (cfg.serve === 'batch') return [
+            ['registry', 'batch', 'Every night, the scoring job loads the approved model.'],
+            ['featstore', 'batch', 'It reads the latest features for every user.'],
+            ['batch', 'cache', 'It saves a prediction for everyone in the prediction store.'],
+            ['app', 'cache', 'When a user shows up, the product just looks up their prediction: a few milliseconds, and the model is never called.'],
+            ['app', 'logs', 'What was shown, and what the user did next, is logged.']];
+          const s = [];
+          if (cfg.fresh === 'stream') s.push(['sources', 'stream', 'Before the request: the user’s latest actions flow into the event stream.'], ['stream', 'featstore', 'Within seconds they update the user’s features in the online store.']);
+          return s.concat([
+            ['app', 'service', 'The product sends a request with its details, such as the basket or the search query.'],
+            ['featstore', 'service', 'The service fetches the user’s latest features and runs the model.'],
+            ['service', 'app', 'The answer goes back, typically within tens of milliseconds.'],
+            ['service', 'logs', 'The request, the features and the prediction are logged.']]);
+        }
+        if (kind === 'update') return [
+          ['sources', 'warehouse', 'New data lands in the warehouse.'], ['warehouse', 'featpipe', 'The feature pipeline runs on the schedule.'],
+          ['featpipe', 'featstore', 'Fresh features are published to the feature store.'], ['featstore', 'training', 'Training reads the feature history and the labels.'],
+          ['training', 'evaluation', 'The new model is scored on held-out data and compared with the current one.'], ['evaluation', 'registry', 'Only if it wins is it registered as a new version.'],
+          cfg.serve === 'online' ? ['registry', 'service', 'The service switches to the new version, ideally on a small share of traffic first.'] : ['registry', 'batch', 'Tonight’s scoring run picks up the new version.']];
+        return [
+          [cfg.serve === 'online' ? 'service' : 'app', 'logs', 'Every prediction is logged; the real outcome (fraud or not, clicked or not) is added when it is known.'],
+          ['logs', 'monitoring', 'Monitoring compares predictions with outcomes and checks the inputs for drift.'],
+          ['logs', 'warehouse', 'Logged outcomes become labels for the next training set.'],
+          ['monitoring', 'training', 'When accuracy slips, monitoring triggers a retrain, and the update loop starts again.']];
+      }
+      function runTrace(kind) {
+        const id = ++tracing, steps = traceSteps(kind), list = document.getElementById('steps');
+        failing = false; draw(); detail();
+        list.innerHTML = steps.map(s => `<li>${s[2]}</li>`).join('');
+        const dot = el('circle', { r: 8, fill: '#db2777', stroke: '#fff', 'stroke-width': 2.5 });
+        let k = 0, t = 0;
+        (function tick() {
+          if (id !== tracing) { dot.remove(); return; }
+          const [a, b] = steps[k], fwd = edgeEls[a + '>' + b], path = fwd || edgeEls[b + '>' + a];
+          list.querySelectorAll('li').forEach((li, i) => li.className = i < k ? 'done' : i === k ? 'now' : '');
+          if (path) {
+            const L = path.getTotalLength(), d = (fwd ? t : 1 - t) * L, p = path.getPointAtLength(d);
+            dot.setAttribute('cx', p.x); dot.setAttribute('cy', p.y);
+            path.setAttribute('stroke', '#db2777'); path.setAttribute('stroke-width', 3.5);
+          }
+          t += 0.025;
+          if (t >= 1) { if (path) path.setAttribute('stroke-width', 2.5); t = 0; k++; }
+          if (k >= steps.length) { list.querySelectorAll('li').forEach(li => li.className = 'done'); setTimeout(() => { if (id === tracing) dot.remove(); }, 400); return; }
+          setTimeout(tick, 16);
+        })();
+      }
+      document.querySelectorAll('[data-trace]').forEach(b => b.addEventListener('click', () => runTrace(b.dataset.trace)));
+
+      // ---------- design summary ----------
+      const COLS = [['email', 'Weekly recommendation email'], ['search', 'Search ranking'], ['fraud', 'Fraud check at checkout']];
+      function facts(c) {
+        const on = c.serve === 'online', st = c.fresh === 'stream';
+        const parts = Object.keys(N).filter(id => !N[id].when || N[id].when(c)).length - 1;
+        return [
+          ['Prediction computed', on ? 'when the request arrives' : 'ahead of time, nightly'],
+          ['Time the product waits', on ? 'tens of milliseconds' : 'a few milliseconds (a lookup)'],
+          ['Can use the request itself (query, basket)', on ? 'yes' : 'no'],
+          ['Reacts to what the user did minutes ago', on && st ? 'yes' : 'no'],
+          ['Pieces to build and run (excluding the product)', parts],
+          ['Good fit for', on ? (st ? 'fraud checks, live recommendations: anything that depends on what just happened' : 'search ranking, pricing: needs the request but not second-fresh history') : st ? 'rarely sensible: fresh features are wasted if predictions are only made nightly' : 'emails, churn scores, forecasts: anything that can be computed ahead of time']
+        ];
+      }
+      function summary() {
+        const custom = !COLS.some(([k]) => PRESETS[k].serve === cfg.serve && PRESETS[k].fresh === cfg.fresh);
+        const cols = COLS.map(([k, n]) => [n, PRESETS[k], PRESETS[k].serve === cfg.serve && PRESETS[k].fresh === cfg.fresh]);
+        if (custom) cols.push(['Your combination', cfg, true]);
+        const F = cols.map(c => facts(c[1]));
+        document.getElementById('summary').innerHTML = `<thead><tr><th></th>${cols.map(c => `<th class="${c[2] ? 'on' : ''}">${c[0]}</th>`).join('')}</tr></thead><tbody>` +
+          F[0].map((row, i) => `<tr><td><b>${row[0]}</b></td>${F.map((f, j) => `<td class="${cols[j][2] ? 'on' : ''}">${f[i][1]}</td>`).join('')}</tr>`).join('') + '</tbody>';
+      }
+      function setCfg(c) {
+        cfg = { ...c }; tracing++; failing = false;
+        if (!active(selected)) selected = cfg.serve === 'online' ? 'service' : 'batch';
+        document.querySelectorAll('[data-serve]').forEach(b => b.setAttribute('aria-pressed', b.dataset.serve === cfg.serve));
+        document.querySelectorAll('[data-fresh]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fresh === cfg.fresh));
+        document.querySelectorAll('[data-preset]').forEach(b => b.setAttribute('aria-pressed', PRESETS[b.dataset.preset].serve === cfg.serve && PRESETS[b.dataset.preset].fresh === cfg.fresh));
+        document.getElementById('combo').textContent = cfg.serve === 'batch' && cfg.fresh === 'stream' ? 'Unusual combination: features update in seconds, but predictions are only made nightly.' : '';
+        document.getElementById('steps').innerHTML = '';
+        draw(); detail(); summary();
+      }
+      document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => setCfg(PRESETS[b.dataset.preset])));
+      document.querySelectorAll('[data-serve]').forEach(b => b.addEventListener('click', () => setCfg({ ...cfg, serve: b.dataset.serve })));
+      document.querySelectorAll('[data-fresh]').forEach(b => b.addEventListener('click', () => setCfg({ ...cfg, fresh: b.dataset.fresh })));
+      setCfg(cfg);
+    })();
+  </script>
+</body>
+</html>
