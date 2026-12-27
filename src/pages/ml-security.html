@@ -602,6 +602,11 @@
     table.threats td { vertical-align: top; color: var(--ink); font-size: 14px; line-height: 1.45; }
     table.threats tr:last-child td { font-weight: 400; }
     .toolbar .hint-inline { margin-left: 4px; }
+    .tools { margin: 14px 0 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: #f8fafc; font-size: 14px; line-height: 1.6; color: var(--ink); }
+    .tools > b:first-child { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .tools dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+    .tools dt { font-weight: 700; } .tools dd { margin: 0; color: #334155; }
+    @media (max-width: 600px) { .tools dl { grid-template-columns: 1fr; } .tools dd { margin-bottom: 6px; } }
   </style>
 </head>
 <body>
@@ -666,6 +671,7 @@
       </div>
       <canvas id="robust" width="1100" height="300" aria-label="Accuracy against attack strength for each model and attack"></canvas>
       <p class="fig-note" id="robustNote">Computing…</p>
+      <div class="tools"><b>Tools people use</b>To attack and test your own models: IBM's <b>Adversarial Robustness Toolbox</b> (ART), <b>Foolbox</b>, <b>torchattacks</b> and <b>CleverHans</b> for images; <b>TextAttack</b> for text; Microsoft's <b>Counterfit</b> for automating attacks. <b>RobustBench</b> compares how robust published models are.</div>
     </section>
 
     <section class="card params">
@@ -710,6 +716,7 @@
           <p class="fig-note" id="miaNote"></p>
         </div>
       </div>
+      <div class="tools"><b>Tools people use</b>To audit a model for membership leaks: <b>ML Privacy Meter</b> and the membership inference attacks in <b>ART</b>. To train with differential privacy: <b>Opacus</b> (PyTorch) and <b>TensorFlow Privacy</b>.</div>
     </section>
 
     <section class="card params">
@@ -718,14 +725,14 @@
         <p>The two attacks above are a small part of the picture. Most real incidents come from ordinary security gaps around the model.</p>
       </div>
       <div class="table-wrap"><table class="cost threats">
-        <thead><tr><th>Threat</th><th>What happens</th><th>Typical defenses</th></tr></thead>
+        <thead><tr><th>Threat</th><th>What happens</th><th>Typical defenses</th><th>Tools people use</th></tr></thead>
         <tbody>
-          <tr><td><b>Evasion</b> (adversarial examples)</td><td>Inputs crafted to be misclassified: a fraudster tweaks a transaction until it scores as safe.</td><td>Adversarial training, input checks, not relying on one model for high-stakes calls, human review near the threshold.</td></tr>
-          <tr><td><b>Data poisoning</b></td><td>Bad examples slipped into the training data teach the model a wrong rule or a hidden trigger.</td><td>Control and log who can add data, validate new data, watch for sudden metric shifts, keep data versioned so you can roll back.</td></tr>
-          <tr><td><b>Model stealing</b></td><td>Someone queries your API many times and trains a copy of your model from the answers.</td><td>Authentication, rate limits, returning labels or rounded scores instead of full probabilities, watching for unusual query patterns.</td></tr>
-          <tr><td><b>Privacy leaks</b></td><td>The model or its logs reveal who was in the data, or reproduce personal details.</td><td>Less overfitting, more data, differential privacy (training with clipped, noisy updates), keeping personal data out of logs.</td></tr>
-          <tr><td><b>Unsafe model files</b></td><td>Some model formats (such as Python pickles) can run code when loaded.</td><td>Load models only from trusted sources, prefer safe formats (such as safetensors or ONNX), scan dependencies.</td></tr>
-          <tr><td><b>Prompt injection</b> (LLM apps)</td><td>Text in a document or web page tells a language-model assistant to ignore its instructions.</td><td>Treat retrieved text as data, limit what tools the assistant can use, ask for confirmation before actions.</td></tr>
+          <tr><td><b>Evasion</b> (adversarial examples)</td><td>Inputs crafted to be misclassified: a fraudster tweaks a transaction until it scores as safe.</td><td>Adversarial training, input checks, not relying on one model for high-stakes calls, human review near the threshold.</td><td>ART, Foolbox, Counterfit</td></tr>
+          <tr><td><b>Data poisoning</b></td><td>Bad examples slipped into the training data teach the model a wrong rule or a hidden trigger.</td><td>Control and log who can add data, validate new data, watch for sudden metric shifts, keep data versioned so you can roll back.</td><td>Great Expectations, Pandera; DVC, lakeFS for data versions</td></tr>
+          <tr><td><b>Model stealing</b></td><td>Someone queries your API many times and trains a copy of your model from the answers.</td><td>Authentication, rate limits, returning labels or rounded scores instead of full probabilities, watching for unusual query patterns.</td><td>API gateways (Kong, AWS API Gateway), web application firewalls</td></tr>
+          <tr><td><b>Privacy leaks</b></td><td>The model or its logs reveal who was in the data, or reproduce personal details.</td><td>Less overfitting, more data, differential privacy (training with clipped, noisy updates), keeping personal data out of logs.</td><td>Opacus, TensorFlow Privacy; Microsoft Presidio to find personal data</td></tr>
+          <tr><td><b>Unsafe model files</b></td><td>Some model formats (such as Python pickles) can run code when loaded.</td><td>Load models only from trusted sources, prefer safe formats (such as safetensors or ONNX), scan dependencies.</td><td>safetensors, ONNX; ModelScan, picklescan</td></tr>
+          <tr><td><b>Prompt injection</b> (LLM apps)</td><td>Text in a document or web page tells a language-model assistant to ignore its instructions.</td><td>Treat retrieved text as data, limit what tools the assistant can use, ask for confirmation before actions.</td><td>garak, PyRIT (red-teaming scanners)</td></tr>
         </tbody>
       </table></div>
     </section>
