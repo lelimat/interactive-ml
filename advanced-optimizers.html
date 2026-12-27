@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+    // When you add a page to a homepage category, add its file name (without .html) here too.
+    (function () {
+      var groups = {
+        'Regression': ['linear-regression', 'regularization', 'polynomial'],
+        'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+        'Clustering': ['k-means', 'hclustering', 'dbscan'],
+        'Generalization & Trade-offs': ['bias-variance-trade-off'],
+        'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+        'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+        'Gradient Descent': ['gradient-descent', 'advanced-optimizers', 'loss-functions'],
+        'Deep Learning': ['backpropagation'],
+        'Getting Started': ['start-here'],
+        'Exercises': ['exercises']
+      };
+      var path = location.pathname;
+      var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+      var group = 'Other';
+      if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+      else if (page === '' || page === 'index') group = 'Homepage';
+      else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+      gtag('config', 'G-51FDLQBX48', { content_group: group });
+    })();
+  </script>
+  <title>Advanced Optimizers: Momentum, RMSprop and Adam | Interactive ML</title>
+  <meta name="description" content="Race gradient descent, Momentum, RMSprop and Adam on the same 3D loss surface. See why momentum smooths zigzags and adaptive optimizers escape saddle points." />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --path: #db2777;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    a.eyebrow:hover { color: var(--ink); border-color: #cbd5e1; }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap { padding: 18px; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    #plot { cursor: crosshair; touch-action: none; }
+    #plot.is3d { cursor: grab; }
+    #plot.dragging { cursor: grabbing; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #f1f5f9;
+    }
+    .seg button {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+    .seg button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .canvas-hint {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    select { padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .presets button {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+    .status .dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status b { display: block; }
+    .status span { color: var(--muted); font-size: 14px; }
+    .status.good .dot { background: var(--good); }
+    .status.warn .dot { background: var(--warn); }
+    .status.bad .dot { background: var(--bad); }
+    .status.run .dot { background: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .chart-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .chart-title small { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0 18px 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .params { margin-top: 22px; padding: 22px; }
+    .params-head h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+    .params-head p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 900px; }
+    .formula-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .params-grid figure {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+    .params-grid figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .params-grid figcaption small { color: var(--muted); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .formula {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p, .callout li {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 900px;
+    }
+    .callout ol { margin: 8px 0 0; padding-left: 22px; }
+    .callout li b { color: var(--ink); }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .footer-note a { color: var(--accent); }
+
+    @media (max-width: 920px) {
+      .app, .explain, .params-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .legend { gap: 8px 16px; }
+    .opt-toggle { cursor: pointer; user-select: none; }
+    .opt-toggle input { margin: 0; accent-color: var(--accent); }
+    .opt-toggle small { color: #94a3b8; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .race { display: grid; gap: 8px; }
+    .race-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f8fafc;
+      font-size: 14px;
+    }
+    .race-row b { display: block; }
+    .race-row span:not(.swatch) { color: var(--muted); font-size: 13px; }
+    .race-row em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .race-row.good { border-color: rgba(22, 163, 74, 0.35); background: #f0fdf4; }
+    .race-row.warn { border-color: rgba(202, 138, 4, 0.35); background: #fefce8; }
+    .race-row.bad { border-color: rgba(220, 38, 38, 0.35); background: #fef2f2; }
+    .race-row.off { opacity: 0.5; }
+    .race-note { margin: 0; color: var(--muted); font-size: 12px; }
+    .explain.four { grid-template-columns: repeat(2, 1fr); }
+    @media (max-width: 920px) { .explain.four { grid-template-columns: 1fr; } }
+    .dot-inline { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="eyebrow" href="index.html#optimization">← Interactive ML · Optimization</a>
+    <h1>Advanced optimizers: a race downhill</h1>
+    <p class="hero-copy">
+      Plain gradient descent takes the same kind of step everywhere. <b>Momentum</b>, <b>RMSprop</b> and
+      <b>Adam</b> change how each step is taken. Start all four from the same point on the same
+      loss surface and watch them race to the bottom.
+    </p>
+  </header>
+
+  <main>
+    <section class="app">
+      <div class="card">
+        <div class="canvas-wrap">
+          <canvas id="plot" width="760" height="520" aria-label="Loss surface with one path per optimizer"></canvas>
+          <p class="canvas-hint" id="canvasHint">Drag to rotate. Click or tap the surface to start every optimizer from that point.</p>
+        </div>
+
+        <div class="legend" id="optLegend" aria-label="Optimizers to show"></div>
+
+        <div class="toolbar">
+          <button id="play" class="primary">▶ Race</button>
+          <button id="step">Step once</button>
+          <button id="reset">Reset</button>
+          <div class="seg" role="group" aria-label="View">
+            <button data-view="3d" aria-pressed="true">3D</button>
+            <button data-view="top" aria-pressed="false">Top view</button>
+          </div>
+          <select id="surface" aria-label="Loss surface">
+            <option value="valley">Narrow valley</option>
+            <option value="banana">Banana valley (Rosenbrock)</option>
+            <option value="twomin">Two valleys</option>
+            <option value="saddle">Saddle point</option>
+          </select>
+        </div>
+      </div>
+
+      <aside class="card controls">
+        <div class="control">
+          <div class="control-head">
+            <label for="lrScale">Learning rates ×</label>
+            <span class="value" id="lrScaleValue"></span>
+          </div>
+          <input id="lrScale" type="range" min="0" max="100" step="1" />
+          <p class="hint">Each optimizer starts with a learning rate that suits this surface (shown next to its name). This slider scales all of them together.</p>
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="beta">Momentum (β)</label>
+            <span class="value" id="betaValue"></span>
+          </div>
+          <input id="beta" type="range" min="0" max="0.99" step="0.01" value="0.9" />
+          <p class="hint">How much of the previous step carries over. Used by Momentum and Adam. At 0, Momentum is plain gradient descent.</p>
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="noise">Gradient noise</label>
+            <span class="value" id="noiseValue"></span>
+          </div>
+          <input id="noise" type="range" min="0" max="1" step="0.05" value="0" />
+          <p class="hint">Real training estimates the gradient from a small batch of data (<b>stochastic</b> gradient descent), so every step is a little off.</p>
+        </div>
+
+        <div class="race" id="race" role="status" aria-live="polite"></div>
+
+        <div class="control">
+          <div class="chart-title">Loss after each step <small>above the minimum, log scale</small></div>
+          <canvas id="lossChart" width="320" height="170" aria-label="Loss after each step for each optimizer"></canvas>
+        </div>
+      </aside>
+    </section>
+
+    <section class="explain four">
+      <article class="mini-card">
+        <h2><span class="dot-inline" style="background:#0f172a"></span>Gradient descent</h2>
+        <p>Step straight downhill, scaled by the learning rate. One learning rate has to suit every direction, so in a narrow valley it is too big across the valley and too small along it.</p>
+        <p class="formula">w ← w − η · g</p>
+      </article>
+      <article class="mini-card">
+        <h2><span class="dot-inline" style="background:#ea580c"></span>Momentum</h2>
+        <p>A heavy ball rolling downhill. It keeps a running velocity, so steps that agree add up and steps that flip back and forth cancel. Its speed can carry it over small bumps.</p>
+        <p class="formula">v ← β·v + g<br />w ← w − η · v</p>
+      </article>
+      <article class="mini-card">
+        <h2><span class="dot-inline" style="background:#059669"></span>RMSprop</h2>
+        <p>Keeps a running average of each parameter's squared gradient and divides by its square root. Steep directions get smaller steps, flat directions get bigger ones.</p>
+        <p class="formula">s ← ρ·s + (1−ρ)·g²<br />w ← w − η · g / √s</p>
+      </article>
+      <article class="mini-card">
+        <h2><span class="dot-inline" style="background:#db2777"></span>Adam</h2>
+        <p>Momentum and RMSprop together, plus a correction for the first few steps when the averages are still near zero. It is the usual default for training neural networks.</p>
+        <p class="formula">m ← β·m + (1−β)·g<br />s ← ρ·s + (1−ρ)·g²<br />w ← w − η · m̂ / √ŝ</p>
+      </article>
+    </section>
+
+    <section class="callout">
+      <h2>Try these experiments</h2>
+      <ol>
+        <li><b>Narrow valley:</b> gradient descent zigzags across the valley. RMSprop and Adam rescale each direction, so they head almost straight for the bottom.</li>
+        <li><b>Banana valley:</b> momentum builds up speed along the curved floor and arrives several times sooner than gradient descent.</li>
+        <li><b>Two valleys:</b> only Momentum rolls over the hump into the lower valley. Now set β to 0 and race again: without its speed, it gets stuck like the others.</li>
+        <li><b>Saddle point:</b> the start sits on a ridge where the slope sideways is almost zero. Gradient descent lingers there; RMSprop and Adam blow up that tiny slope and escape quickly.</li>
+        <li><b>Gradient noise:</b> raise it to about 0.5. Every path gets shaky, and the optimizers with a running average are affected least.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">Same gradient, different steps</span>
+        <span class="pill">Momentum smooths zigzags</span>
+        <span class="pill">Adaptive steps per parameter</span>
+        <span class="pill">Adam is the common default</span>
+        <span class="pill">No optimizer wins everywhere</span>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: the formulas use ρ = 0.9 for RMSprop and ρ = 0.999 for Adam, and the momentum slider sets Adam's β too.
+      Each optimizer's learning rate was picked so that it does well on that surface, because comparing them with one shared
+      learning rate would mostly measure which one that number happens to suit. The two parameters w₁ and w₂ could be, for example, the slope and intercept of a
+      <a href="linear-regression.html">linear regression</a> line. Real networks have millions of parameters
+      instead of two, which is where per-parameter step sizes matter most. New to the basic idea? Start with
+      <a href="gradient-descent.html">gradient descent</a>, or see what the surface itself is made of in
+      <a href="loss-functions.html">loss functions</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      // ---------- Loss surfaces ----------
+      // lr: a learning rate that suits each optimizer on this surface.
+      const SURFACES = {
+        valley: {
+          f: (x, y) => 0.5 * (0.08 * x * x + 4 * y * y),
+          g: (x, y) => [0.08 * x, 4 * y],
+          box: [-3.5, 3.5, -2.4, 2.4], start: [-3.2, 1.7], min: [[0, 0]], maxIter: 300, zs: 20, ns: 1,
+          lr: { gd: 0.4, mom: 0.04, rms: 0.1, adam: 0.2 }
+        },
+        banana: {
+          f: (x, y) => Math.pow(1 - x, 2) + 5 * Math.pow(y - x * x, 2),
+          g: (x, y) => [-2 * (1 - x) - 20 * x * (y - x * x), 10 * (y - x * x)],
+          box: [-2.2, 2.2, -1, 2], start: [-1.7, 1.7], min: [[1, 1]], maxIter: 1000, zs: 1.5, ns: 3,
+          lr: { gd: 0.018, mom: 0.005, rms: 0.008, adam: 0.1 }
+        },
+        twomin: {
+          f: (x, y) => Math.pow(x * x - 2, 2) / 4 + y * y / 2 + 0.35 * x,
+          g: (x, y) => [x * (x * x - 2) + 0.35, y],
+          box: [-3.2, 3.2, -2.2, 2.2], start: [2.7, 1.6], min: [[-1.495, 0], [1.317, 0]], maxIter: 300, zs: 1.2, ns: 1,
+          lr: { gd: 0.06, mom: 0.02, rms: 0.05, adam: 0.1 }
+        },
+        saddle: {
+          f: (x, y) => 0.5 * x * x + Math.pow(y, 4) / 4 - y * y / 2,
+          g: (x, y) => [x, y * y * y - y],
+          box: [-3.2, 3.2, -1.8, 1.8], start: [-3, 0.000001], min: [[0, 1], [0, -1]], maxIter: 400, zs: 2, ns: 0.5,
+          lr: { gd: 0.1, mom: 0.02, rms: 0.05, adam: 0.15 }
+        }
+      };
+
+      const OPTS = [
+        { key: 'gd', name: 'Gradient descent', col: '#0f172a' },
+        { key: 'mom', name: 'Momentum', col: '#ea580c' },
+        { key: 'rms', name: 'RMSprop', col: '#059669' },
+        { key: 'adam', name: 'Adam', col: '#db2777' }
+      ];
+      const TOL = 1e-3;   // "reached the bottom" once the loss is this close to the lowest value
+
+      // ---------- Elements ----------
+      const plot = document.getElementById('plot');
+      const ctx = plot.getContext('2d');
+      const chart = document.getElementById('lossChart');
+      const cctx = chart.getContext('2d');
+      const surfaceSel = document.getElementById('surface');
+      const playBtn = document.getElementById('play');
+      const stepBtn = document.getElementById('step');
+      const resetBtn = document.getElementById('reset');
+      const lrScale = document.getElementById('lrScale');
+      const lrScaleValue = document.getElementById('lrScaleValue');
+      const betaIn = document.getElementById('beta');
+      const betaValue = document.getElementById('betaValue');
+      const noiseIn = document.getElementById('noise');
+      const noiseValue = document.getElementById('noiseValue');
+      const race = document.getElementById('race');
+      const legend = document.getElementById('optLegend');
+
+      const W = plot.width, H = plot.height;
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // ---------- State ----------
+      let S = SURFACES.valley;
+      let start = S.start.slice();
+      let timer = null;
+      let heat = null;
+      let runners = [];
+      const enabled = { gd: true, mom: true, rms: true, adam: true };
+
+      const SC_MIN = -1, SC_MAX = 1;   // ×0.1 to ×10, centre is exactly ×1
+      const getScale = () => Math.pow(10, SC_MIN + (SC_MAX - SC_MIN) * lrScale.value / 100);
+      lrScale.value = Math.round(100 * (0 - SC_MIN) / (SC_MAX - SC_MIN));
+      const fmt = (v, d = 3) => {
+        if (!isFinite(v)) return '∞';
+        const a = Math.abs(v);
+        if (a >= 1e4) return v.toExponential(1);
+        if (a !== 0 && a < 0.001) return v.toExponential(1);
+        return +v.toPrecision(d) + '';
+      };
+      const fbest = () => Math.min(...S.min.map(m => S.f(m[0], m[1])));
+
+      // ---------- Coordinates ----------
+      const toPx = (x, y) => {
+        const [x0, x1, y0, y1] = S.box;
+        return [(x - x0) / (x1 - x0) * W, H - (y - y0) / (y1 - y0) * H];
+      };
+      const toWorld = (px, py) => {
+        const [x0, x1, y0, y1] = S.box;
+        return [x0 + px / W * (x1 - x0), y0 + (H - py) / H * (y1 - y0)];
+      };
+
+      // ---------- Contour map (banded heat map) ----------
+      function buildHeat() {
+        const img = ctx.createImageData(W, H);
+        const cell = 2;
+        const vals = new Float32Array(Math.ceil(W / cell) * Math.ceil(H / cell));
+        const cols = Math.ceil(W / cell);
+        let lo = Infinity, hi = -Infinity, i = 0;
+        for (let py = 0; py < H; py += cell) {
+          for (let px = 0; px < W; px += cell) {
+            const [x, y] = toWorld(px + cell / 2, py + cell / 2);
+            const v = S.f(x, y);
+            vals[i++] = v;
+            if (v < lo) lo = v;
+            if (v > hi) hi = v;
+          }
+        }
+        const t = v => Math.log(v - lo + 0.02) ;
+        const tlo = t(lo), thi = t(hi);
+        const BANDS = 16;
+        const c0 = [248, 250, 255], c1 = [129, 140, 248];
+        for (let py = 0; py < H; py++) {
+          for (let px = 0; px < W; px++) {
+            const v = vals[Math.floor(py / cell) * cols + Math.floor(px / cell)];
+            const u = (t(v) - tlo) / (thi - tlo);
+            const band = Math.min(BANDS - 1, Math.floor(u * BANDS));
+            const k = Math.pow(band / (BANDS - 1), 1.5);
+            const o = (py * W + px) * 4;
+            img.data[o] = c0[0] + (c1[0] - c0[0]) * k;
+            img.data[o + 1] = c0[1] + (c1[1] - c0[1]) * k;
+            img.data[o + 2] = c0[2] + (c1[2] - c0[2]) * k;
+            img.data[o + 3] = 255;
+          }
+        }
+        // darken band edges to read as contour lines
+        const edge = new Uint8Array(W * H);
+        const bandAt = (px, py) => {
+          const v = vals[Math.floor(py / cell) * cols + Math.floor(px / cell)];
+          return Math.min(BANDS - 1, Math.floor((t(v) - tlo) / (thi - tlo) * BANDS));
+        };
+        for (let py = 0; py < H - 1; py++) {
+          for (let px = 0; px < W - 1; px++) {
+            const b = bandAt(px, py);
+            if (b !== bandAt(px + 1, py) || b !== bandAt(px, py + 1)) edge[py * W + px] = 1;
+          }
+        }
+        for (let p = 0; p < W * H; p++) {
+          if (edge[p]) {
+            const o = p * 4;
+            img.data[o] *= 0.86; img.data[o + 1] *= 0.86; img.data[o + 2] *= 0.9;
+          }
+        }
+        heat = img;
+      }
+
+
+      function drawStar(cx, cy, r) {
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r;
+          ctx.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a));
+        }
+        ctx.closePath();
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.5;
+        ctx.fill(); ctx.stroke();
+      }
+
+
+      // ---------- 3D view ----------
+      // The surface is a grid of small quads, painted back to front (painter's algorithm)
+      // with a little perspective and Lambert shading. Drag rotates the camera.
+      let view = '3d';
+      let yaw = -0.6, pitch = 0.78;
+      const N3 = 46, ZH = 0.72;
+      let mesh = null;                 // vertices, quads, height range
+      let proj = null, order = null;   // last projection, for picking
+
+      const hz = v => Math.log(1 + Math.max(v - mesh.lo, 0) / S.zs) / Math.log(1 + (mesh.hi - mesh.lo) / S.zs);
+      const toModel = (x, y) => {
+        const [x0, x1, y0, y1] = S.box, R = Math.max(x1 - x0, y1 - y0) / 2;
+        return [(x - (x0 + x1) / 2) / R, (y - (y0 + y1) / 2) / R];
+      };
+
+      function buildMesh() {
+        const [x0, x1, y0, y1] = S.box, n = N3 + 1;
+        const vx = new Float32Array(n * n), vy = new Float32Array(n * n), vv = new Float64Array(n * n);
+        let lo = Infinity, hi = -Infinity;
+        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+          const k = j * n + i, x = x0 + (x1 - x0) * i / N3, y = y0 + (y1 - y0) * j / N3, v = S.f(x, y);
+          vx[k] = x; vy[k] = y; vv[k] = v;
+          if (v < lo) lo = v; if (v > hi) hi = v;
+        }
+        mesh = { n, lo, hi, vx, vy };
+        const X = new Float32Array(n * n), Y = new Float32Array(n * n), Z = new Float32Array(n * n);
+        for (let k = 0; k < n * n; k++) { const m = toModel(vx[k], vy[k]); X[k] = m[0]; Y[k] = m[1]; Z[k] = hz(vv[k]) * ZH; }
+        Object.assign(mesh, { X, Y, Z });
+        // colour each quad with the same bands as the contour map, then shade it
+        const t = v => Math.log(v - lo + 0.02), tlo = t(lo), thi = t(hi);
+        const c0 = [248, 250, 255], c1 = [129, 140, 248];
+        const L = [-0.35, -0.55, 0.76], Ln = Math.hypot(...L);
+        const quads = [];
+        for (let j = 0; j < N3; j++) for (let i = 0; i < N3; i++) {
+          const a = j * n + i, b = a + 1, c = a + n + 1, d = a + n;
+          const vc = S.f((vx[a] + vx[c]) / 2, (vy[a] + vy[c]) / 2);
+          const kk = Math.pow(Math.min(1, Math.max(0, (t(vc) - tlo) / (thi - tlo))), 1.5);
+          const dzx = ((Z[b] - Z[a]) + (Z[c] - Z[d])) / 2 / (X[b] - X[a]);
+          const dzy = ((Z[d] - Z[a]) + (Z[c] - Z[b])) / 2 / (Y[d] - Y[a]);
+          const nl = Math.hypot(dzx, dzy, 1);
+          const lam = Math.max(0, (-dzx * L[0] - dzy * L[1] + L[2]) / nl / Ln);
+          const sh = 0.62 + 0.38 * lam;
+          const rgb = [0, 1, 2].map(q => Math.round((c0[q] + (c1[q] - c0[q]) * kk) * sh));
+          quads.push({ a, b, c, d, i, j, col: `rgb(${rgb[0]},${rgb[1]},${rgb[2]})` });
+        }
+        mesh.quads = quads;
+      }
+
+      function project(X, Y, Z) {
+        const cy = Math.cos(yaw), sy = Math.sin(yaw), ce = Math.cos(pitch), se = Math.sin(pitch);
+        const xr = X * cy - Y * sy, yr = X * sy + Y * cy;
+        const up = Z * ce + yr * se, depth = -yr * ce + Z * se;
+        const f = 6 / (6 - depth), sc = Math.min(W, H) * 0.41;
+        return [W / 2 + sc * xr * f, H / 2 - 12 + sc * (ZH * ce / 2 - up) * f, depth];
+      }
+      const projectXY = (x, y, Zv) => { const m = toModel(x, y); return project(m[0], m[1], Zv); };
+
+      function drawSurface3d() {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#f1f5f9');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+        const { n, X, Y, Z, quads } = mesh;
+        const px = new Float32Array(n * n), py = new Float32Array(n * n), pd = new Float32Array(n * n);
+        for (let k = 0; k < n * n; k++) { const p = project(X[k], Y[k], Z[k]); px[k] = p[0]; py[k] = p[1]; pd[k] = p[2]; }
+        proj = { px, py };
+
+        // floor outline and loss axis at the back corner
+        const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([cx, cy]) => {
+          const xs = Math.max(...X), ys = Math.max(...Y);
+          return [cx * xs, cy * ys];
+        });
+        const fl = corners.map(c => project(c[0], c[1], 0));
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); fl.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
+        ctx.setLineDash([]);
+        let back = 0; fl.forEach((p, i) => { if (p[2] < fl[back][2]) back = i; });
+        const top = project(corners[back][0], corners[back][1], ZH * 1.05);
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(fl[back][0], fl[back][1]); ctx.lineTo(top[0], top[1]); ctx.stroke();
+        ctx.fillStyle = '#64748b'; ctx.font = '600 13px Inter, system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('loss', top[0], top[1] - 8);
+        // parameter names along two floor edges
+        const lab = (c1, c2, txt) => {
+          const a = project(c1[0] * 1.12, c1[1] * 1.12, 0), b = project(c2[0] * 1.12, c2[1] * 1.12, 0);
+          ctx.fillText(txt, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 4);
+        };
+        lab(corners[0], corners[1], 'w₁');
+        lab(corners[1], corners[2], 'w₂');
+
+        // surface, far to near
+        order = quads.map((q, idx) => [pd[q.a] + pd[q.b] + pd[q.c] + pd[q.d], idx]).sort((u, v) => u[0] - v[0]);
+        ctx.lineJoin = 'round';
+        for (const [, idx] of order) {
+          const q = quads[idx];
+          ctx.beginPath();
+          ctx.moveTo(px[q.a], py[q.a]); ctx.lineTo(px[q.b], py[q.b]);
+          ctx.lineTo(px[q.c], py[q.c]); ctx.lineTo(px[q.d], py[q.d]); ctx.closePath();
+          ctx.fillStyle = q.col; ctx.strokeStyle = q.col; ctx.lineWidth = 0.8;
+          ctx.fill(); ctx.stroke();
+          // light grid every few cells helps the eye read the shape
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.10)';
+          if (q.i % 4 === 0) { ctx.beginPath(); ctx.moveTo(px[q.a], py[q.a]); ctx.lineTo(px[q.d], py[q.d]); ctx.stroke(); }
+          if (q.j % 4 === 0) { ctx.beginPath(); ctx.moveTo(px[q.a], py[q.a]); ctx.lineTo(px[q.b], py[q.b]); ctx.stroke(); }
+        }
+        ctx.textAlign = 'left';
+      }
+
+
+      // Which point on the surface is under the pointer? Test quads nearest first.
+      function pick3d(sx, sy) {
+        if (!proj || !order) return null;
+        const { px, py } = proj, { quads, n, vx, vy } = mesh;
+        const inside = (xs, ys) => {
+          let c = false;
+          for (let i = 0, j = 3; i < 4; j = i++) {
+            if ((ys[i] > sy) !== (ys[j] > sy) && sx < (xs[j] - xs[i]) * (sy - ys[i]) / (ys[j] - ys[i]) + xs[i]) c = !c;
+          }
+          return c;
+        };
+        for (let k = order.length - 1; k >= 0; k--) {
+          const q = quads[order[k][1]], ids = [q.a, q.b, q.c, q.d];
+          if (!inside(ids.map(i => px[i]), ids.map(i => py[i]))) continue;
+          const x0 = vx[q.a], x1 = vx[q.b], y0 = vy[q.a], y1 = vy[q.d];
+          let best = null, bd = Infinity;
+          for (let u = 0; u <= 1; u += 0.1) for (let v = 0; v <= 1; v += 0.1) {
+            const x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * v;
+            const p = projectXY(x, y, hz(S.f(x, y)) * ZH);
+            const d = (p[0] - sx) ** 2 + (p[1] - sy) ** 2;
+            if (d < bd) { bd = d; best = [x, y]; }
+          }
+          return best;
+        }
+        return null;
+      }
+
+
+      // ---------- Drawing paths ----------
+      const lift = 0.015;
+      const at3 = (x, y, v) => projectXY(x, y, Math.min(hz(v), 1.3) * ZH + lift);
+
+      function visiblePts(r, toScreen) {
+        const out = [];
+        for (const p of r.path) {
+          if (!isFinite(p.loss)) break;
+          const m = toModel(p.x, p.y);
+          if (Math.abs(m[0]) > 1.6 || Math.abs(m[1]) > 1.6) break;
+          out.push(toScreen(p));
+        }
+        return out;
+      }
+
+      function drawPaths(toScreen) {
+        const fb = fbest();
+        S.min.forEach(m => {
+          const v = S.f(m[0], m[1]);
+          const [mx, my] = toScreen({ x: m[0], y: m[1], loss: v });
+          if (v - fb < 1e-6) drawStar(mx, my, 10);
+          else { ctx.beginPath(); ctx.arc(mx, my, 5, 0, 7); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5; ctx.fill(); ctx.stroke(); }
+        });
+        const live = runners.filter(r => enabled[r.key]);
+        live.forEach(r => {
+          const pts = visiblePts(r, toScreen);
+          if (!pts.length) return;
+          ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+          [['rgba(255,255,255,0.85)', 5.5], [r.col, 2.6]].forEach(([c, w]) => {
+            ctx.strokeStyle = c; ctx.lineWidth = w;
+            ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+          });
+        });
+        // start marker, then one ball per optimizer
+        const s0 = toScreen({ x: start[0], y: start[1], loss: S.f(start[0], start[1]) });
+        ctx.beginPath(); ctx.arc(s0[0], s0[1], 6, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
+        live.forEach(r => {
+          const pts = visiblePts(r, toScreen);
+          if (pts.length < 2 || pts.length !== r.path.length) return;
+          const [bx, by] = pts[pts.length - 1];
+          ctx.beginPath(); ctx.arc(bx, by, 7, 0, 7); ctx.fillStyle = r.col; ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+        });
+      }
+
+      function drawTop() {
+        ctx.putImageData(heat, 0, 0);
+        drawPaths(p => toPx(p.x, p.y));
+      }
+
+      function draw3d() {
+        drawSurface3d();
+        drawPaths(p => at3(p.x, p.y, p.loss));
+      }
+
+      function draw() { if (view === '3d') draw3d(); else drawTop(); }
+
+      function drawChart() {
+        const cw = chart.width, ch = chart.height, pad = { l: 40, r: 8, t: 8, b: 20 };
+        cctx.clearRect(0, 0, cw, ch);
+        cctx.font = '11px Inter, system-ui, sans-serif';
+        cctx.fillStyle = '#64748b'; cctx.strokeStyle = '#e2e8f0'; cctx.lineWidth = 1;
+        const fb = fbest();
+        const live = runners.filter(r => enabled[r.key]);
+        const series = live.map(r => r.path.map(p => p.loss).filter(isFinite).map(v => Math.log10(Math.max(v - fb, 1e-6))));
+        const all = series.flat();
+        if (!all.length) return;
+        let lo = Math.floor(Math.min(...all)), hi = Math.ceil(Math.max(...all));
+        lo = Math.max(lo, -6); if (hi - lo < 1) hi = lo + 1;
+        const n = Math.max(10, ...live.map(r => r.path.length - 1));
+        const X = i => pad.l + (cw - pad.l - pad.r) * i / n;
+        const Y = v => pad.t + (ch - pad.t - pad.b) * (1 - (v - lo) / (hi - lo));
+        const stepTick = Math.max(1, Math.ceil((hi - lo) / 4));
+        for (let e = lo; e <= hi; e += stepTick) {
+          cctx.beginPath(); cctx.moveTo(pad.l, Y(e)); cctx.lineTo(cw - pad.r, Y(e)); cctx.stroke();
+          cctx.fillText(e >= -3 && e <= 3 ? String(+Math.pow(10, e).toPrecision(1)) : '1e' + e, 4, Y(e) + 4);
+        }
+        cctx.fillText('0', pad.l - 2, ch - 5);
+        cctx.textAlign = 'right'; cctx.fillText(String(n), cw - pad.r, ch - 5); cctx.textAlign = 'left';
+        cctx.save(); cctx.beginPath(); cctx.rect(pad.l, pad.t - 2, cw - pad.l - pad.r, ch - pad.t - pad.b + 4); cctx.clip();
+        series.forEach((ys, k) => {
+          cctx.strokeStyle = live[k].col; cctx.lineWidth = 2;
+          cctx.beginPath(); ys.forEach((v, i) => i ? cctx.lineTo(X(i), Y(v)) : cctx.moveTo(X(i), Y(v))); cctx.stroke();
+        });
+        cctx.restore();
+      }
+
+      // ---------- Optimizers ----------
+      function mulberry32(a) {
+        return function () {
+          a |= 0; a = a + 0x6D2B79F5 | 0;
+          let t = Math.imul(a ^ a >>> 15, 1 | a);
+          t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+          return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        };
+      }
+      function gauss(rng) {
+        const u = Math.max(rng(), 1e-12), v = rng();
+        return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+      }
+
+      function makeRunners() {
+        runners = OPTS.map((o, i) => ({
+          ...o, x: start[0], y: start[1], t: 0,
+          vx: 0, vy: 0, sx: 0, sy: 0, mx: 0, my: 0,
+          rng: mulberry32(1234 + i * 977),
+          path: [{ x: start[0], y: start[1], loss: S.f(start[0], start[1]) }],
+          done: null
+        }));
+      }
+
+      function stepRunner(r) {
+        if (r.done) return;
+        const lr = S.lr[r.key] * getScale(), beta = +betaIn.value, noise = +noiseIn.value;
+        let [gx, gy] = S.g(r.x, r.y);
+        if (noise > 0) { gx += noise * S.ns * gauss(r.rng); gy += noise * S.ns * gauss(r.rng); }
+        r.t++;
+        if (r.key === 'gd') { r.x -= lr * gx; r.y -= lr * gy; }
+        else if (r.key === 'mom') {
+          r.vx = beta * r.vx + gx; r.vy = beta * r.vy + gy;
+          r.x -= lr * r.vx; r.y -= lr * r.vy;
+        } else if (r.key === 'rms') {
+          r.sx = 0.9 * r.sx + 0.1 * gx * gx; r.sy = 0.9 * r.sy + 0.1 * gy * gy;
+          r.x -= lr * gx / (Math.sqrt(r.sx) + 1e-8); r.y -= lr * gy / (Math.sqrt(r.sy) + 1e-8);
+        } else {
+          r.mx = beta * r.mx + (1 - beta) * gx; r.my = beta * r.my + (1 - beta) * gy;
+          r.sx = 0.999 * r.sx + 0.001 * gx * gx; r.sy = 0.999 * r.sy + 0.001 * gy * gy;
+          const b1 = 1 - Math.pow(beta, r.t) || 1, b2 = 1 - Math.pow(0.999, r.t);
+          r.x -= lr * (r.mx / b1) / (Math.sqrt(r.sx / b2) + 1e-8);
+          r.y -= lr * (r.my / b1) / (Math.sqrt(r.sy / b2) + 1e-8);
+        }
+        const loss = S.f(r.x, r.y);
+        const span = Math.max(S.box[1] - S.box[0], S.box[3] - S.box[2]);
+        r.path.push({ x: r.x, y: r.y, loss: isFinite(loss) ? loss : Infinity });
+        if (!isFinite(loss) || Math.abs(r.x) > span * 20 || Math.abs(r.y) > span * 20) {
+          r.done = { kind: 'bad', text: `Diverged after ${r.t} steps` };
+        } else if (loss - fbest() < TOL) {
+          r.done = { kind: 'good', text: `Reached the bottom in ${r.t} steps` };
+        } else if (r.t >= S.maxIter) {
+          const fb = fbest();
+          const local = S.min.find(m => S.f(m[0], m[1]) - fb > 1e-6 && Math.hypot(r.x - m[0], r.y - m[1]) < 0.5);
+          r.done = local ? { kind: 'warn', text: 'Stuck in the higher valley' }
+            : (loss - fb < 0.05 ? { kind: 'warn', text: 'Jittering near the bottom' }
+              : { kind: 'warn', text: `Not there after ${r.t} steps` });
+        }
+      }
+
+      const allDone = () => runners.every(r => !enabled[r.key] || r.done);
+      function stepAll() { runners.forEach(r => { if (enabled[r.key]) stepRunner(r); }); }
+
+      function renderRace() {
+        const fb = fbest();
+        race.innerHTML = runners.map(r => {
+          const cur = r.path[r.path.length - 1];
+          const state = !enabled[r.key] ? 'Hidden'
+            : r.done ? r.done.text
+            : r.t === 0 ? 'Ready' : `Running: step ${r.t}`;
+          const kind = !enabled[r.key] ? 'off' : r.done ? r.done.kind : '';
+          return `<div class="race-row ${kind}">
+            <span class="swatch" style="background:${r.col}"></span>
+            <div><b>${r.name}</b><span>${state}</span></div>
+            <em>${isFinite(cur.loss) ? fmt(cur.loss - fb) : '∞'}</em>
+          </div>`;
+        }).join('') + '<p class="race-note">Number on the right: loss above the lowest point.</p>';
+      }
+
+      function renderLegend() {
+        legend.innerHTML = OPTS.map(o => `<label class="legend-item opt-toggle">
+            <input type="checkbox" data-k="${o.key}" ${enabled[o.key] ? 'checked' : ''} />
+            <span class="swatch" style="background:${o.col}"></span>${o.name}
+            <small>η = ${fmt(S.lr[o.key] * getScale(), 2)}</small>
+          </label>`).join('');
+        legend.querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => {
+          enabled[inp.dataset.k] = inp.checked;
+          renderRace(); draw(); drawChart();
+        }));
+      }
+
+      function refresh() { renderRace(); draw(); drawChart(); }
+
+      function stop() {
+        if (timer) { clearInterval(timer); timer = null; }
+        playBtn.textContent = '▶ Race';
+      }
+
+      function play() {
+        if (allDone()) reset();
+        if (timer) { stop(); return; }
+        playBtn.textContent = '❚❚ Pause';
+        if (reduceMotion) {
+          while (!allDone()) stepAll();
+          refresh(); stop();
+          return;
+        }
+        timer = setInterval(() => {
+          const t = Math.max(...runners.map(r => r.t));
+          const burst = Math.max(1, Math.floor(t / 50));
+          for (let i = 0; i < burst && !allDone(); i++) stepAll();
+          refresh();
+          if (allDone()) stop();
+        }, 60);
+      }
+
+      function reset() {
+        stop();
+        makeRunners();
+        refresh();
+      }
+
+      function setSurface(key) {
+        S = SURFACES[key];
+        start = S.start.slice();
+        buildHeat();
+        buildMesh();
+        renderLegend();
+        reset();
+      }
+
+      // ---------- Events ----------
+      playBtn.addEventListener('click', play);
+      stepBtn.addEventListener('click', () => { stop(); if (allDone()) reset(); stepAll(); refresh(); });
+      resetBtn.addEventListener('click', reset);
+      surfaceSel.addEventListener('change', () => setSurface(surfaceSel.value));
+
+      function showValues() {
+        lrScaleValue.textContent = '×' + fmt(getScale(), 2);
+        betaValue.textContent = (+betaIn.value).toFixed(2);
+        noiseValue.textContent = +noiseIn.value === 0 ? 'none' : (+noiseIn.value).toFixed(2);
+      }
+      [lrScale, betaIn, noiseIn].forEach(el => el.addEventListener('input', () => {
+        showValues();
+        if (el === lrScale) renderLegend();
+        reset();
+      }));
+      showValues();
+
+      // Pointer: drag rotates (3D view); a click or tap without dragging picks the start.
+      let down = null;
+      const canvasXY = e => {
+        const r = plot.getBoundingClientRect();
+        return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height];
+      };
+      plot.addEventListener('pointerdown', e => {
+        down = { x: e.clientX, y: e.clientY, moved: false };
+        plot.setPointerCapture(e.pointerId);
+      });
+      plot.addEventListener('pointermove', e => {
+        if (!down || view !== '3d') return;
+        const dx = e.clientX - down.x, dy = e.clientY - down.y;
+        if (!down.moved && Math.hypot(dx, dy) < 5) return;
+        down.moved = true;
+        plot.classList.add('dragging');
+        yaw -= dx * 0.008;
+        pitch = Math.min(1.45, Math.max(0.25, pitch + dy * 0.006));
+        down.x = e.clientX; down.y = e.clientY;
+        if (!timer) draw();
+      });
+      plot.addEventListener('pointerup', e => {
+        plot.classList.remove('dragging');
+        if (!down) return;
+        const wasDrag = down.moved;
+        down = null;
+        if (wasDrag) return;
+        const [px, py] = canvasXY(e);
+        const w = view === '3d' ? pick3d(px, py) : toWorld(px, py);
+        if (!w) return;
+        start = w;
+        reset();
+        play();
+      });
+      plot.addEventListener('pointercancel', () => { down = null; plot.classList.remove('dragging'); });
+
+      const hint = document.getElementById('canvasHint');
+      document.querySelectorAll('.seg button').forEach(b => {
+        b.addEventListener('click', () => {
+          view = b.dataset.view;
+          document.querySelectorAll('.seg button').forEach(o => o.setAttribute('aria-pressed', o === b));
+          plot.classList.toggle('is3d', view === '3d');
+          hint.textContent = view === '3d'
+            ? 'Drag to rotate. Click or tap the surface to start every optimizer from that point.'
+            : 'Click or tap anywhere on the map to start from that point.';
+          draw();
+        });
+      });
+      plot.classList.add('is3d');
+
+      setSurface('valley');
+    })();
+  </script>
+</body>
+</html>

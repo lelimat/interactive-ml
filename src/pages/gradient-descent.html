@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- INCLUDE: head.html -->
+  <title>Gradient Descent Interactive Demo | Interactive ML</title>
+  <meta name="description" content="Watch gradient descent walk downhill on a loss surface. Change the learning rate, pick a starting point, and see when it converges, zigzags, gets stuck, or diverges." />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --path: #db2777;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    a.eyebrow:hover { color: var(--ink); border-color: #cbd5e1; }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap { padding: 18px; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    #plot { cursor: crosshair; touch-action: none; }
+    #plot.is3d { cursor: grab; }
+    #plot.dragging { cursor: grabbing; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #f1f5f9;
+    }
+    .seg button {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+    .seg button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .canvas-hint {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    select { padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .presets button {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+    .status .dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status b { display: block; }
+    .status span { color: var(--muted); font-size: 14px; }
+    .status.good .dot { background: var(--good); }
+    .status.warn .dot { background: var(--warn); }
+    .status.bad .dot { background: var(--bad); }
+    .status.run .dot { background: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .chart-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .chart-title small { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0 18px 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .params { margin-top: 22px; padding: 22px; }
+    .params-head h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+    .params-head p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 900px; }
+    .params-head p.aside-note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .aside-note a { color: var(--accent); font-weight: 700; }
+    .formula-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .params-grid figure {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+    .params-grid figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .params-grid figcaption small { color: var(--muted); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .formula {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p, .callout li {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 900px;
+    }
+    .callout ol { margin: 8px 0 0; padding-left: 22px; }
+    .callout li b { color: var(--ink); }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .footer-note a { color: var(--accent); }
+
+    @media (max-width: 920px) {
+      .app, .explain, .params-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="eyebrow" href="index.html#optimization">← Interactive ML · Optimization</a>
+    <h1>Gradient descent: walking downhill</h1>
+    <p class="hero-copy">
+      Training a model means finding the parameters with the lowest <b>loss</b>.
+      Gradient descent does it one small step at a time: measure the slope, step downhill, repeat.
+      Pick a starting point, change the <b>learning rate</b>, and watch what happens.
+    </p>
+  </header>
+
+  <main>
+    <section class="app">
+      <div class="card">
+        <div class="canvas-wrap">
+          <canvas id="plot" width="760" height="520" aria-label="Loss surface with the gradient descent path"></canvas>
+          <p class="canvas-hint" id="canvasHint">Drag to rotate. Click or tap the surface to start from that point.</p>
+        </div>
+
+        <div class="legend">
+          <div class="legend-item"><span class="swatch" style="background:#db2777"></span> Path taken</div>
+          <div class="legend-item"><span class="swatch" style="background:#0f172a"></span> Downhill direction (−gradient)</div>
+          <div class="legend-item"><span class="swatch" style="background:#facc15"></span> Lowest point</div>
+          <div class="legend-item"><span class="swatch" style="background:linear-gradient(135deg,#eef2ff,#3730a3)"></span> Low → high loss</div>
+        </div>
+
+        <div class="toolbar">
+          <button id="play" class="primary">▶ Run</button>
+          <button id="step">Step once</button>
+          <button id="reset">Reset</button>
+          <div class="seg" role="group" aria-label="View">
+            <button data-view="3d" aria-pressed="true">3D</button>
+            <button data-view="top" aria-pressed="false">Top view</button>
+          </div>
+          <select id="surface" aria-label="Loss surface">
+            <option value="bowl">Round bowl</option>
+            <option value="valley">Narrow valley</option>
+            <option value="twomin">Two valleys</option>
+            <option value="banana">Banana valley (Rosenbrock)</option>
+          </select>
+        </div>
+      </div>
+
+      <aside class="card controls">
+        <div class="control">
+          <div class="control-head">
+            <label for="lr">Learning rate (η)</label>
+            <span class="value" id="lrValue"></span>
+          </div>
+          <input id="lr" type="range" min="0" max="100" step="1" />
+          <div class="presets" id="lrPresets" aria-label="Learning rate examples">
+            <button data-i="0">Too small</button>
+            <button data-i="1">Good</button>
+            <button data-i="2">Too big: zigzag</button>
+            <button data-i="3">Way too big</button>
+          </div>
+          <p class="hint">How big each step is. Small steps are safe but slow. Big steps are fast until they overshoot the bottom.</p>
+        </div>
+
+        <div class="status" id="status" role="status" aria-live="polite">
+          <span class="dot"></span>
+          <div><b id="statusTitle">Ready</b><span id="statusText">Press Run, or click the surface to choose a starting point.</span></div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><b id="iterCount">0</b><span>steps</span></div>
+          <div class="stat"><b id="lossValue">–</b><span>loss</span></div>
+          <div class="stat"><b id="gradValue">–</b><span>slope size</span></div>
+        </div>
+
+        <div class="control">
+          <div class="chart-title">Loss after each step <small>above the minimum, log scale</small></div>
+          <canvas id="lossChart" width="320" height="150" aria-label="Loss after each step"></canvas>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card params" aria-label="How each parameter moves">
+      <div class="params-head">
+        <h2>Inside each step: one parameter at a time</h2>
+        <p>
+          The surface has two parameters, <b>w₁</b> and <b>w₂</b>. Each slice below cuts through the
+          current point while holding the other parameter fixed. The dashed line is the slope of that
+          slice (the <b>partial derivative</b>), and the arrow is the step it causes:
+          <span class="formula-inline">w ← w − η · ∂L/∂w</span>. A steep slope means a big step;
+          a flat slope means almost none.
+        </p>
+        <p class="aside-note">
+          <b>What are w₁ and w₂?</b> They stand for any two numbers a model learns from data. In
+          <a href="linear-regression.html">linear regression</a>, for example, they would be the line's
+          <b>slope (m)</b> and <b>intercept (b)</b>. Moving those two sliders there is like moving the ball
+          around this surface: each setting of the line has its own loss, and gradient descent finds the
+          setting with the lowest one.
+        </p>
+      </div>
+      <div class="params-grid">
+        <figure>
+          <figcaption>Loss vs w₁ <small id="cap1">w₂ held fixed</small></figcaption>
+          <canvas id="slice1" width="360" height="220" aria-label="Loss as a function of w1 through the current point"></canvas>
+        </figure>
+        <figure>
+          <figcaption>Loss vs w₂ <small id="cap2">w₁ held fixed</small></figcaption>
+          <canvas id="slice2" width="360" height="220" aria-label="Loss as a function of w2 through the current point"></canvas>
+        </figure>
+        <figure>
+          <figcaption>Parameters after each step <small>dashed lines: the lowest point</small></figcaption>
+          <canvas id="trace" width="360" height="220" aria-label="Values of w1 and w2 after each step"></canvas>
+        </figure>
+      </div>
+    </section>
+
+    <section class="explain">
+      <article class="mini-card">
+        <h2>1. The gradient points uphill</h2>
+        <p>
+          The <b>gradient</b> is the slope of the loss in every direction at once. It points
+          where the loss rises fastest, so gradient descent steps the opposite way.
+          The black arrow shows that downhill direction. Switch to <b>Top view</b> to see that it always crosses the contour lines at a right angle.
+        </p>
+      </article>
+
+      <article class="mini-card">
+        <h2>2. The learning rate sets the step size</h2>
+        <p>
+          Each step moves by the learning rate times the gradient:
+        </p>
+        <p class="formula">θ ← θ − η · ∇L(θ)</p>
+        <p>
+          Too small and you crawl. Too big and you jump past the bottom, bounce from side to side,
+          or fly off completely.
+        </p>
+      </article>
+
+      <article class="mini-card">
+        <h2>3. Downhill isn't always the bottom</h2>
+        <p>
+          Gradient descent only sees the slope where it stands. In <b>Two valleys</b>, a start on the
+          right side settles in the higher valley and never finds the lower one. In a long narrow
+          valley it zigzags instead of heading straight to the end.
+        </p>
+      </article>
+    </section>
+
+    <section class="callout">
+      <h2>Try these experiments</h2>
+      <ol>
+        <li><b>Round bowl:</b> press “Way too big”, then Run. The steps grow until the path leaves the map.</li>
+        <li><b>Narrow valley:</b> press “Too big: zigzag”. The path bounces across the valley while it creeps along it.</li>
+        <li><b>Two valleys:</b> click the slope above the right-hand valley, then the left one. Same rule, different answer.</li>
+        <li><b>Banana valley:</b> watch how fast the loss drops at first, then how long the last stretch takes.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">Simple and general</span>
+        <span class="pill">Works with millions of parameters</span>
+        <span class="pill">Sensitive to the learning rate</span>
+        <span class="pill">Can stop in a local minimum</span>
+        <span class="pill">Slow in narrow valleys</span>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: real models have thousands or millions of parameters, not two, but each step
+      works exactly like this. Most training uses <b>stochastic</b> gradient descent, which estimates the
+      gradient from a small batch of data, and optimizers such as momentum and Adam that fix the zigzag you
+      see in narrow valleys. Next, see how
+      <a href="regularization.html">regularization</a> changes the loss surface itself.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      // ---------- Loss surfaces ----------
+      // Each surface: loss f(x, y), gradient g(x, y), visible area, default learning rate and start.
+      const SURFACES = {
+        bowl: {
+          f: (x, y) => 0.5 * (x * x + y * y),
+          g: (x, y) => [x, y],
+          box: [-3.5, 3.5, -2.4, 2.4], lr: 0.3, presets: [0.01, 0.3, 1.75, 2.1], start: [-3, 1.9], min: [[0, 0]], maxIter: 150, zs: 20
+        },
+        valley: {
+          f: (x, y) => 0.5 * (0.35 * x * x + 4 * y * y),
+          g: (x, y) => [0.35 * x, 4 * y],
+          box: [-3.5, 3.5, -2.4, 2.4], lr: 0.2, presets: [0.01, 0.2, 0.46, 0.54], start: [-3.2, 1.7], min: [[0, 0]], maxIter: 200, zs: 20
+        },
+        twomin: {
+          f: (x, y) => Math.pow(x * x - 2, 2) / 4 + y * y / 2 + 0.35 * x,
+          g: (x, y) => [x * (x * x - 2) + 0.35, y],
+          box: [-3.2, 3.2, -2.2, 2.2], lr: 0.06, presets: [0.004, 0.06, 0.3, 0.6], start: [2.7, 1.6], min: [[-1.495, 0], [1.317, 0]], maxIter: 200, zs: 1.2
+        },
+        banana: {
+          f: (x, y) => Math.pow(1 - x, 2) + 5 * Math.pow(y - x * x, 2),
+          g: (x, y) => [-2 * (1 - x) - 20 * x * (y - x * x), 10 * (y - x * x)],
+          box: [-2.2, 2.2, -1, 2], lr: 0.018, presets: [0.002, 0.018, 0.034, 0.06], start: [-1.7, 1.7], min: [[1, 1]], maxIter: 1000, zs: 1.5
+        }
+      };
+
+      // ---------- Elements ----------
+      const plot = document.getElementById('plot');
+      const ctx = plot.getContext('2d');
+      const chart = document.getElementById('lossChart');
+      const cctx = chart.getContext('2d');
+      const lrInput = document.getElementById('lr');
+      const lrValue = document.getElementById('lrValue');
+      const surfaceSel = document.getElementById('surface');
+      const playBtn = document.getElementById('play');
+      const stepBtn = document.getElementById('step');
+      const resetBtn = document.getElementById('reset');
+      const statusBox = document.getElementById('status');
+      const statusTitle = document.getElementById('statusTitle');
+      const statusText = document.getElementById('statusText');
+      const iterCount = document.getElementById('iterCount');
+      const lossValue = document.getElementById('lossValue');
+      const gradValue = document.getElementById('gradValue');
+
+      const W = plot.width, H = plot.height;
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // ---------- State ----------
+      let S = SURFACES.bowl;
+      let path = [];          // [{x, y, loss}]
+      let start = S.start.slice();
+      let timer = null;
+      let done = null;        // null while still running, otherwise a status key
+      let heat = null;        // cached contour image
+
+      // Learning-rate slider: log scale from 0.001 to 3
+      const LR_MIN = Math.log10(0.001), LR_MAX = Math.log10(3);
+      const sliderToLr = v => Math.pow(10, LR_MIN + (LR_MAX - LR_MIN) * v / 100);
+      const lrToSlider = lr => Math.round(100 * (Math.log10(lr) - LR_MIN) / (LR_MAX - LR_MIN));
+      const getLr = () => sliderToLr(+lrInput.value);
+      const fmt = (v, d = 3) => {
+        if (!isFinite(v)) return '∞';
+        const a = Math.abs(v);
+        if (a >= 1e4) return v.toExponential(1);
+        if (a !== 0 && a < 0.001) return v.toExponential(1);
+        return +v.toPrecision(d) + '';
+      };
+
+      // ---------- Coordinates ----------
+      const toPx = (x, y) => {
+        const [x0, x1, y0, y1] = S.box;
+        return [(x - x0) / (x1 - x0) * W, H - (y - y0) / (y1 - y0) * H];
+      };
+      const toWorld = (px, py) => {
+        const [x0, x1, y0, y1] = S.box;
+        return [x0 + px / W * (x1 - x0), y0 + (H - py) / H * (y1 - y0)];
+      };
+
+      // ---------- Contour map (banded heat map) ----------
+      function buildHeat() {
+        const img = ctx.createImageData(W, H);
+        const cell = 2;
+        const vals = new Float32Array(Math.ceil(W / cell) * Math.ceil(H / cell));
+        const cols = Math.ceil(W / cell);
+        let lo = Infinity, hi = -Infinity, i = 0;
+        for (let py = 0; py < H; py += cell) {
+          for (let px = 0; px < W; px += cell) {
+            const [x, y] = toWorld(px + cell / 2, py + cell / 2);
+            const v = S.f(x, y);
+            vals[i++] = v;
+            if (v < lo) lo = v;
+            if (v > hi) hi = v;
+          }
+        }
+        const t = v => Math.log(v - lo + 0.02) ;
+        const tlo = t(lo), thi = t(hi);
+        const BANDS = 16;
+        const c0 = [246, 247, 255], c1 = [79, 70, 229];
+        for (let py = 0; py < H; py++) {
+          for (let px = 0; px < W; px++) {
+            const v = vals[Math.floor(py / cell) * cols + Math.floor(px / cell)];
+            const u = (t(v) - tlo) / (thi - tlo);
+            const band = Math.min(BANDS - 1, Math.floor(u * BANDS));
+            const k = Math.pow(band / (BANDS - 1), 1.5);
+            const o = (py * W + px) * 4;
+            img.data[o] = c0[0] + (c1[0] - c0[0]) * k;
+            img.data[o + 1] = c0[1] + (c1[1] - c0[1]) * k;
+            img.data[o + 2] = c0[2] + (c1[2] - c0[2]) * k;
+            img.data[o + 3] = 255;
+          }
+        }
+        // darken band edges to read as contour lines
+        const edge = new Uint8Array(W * H);
+        const bandAt = (px, py) => {
+          const v = vals[Math.floor(py / cell) * cols + Math.floor(px / cell)];
+          return Math.min(BANDS - 1, Math.floor((t(v) - tlo) / (thi - tlo) * BANDS));
+        };
+        for (let py = 0; py < H - 1; py++) {
+          for (let px = 0; px < W - 1; px++) {
+            const b = bandAt(px, py);
+            if (b !== bandAt(px + 1, py) || b !== bandAt(px, py + 1)) edge[py * W + px] = 1;
+          }
+        }
+        for (let p = 0; p < W * H; p++) {
+          if (edge[p]) {
+            const o = p * 4;
+            img.data[o] *= 0.86; img.data[o + 1] *= 0.86; img.data[o + 2] *= 0.9;
+          }
+        }
+        heat = img;
+      }
+
+      // ---------- Drawing ----------
+      function drawStar(cx, cy, r) {
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r;
+          ctx.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a));
+        }
+        ctx.closePath();
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.5;
+        ctx.fill(); ctx.stroke();
+      }
+
+      function drawArrow(x0, y0, x1, y1) {
+        const a = Math.atan2(y1 - y0, x1 - x0), h = 9;
+        ctx.strokeStyle = '#0f172a'; ctx.fillStyle = '#0f172a'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45));
+        ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45));
+        ctx.closePath(); ctx.fill();
+      }
+
+      function drawTop() {
+        ctx.putImageData(heat, 0, 0);
+
+        // the lowest point (and the other valley floor, if any)
+        S.min.forEach((m, i) => {
+          const [mx, my] = toPx(m[0], m[1]);
+          if (i === 0) drawStar(mx, my, 10);
+          else { ctx.beginPath(); ctx.arc(mx, my, 5, 0, 7); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5; ctx.fill(); ctx.stroke(); }
+        });
+
+        // path
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#db2777';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        path.forEach((p, i) => {
+          const [px, py] = toPx(p.x, p.y);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+        path.forEach((p, i) => {
+          const [px, py] = toPx(p.x, p.y);
+          ctx.beginPath();
+          ctx.arc(px, py, i === 0 ? 6 : 3.2, 0, 7);
+          ctx.fillStyle = i === 0 ? '#fff' : '#db2777';
+          ctx.strokeStyle = '#db2777';
+          ctx.lineWidth = 2;
+          ctx.fill(); if (i === 0) ctx.stroke();
+        });
+
+        // downhill arrow at the current point
+        const cur = path[path.length - 1];
+        if (cur && isFinite(cur.loss)) {
+          const [gx, gy] = S.g(cur.x, cur.y);
+          const [px, py] = toPx(cur.x, cur.y);
+          // direction in pixel space (y flips)
+          const dx = -gx * W / (S.box[1] - S.box[0]);
+          const dy = gy * H / (S.box[3] - S.box[2]);
+          const len = Math.hypot(dx, dy);
+          if (len > 1e-6 && px > -20 && px < W + 20 && py > -20 && py < H + 20) {
+            const L = Math.min(60, 18 + len * 0.15);
+            drawArrow(px, py, px + dx / len * L, py + dy / len * L);
+          }
+        }
+      }
+
+
+      // ---------- 3D view ----------
+      // The surface is a grid of small quads, painted back to front (painter's algorithm)
+      // with a little perspective and Lambert shading. Drag rotates the camera.
+      let view = '3d';
+      let yaw = -0.6, pitch = 0.78;
+      const N3 = 46, ZH = 0.72;
+      let mesh = null;                 // vertices, quads, height range
+      let proj = null, order = null;   // last projection, for picking
+
+      const hz = v => Math.log(1 + Math.max(v - mesh.lo, 0) / S.zs) / Math.log(1 + (mesh.hi - mesh.lo) / S.zs);
+      const toModel = (x, y) => {
+        const [x0, x1, y0, y1] = S.box, R = Math.max(x1 - x0, y1 - y0) / 2;
+        return [(x - (x0 + x1) / 2) / R, (y - (y0 + y1) / 2) / R];
+      };
+
+      function buildMesh() {
+        const [x0, x1, y0, y1] = S.box, n = N3 + 1;
+        const vx = new Float32Array(n * n), vy = new Float32Array(n * n), vv = new Float64Array(n * n);
+        let lo = Infinity, hi = -Infinity;
+        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+          const k = j * n + i, x = x0 + (x1 - x0) * i / N3, y = y0 + (y1 - y0) * j / N3, v = S.f(x, y);
+          vx[k] = x; vy[k] = y; vv[k] = v;
+          if (v < lo) lo = v; if (v > hi) hi = v;
+        }
+        mesh = { n, lo, hi, vx, vy };
+        const X = new Float32Array(n * n), Y = new Float32Array(n * n), Z = new Float32Array(n * n);
+        for (let k = 0; k < n * n; k++) { const m = toModel(vx[k], vy[k]); X[k] = m[0]; Y[k] = m[1]; Z[k] = hz(vv[k]) * ZH; }
+        Object.assign(mesh, { X, Y, Z });
+        // colour each quad with the same bands as the contour map, then shade it
+        const t = v => Math.log(v - lo + 0.02), tlo = t(lo), thi = t(hi);
+        const c0 = [246, 247, 255], c1 = [79, 70, 229];
+        const L = [-0.35, -0.55, 0.76], Ln = Math.hypot(...L);
+        const quads = [];
+        for (let j = 0; j < N3; j++) for (let i = 0; i < N3; i++) {
+          const a = j * n + i, b = a + 1, c = a + n + 1, d = a + n;
+          const vc = S.f((vx[a] + vx[c]) / 2, (vy[a] + vy[c]) / 2);
+          const kk = Math.pow(Math.min(1, Math.max(0, (t(vc) - tlo) / (thi - tlo))), 1.5);
+          const dzx = ((Z[b] - Z[a]) + (Z[c] - Z[d])) / 2 / (X[b] - X[a]);
+          const dzy = ((Z[d] - Z[a]) + (Z[c] - Z[b])) / 2 / (Y[d] - Y[a]);
+          const nl = Math.hypot(dzx, dzy, 1);
+          const lam = Math.max(0, (-dzx * L[0] - dzy * L[1] + L[2]) / nl / Ln);
+          const sh = 0.62 + 0.38 * lam;
+          const rgb = [0, 1, 2].map(q => Math.round((c0[q] + (c1[q] - c0[q]) * kk) * sh));
+          quads.push({ a, b, c, d, i, j, col: `rgb(${rgb[0]},${rgb[1]},${rgb[2]})` });
+        }
+        mesh.quads = quads;
+      }
+
+      function project(X, Y, Z) {
+        const cy = Math.cos(yaw), sy = Math.sin(yaw), ce = Math.cos(pitch), se = Math.sin(pitch);
+        const xr = X * cy - Y * sy, yr = X * sy + Y * cy;
+        const up = Z * ce + yr * se, depth = -yr * ce + Z * se;
+        const f = 6 / (6 - depth), sc = Math.min(W, H) * 0.41;
+        return [W / 2 + sc * xr * f, H / 2 - 12 + sc * (ZH * ce / 2 - up) * f, depth];
+      }
+      const projectXY = (x, y, Zv) => { const m = toModel(x, y); return project(m[0], m[1], Zv); };
+
+      function draw3d() {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#f1f5f9');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+        const { n, X, Y, Z, quads } = mesh;
+        const px = new Float32Array(n * n), py = new Float32Array(n * n), pd = new Float32Array(n * n);
+        for (let k = 0; k < n * n; k++) { const p = project(X[k], Y[k], Z[k]); px[k] = p[0]; py[k] = p[1]; pd[k] = p[2]; }
+        proj = { px, py };
+
+        // floor outline and loss axis at the back corner
+        const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([cx, cy]) => {
+          const xs = Math.max(...X), ys = Math.max(...Y);
+          return [cx * xs, cy * ys];
+        });
+        const fl = corners.map(c => project(c[0], c[1], 0));
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); fl.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
+        ctx.setLineDash([]);
+        let back = 0; fl.forEach((p, i) => { if (p[2] < fl[back][2]) back = i; });
+        const top = project(corners[back][0], corners[back][1], ZH * 1.05);
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(fl[back][0], fl[back][1]); ctx.lineTo(top[0], top[1]); ctx.stroke();
+        ctx.fillStyle = '#64748b'; ctx.font = '600 13px Inter, system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('loss', top[0], top[1] - 8);
+        // parameter names along two floor edges
+        const lab = (c1, c2, txt) => {
+          const a = project(c1[0] * 1.12, c1[1] * 1.12, 0), b = project(c2[0] * 1.12, c2[1] * 1.12, 0);
+          ctx.fillText(txt, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 4);
+        };
+        lab(corners[0], corners[1], 'w₁');
+        lab(corners[1], corners[2], 'w₂');
+
+        // surface, far to near
+        order = quads.map((q, idx) => [pd[q.a] + pd[q.b] + pd[q.c] + pd[q.d], idx]).sort((u, v) => u[0] - v[0]);
+        ctx.lineJoin = 'round';
+        for (const [, idx] of order) {
+          const q = quads[idx];
+          ctx.beginPath();
+          ctx.moveTo(px[q.a], py[q.a]); ctx.lineTo(px[q.b], py[q.b]);
+          ctx.lineTo(px[q.c], py[q.c]); ctx.lineTo(px[q.d], py[q.d]); ctx.closePath();
+          ctx.fillStyle = q.col; ctx.strokeStyle = q.col; ctx.lineWidth = 0.8;
+          ctx.fill(); ctx.stroke();
+          // light grid every few cells helps the eye read the shape
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.10)';
+          if (q.i % 4 === 0) { ctx.beginPath(); ctx.moveTo(px[q.a], py[q.a]); ctx.lineTo(px[q.d], py[q.d]); ctx.stroke(); }
+          if (q.j % 4 === 0) { ctx.beginPath(); ctx.moveTo(px[q.a], py[q.a]); ctx.lineTo(px[q.b], py[q.b]); ctx.stroke(); }
+        }
+        ctx.textAlign = 'left';
+
+        const lift = 0.015;
+        const at = (x, y, v) => projectXY(x, y, Math.min(hz(v), 1.3) * ZH + lift);
+
+        // minima
+        S.min.forEach((m, i) => {
+          const [mx, my] = at(m[0], m[1], S.f(m[0], m[1]));
+          if (i === 0) drawStar(mx, my, 10);
+          else { ctx.beginPath(); ctx.arc(mx, my, 5, 0, 7); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5; ctx.fill(); ctx.stroke(); }
+        });
+
+        // path (stop drawing once it has flown far off the surface)
+        const pts = [];
+        for (const p of path) {
+          if (!isFinite(p.loss)) break;
+          const m = toModel(p.x, p.y);
+          if (Math.abs(m[0]) > 1.6 || Math.abs(m[1]) > 1.6) break;
+          pts.push(at(p.x, p.y, p.loss));
+        }
+        ctx.strokeStyle = '#db2777'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+        pts.forEach((p, i) => {
+          if (i === pts.length - 1 && i > 0) return;
+          ctx.beginPath(); ctx.arc(p[0], p[1], i === 0 ? 6 : 3, 0, 7);
+          ctx.fillStyle = i === 0 ? '#fff' : '#db2777'; ctx.strokeStyle = '#db2777'; ctx.lineWidth = 2;
+          ctx.fill(); if (i === 0) ctx.stroke();
+        });
+
+        // the ball at the current point, with the downhill arrow
+        const cur = path[path.length - 1];
+        if (cur && pts.length === path.length) {
+          const [bx, by] = pts[pts.length - 1];
+          const [gx, gy] = S.g(cur.x, cur.y), gn = Math.hypot(gx, gy);
+          if (gn > 0.01 && done !== 'good') {
+            const R = (S.box[1] - S.box[0]) * 0.01;
+            const ex = cur.x - gx / gn * R, ey = cur.y - gy / gn * R;
+            const [qx, qy] = at(ex, ey, S.f(ex, ey));
+            const dx = qx - bx, dy = qy - by, dl = Math.hypot(dx, dy);
+            if (dl > 1e-6) drawArrow(bx, by, bx + dx / dl * 44, by + dy / dl * 44);
+          }
+          const rg = ctx.createRadialGradient(bx - 3, by - 3, 1, bx, by, 9);
+          rg.addColorStop(0, '#fbcfe8'); rg.addColorStop(1, '#be185d');
+          ctx.beginPath(); ctx.arc(bx, by, 8, 0, 7); ctx.fillStyle = rg; ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+        }
+      }
+
+      // Which point on the surface is under the pointer? Test quads nearest first.
+      function pick3d(sx, sy) {
+        if (!proj || !order) return null;
+        const { px, py } = proj, { quads, n, vx, vy } = mesh;
+        const inside = (xs, ys) => {
+          let c = false;
+          for (let i = 0, j = 3; i < 4; j = i++) {
+            if ((ys[i] > sy) !== (ys[j] > sy) && sx < (xs[j] - xs[i]) * (sy - ys[i]) / (ys[j] - ys[i]) + xs[i]) c = !c;
+          }
+          return c;
+        };
+        for (let k = order.length - 1; k >= 0; k--) {
+          const q = quads[order[k][1]], ids = [q.a, q.b, q.c, q.d];
+          if (!inside(ids.map(i => px[i]), ids.map(i => py[i]))) continue;
+          const x0 = vx[q.a], x1 = vx[q.b], y0 = vy[q.a], y1 = vy[q.d];
+          let best = null, bd = Infinity;
+          for (let u = 0; u <= 1; u += 0.1) for (let v = 0; v <= 1; v += 0.1) {
+            const x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * v;
+            const p = projectXY(x, y, hz(S.f(x, y)) * ZH);
+            const d = (p[0] - sx) ** 2 + (p[1] - sy) ** 2;
+            if (d < bd) { bd = d; best = [x, y]; }
+          }
+          return best;
+        }
+        return null;
+      }
+
+      function draw() { if (view === '3d') draw3d(); else drawTop(); }
+
+
+      // ---------- One parameter at a time ----------
+      const slices = [document.getElementById('slice1'), document.getElementById('slice2')];
+      const caps = [document.getElementById('cap1'), document.getElementById('cap2')];
+      const traceCv = document.getElementById('trace');
+      const NAMES = ['w₁', 'w₂'];
+      const COLS = ['#2563eb', '#7c3aed'];
+
+      function arrowOn(c, x0, y0, x1, y1, col) {
+        const a = Math.atan2(y1 - y0, x1 - x0), h = 7;
+        c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 2.5;
+        c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+        c.beginPath(); c.moveTo(x1, y1);
+        c.lineTo(x1 - h * Math.cos(a - 0.5), y1 - h * Math.sin(a - 0.5));
+        c.lineTo(x1 - h * Math.cos(a + 0.5), y1 - h * Math.sin(a + 0.5));
+        c.closePath(); c.fill();
+      }
+
+      function drawSlice(k) {
+        const cv = slices[k], c = cv.getContext('2d'), cw = cv.width, ch = cv.height;
+        const pad = { l: 38, r: 12, t: 12, b: 30 };
+        c.clearRect(0, 0, cw, ch);
+        c.font = '12px Inter, system-ui, sans-serif';
+        const cur = path[path.length - 1];
+        if (!isFinite(cur.loss) || Math.abs(cur.x) > 1e3 || Math.abs(cur.y) > 1e3) {
+          c.fillStyle = '#dc2626'; c.fillText('The parameters flew off: diverged.', pad.l, ch / 2);
+          caps[k].textContent = NAMES[1 - k] + ' held fixed';
+          return;
+        }
+        const w = k ? cur.y : cur.x;
+        const fAt = v => k ? S.f(cur.x, v) : S.f(v, cur.y);
+        const g = S.g(cur.x, cur.y)[k];
+        const lr = getLr(), wn = w - lr * g;
+        let lo = k ? S.box[2] : S.box[0], hi = k ? S.box[3] : S.box[1];
+        lo = Math.min(lo, w, wn); hi = Math.max(hi, w, wn);
+        const span = hi - lo; lo -= span * 0.03; hi += span * 0.03;
+        const N = 160, xs = [], ys = [];
+        for (let i = 0; i <= N; i++) { const v = lo + (hi - lo) * i / N; xs.push(v); ys.push(fAt(v)); }
+        const vmin = Math.min(...ys), vmax = Math.max(...ys);
+        const top = Math.min(vmax, vmin + Math.max(1.6 * (cur.loss - vmin), (vmax - vmin) * 0.35, 1e-3));
+        const bot = vmin - (top - vmin) * 0.06;
+        const X = v => pad.l + (cw - pad.l - pad.r) * (v - lo) / (hi - lo);
+        const Y = v => pad.t + (ch - pad.t - pad.b) * (1 - (Math.min(v, top * 1.5) - bot) / (top - bot));
+        // axes
+        c.strokeStyle = '#e2e8f0'; c.lineWidth = 1;
+        c.beginPath(); c.moveTo(pad.l, ch - pad.b); c.lineTo(cw - pad.r, ch - pad.b); c.stroke();
+        c.fillStyle = '#64748b';
+        c.fillText(fmt(lo, 2), pad.l, ch - pad.b + 14);
+        c.textAlign = 'right'; c.fillText(fmt(hi, 2), cw - pad.r, ch - pad.b + 14);
+        c.textAlign = 'center'; c.fillText(NAMES[k], (pad.l + cw - pad.r) / 2, ch - 4);
+        c.save(); c.translate(11, (pad.t + ch - pad.b) / 2); c.rotate(-Math.PI / 2); c.fillText('loss', 0, 0); c.restore();
+        c.textAlign = 'left';
+        c.save(); c.beginPath(); c.rect(pad.l, pad.t - 4, cw - pad.l - pad.r, ch - pad.t - pad.b + 4); c.clip();
+        // curve
+        c.strokeStyle = COLS[k]; c.lineWidth = 2.2;
+        c.beginPath(); xs.forEach((v, i) => i ? c.lineTo(X(v), Y(ys[i])) : c.moveTo(X(v), Y(ys[i]))); c.stroke();
+        // tangent line: slope = partial derivative
+        const tl = (hi - lo) * 0.22;
+        c.setLineDash([5, 4]); c.strokeStyle = '#0f172a'; c.lineWidth = 1.5;
+        c.beginPath(); c.moveTo(X(w - tl), Y(cur.loss - g * tl)); c.lineTo(X(w + tl), Y(cur.loss + g * tl)); c.stroke();
+        c.setLineDash([]);
+        // where this parameter goes next (holding the other one fixed)
+        if (done !== 'good' && Math.abs(wn - w) > (hi - lo) * 0.004) {
+          c.beginPath(); c.arc(X(wn), Y(fAt(wn)), 4.5, 0, 7);
+          c.fillStyle = '#fff'; c.strokeStyle = '#db2777'; c.lineWidth = 2; c.fill(); c.stroke();
+          arrowOn(c, X(w), ch - pad.b - 8, X(wn), ch - pad.b - 8, '#db2777');
+        }
+        c.beginPath(); c.arc(X(w), Y(cur.loss), 6, 0, 7);
+        c.fillStyle = '#db2777'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke();
+        c.restore();
+        caps[k].textContent = `slope ∂L/∂${NAMES[k]} = ${fmt(g, 2)}  →  step ${wn - w >= 0 ? '+' : '−'}${fmt(Math.abs(wn - w), 2)}`;
+      }
+
+      function drawTrace() {
+        const c = traceCv.getContext('2d'), cw = traceCv.width, ch = traceCv.height;
+        const pad = { l: 38, r: 12, t: 12, b: 30 };
+        c.clearRect(0, 0, cw, ch);
+        c.font = '12px Inter, system-ui, sans-serif';
+        const pts = path.filter(p => isFinite(p.loss) && Math.abs(p.x) < 1e3 && Math.abs(p.y) < 1e3);
+        let lo = Math.min(S.box[0], S.box[2]), hi = Math.max(S.box[1], S.box[3]);
+        pts.forEach(p => { lo = Math.min(lo, p.x, p.y); hi = Math.max(hi, p.x, p.y); });
+        const n = Math.max(path.length - 1, 10);
+        const X = i => pad.l + (cw - pad.l - pad.r) * i / n;
+        const Y = v => pad.t + (ch - pad.t - pad.b) * (1 - (v - lo) / (hi - lo));
+        c.strokeStyle = '#e2e8f0'; c.lineWidth = 1;
+        c.beginPath(); c.moveTo(pad.l, Y(0)); c.lineTo(cw - pad.r, Y(0)); c.stroke();
+        c.fillStyle = '#64748b';
+        c.textAlign = 'right';
+        [hi, 0, lo].forEach(v => c.fillText(fmt(v, 2), pad.l - 5, Y(v) + 4));
+        c.fillText(String(n), cw - pad.r, ch - pad.b + 14);
+        c.textAlign = 'left'; c.fillText('0', pad.l, ch - pad.b + 14);
+        c.textAlign = 'center'; c.fillText('step', (pad.l + cw - pad.r) / 2, ch - 4);
+        c.textAlign = 'left';
+        const m = S.min[0];
+        [0, 1].forEach(k => {
+          c.setLineDash([4, 4]); c.strokeStyle = COLS[k]; c.globalAlpha = 0.5; c.lineWidth = 1.2;
+          c.beginPath(); c.moveTo(pad.l, Y(m[k])); c.lineTo(cw - pad.r, Y(m[k])); c.stroke();
+          c.setLineDash([]); c.globalAlpha = 1; c.lineWidth = 2.2;
+          c.beginPath(); pts.forEach((p, i) => { const v = k ? p.y : p.x; i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v)); }); c.stroke();
+        });
+        // legend
+        [0, 1].forEach(k => {
+          const lx = cw - pad.r - 70 + k * 36;
+          c.fillStyle = COLS[k]; c.fillRect(lx, pad.t, 10, 3);
+          c.fillStyle = '#334155'; c.fillText(NAMES[k], lx + 13, pad.t + 5);
+        });
+      }
+
+      function drawParams() { drawSlice(0); drawSlice(1); drawTrace(); }
+
+      function drawChart() {
+        drawParams();
+        const cw = chart.width, ch = chart.height, pad = { l: 40, r: 8, t: 8, b: 20 };
+        cctx.clearRect(0, 0, cw, ch);
+        const vals = path.map(p => p.loss).filter(v => isFinite(v));
+        const fmin = Math.min(...S.min.map(m => S.f(m[0], m[1])));
+        // shift so the minimum sits at a small positive number on the log axis
+        const shift = v => Math.max(v - fmin, 1e-6);
+        cctx.font = '11px Inter, system-ui, sans-serif';
+        cctx.fillStyle = '#64748b';
+        cctx.strokeStyle = '#e2e8f0';
+        cctx.lineWidth = 1;
+        if (vals.length < 1) {
+          cctx.fillText('Run to see the loss fall', pad.l, ch / 2);
+          return;
+        }
+        const ys = vals.map(v => Math.log10(shift(v)));
+        let lo = Math.min(...ys), hi = Math.max(...ys);
+        lo = Math.floor(lo); hi = Math.ceil(hi);
+        if (hi - lo < 1) hi = lo + 1;
+        const n = Math.max(path.length - 1, 10);
+        const X = i => pad.l + (cw - pad.l - pad.r) * i / n;
+        const Y = v => pad.t + (ch - pad.t - pad.b) * (1 - (v - lo) / (hi - lo));
+        // grid + labels
+        const stepTick = Math.max(1, Math.ceil((hi - lo) / 4));
+        for (let e = lo; e <= hi; e += stepTick) {
+          cctx.beginPath(); cctx.moveTo(pad.l, Y(e)); cctx.lineTo(cw - pad.r, Y(e)); cctx.stroke();
+          cctx.fillText(e >= -3 && e <= 3 ? String(+Math.pow(10, e).toPrecision(1)) : '1e' + e, 4, Y(e) + 4);
+        }
+        cctx.fillText('0', pad.l - 2, ch - 5);
+        cctx.textAlign = 'right';
+        cctx.fillText(String(n), cw - pad.r, ch - 5);
+        cctx.textAlign = 'left';
+        // line
+        cctx.strokeStyle = '#db2777';
+        cctx.lineWidth = 2;
+        cctx.beginPath();
+        ys.forEach((v, i) => { if (i === 0) cctx.moveTo(X(i), Y(v)); else cctx.lineTo(X(i), Y(v)); });
+        cctx.stroke();
+      }
+
+      // ---------- Status ----------
+      function setStatus(kind, title, text) {
+        statusBox.className = 'status ' + kind;
+        statusTitle.textContent = title;
+        statusText.textContent = text;
+      }
+
+      function classify() {
+        const cur = path[path.length - 1];
+        const [gx, gy] = S.g(cur.x, cur.y);
+        const gnorm = Math.hypot(gx, gy);
+        const [x0, x1, y0, y1] = S.box;
+        const span = Math.max(x1 - x0, y1 - y0);
+        if (!isFinite(cur.loss) || Math.abs(cur.x) > span * 20 || Math.abs(cur.y) > span * 20) {
+          return ['bad', 'Diverged', 'Each step overshot by more than the last, so the loss exploded. Lower the learning rate.'];
+        }
+        if (gnorm < 1e-3) {
+          // which valley?
+          const best = S.min[0];
+          if (S.min.length > 1 && Math.hypot(cur.x - best[0], cur.y - best[1]) > 0.5) {
+            return ['warn', 'Stuck in a local minimum', 'The slope is flat here, but this is the higher valley. Start further left to find the lowest point.'];
+          }
+          return ['good', 'Converged', `Reached the bottom in ${path.length - 1} steps.`];
+        }
+        if (path.length - 1 >= S.maxIter) {
+          const zig = zigzagging();
+          if (zig) return ['warn', 'Zigzagging', 'The steps keep bouncing across the valley. A smaller learning rate, or momentum, would help.'];
+          return ['warn', 'Still going', `After ${S.maxIter} steps it hasn't reached the bottom. Try a larger learning rate.`];
+        }
+        return null;
+      }
+
+      function zigzagging() {
+        const k = path.length;
+        if (k < 8) return false;
+        let flips = 0;
+        for (let i = k - 6; i < k - 1; i++) {
+          const a = [path[i].x - path[i - 1].x, path[i].y - path[i - 1].y];
+          const b = [path[i + 1].x - path[i].x, path[i + 1].y - path[i].y];
+          if (a[0] * b[0] + a[1] * b[1] < 0) flips++;
+        }
+        return flips >= 4;
+      }
+
+      function updateReadout() {
+        const cur = path[path.length - 1];
+        iterCount.textContent = path.length - 1;
+        lossValue.textContent = fmt(cur.loss);
+        const [gx, gy] = S.g(cur.x, cur.y);
+        gradValue.textContent = fmt(Math.hypot(gx, gy));
+      }
+
+      // ---------- Stepping ----------
+      function stepOnce() {
+        if (done) return false;
+        const cur = path[path.length - 1];
+        const lr = getLr();
+        const [gx, gy] = S.g(cur.x, cur.y);
+        const x = cur.x - lr * gx, y = cur.y - lr * gy;
+        const loss = S.f(x, y);
+        path.push({ x, y, loss: isFinite(loss) ? loss : Infinity });
+        const verdict = classify();
+        if (verdict) {
+          done = verdict[0];
+          setStatus(...verdict);
+        } else if (zigzagging()) {
+          setStatus('warn', 'Bouncing', 'Each step overshoots and comes back. It may still settle, or it may blow up.');
+        } else {
+          setStatus('run', 'Descending', 'Following the slope downhill.');
+        }
+        updateReadout();
+        return !done;
+      }
+
+      function stop() {
+        if (timer) { clearInterval(timer); timer = null; }
+        playBtn.textContent = '▶ Run';
+      }
+
+      function play() {
+        if (done) reset(false);
+        if (timer) { stop(); return; }
+        playBtn.textContent = '❚❚ Pause';
+        if (reduceMotion) {
+          while (stepOnce()) {}
+          draw(); drawChart(); stop();
+          return;
+        }
+        timer = setInterval(() => {
+          // one step per frame at first, then speed up so long runs finish quickly
+          const burst = Math.max(1, Math.floor(path.length / 60));
+          let going = true;
+          for (let i = 0; i < burst && going; i++) going = stepOnce();
+          draw(); drawChart();
+          if (!going) stop();
+        }, 70);
+      }
+
+      function reset(clearStatus = true) {
+        stop();
+        done = null;
+        path = [{ x: start[0], y: start[1], loss: S.f(start[0], start[1]) }];
+        updateReadout();
+        if (clearStatus) setStatus('', 'Ready', 'Press Run, or click the surface to choose a starting point.');
+        draw(); drawChart();
+      }
+
+      function setSurface(key) {
+        S = SURFACES[key];
+        start = S.start.slice();
+        lrInput.value = lrToSlider(S.lr);
+        lrValue.textContent = fmt(getLr());
+        buildHeat();
+        buildMesh();
+        reset();
+      }
+
+      // ---------- Events ----------
+      playBtn.addEventListener('click', play);
+      stepBtn.addEventListener('click', () => {
+        stop();
+        if (done) reset(false);
+        stepOnce(); draw(); drawChart();
+      });
+      resetBtn.addEventListener('click', () => reset());
+      surfaceSel.addEventListener('change', () => setSurface(surfaceSel.value));
+
+      lrInput.addEventListener('input', () => {
+        lrValue.textContent = fmt(getLr());
+        if (!timer) reset();
+      });
+
+      document.querySelectorAll('#lrPresets button').forEach(b => {
+        b.addEventListener('click', () => {
+          lrInput.value = lrToSlider(S.presets[+b.dataset.i]);
+          lrValue.textContent = fmt(getLr());
+          reset();
+          play();
+        });
+      });
+
+      // Pointer: drag rotates (3D view); a click or tap without dragging picks the start.
+      let down = null;
+      const canvasXY = e => {
+        const r = plot.getBoundingClientRect();
+        return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height];
+      };
+      plot.addEventListener('pointerdown', e => {
+        down = { x: e.clientX, y: e.clientY, moved: false };
+        plot.setPointerCapture(e.pointerId);
+      });
+      plot.addEventListener('pointermove', e => {
+        if (!down || view !== '3d') return;
+        const dx = e.clientX - down.x, dy = e.clientY - down.y;
+        if (!down.moved && Math.hypot(dx, dy) < 5) return;
+        down.moved = true;
+        plot.classList.add('dragging');
+        yaw -= dx * 0.008;
+        pitch = Math.min(1.45, Math.max(0.25, pitch + dy * 0.006));
+        down.x = e.clientX; down.y = e.clientY;
+        if (!timer) draw();
+      });
+      plot.addEventListener('pointerup', e => {
+        plot.classList.remove('dragging');
+        if (!down) return;
+        const wasDrag = down.moved;
+        down = null;
+        if (wasDrag) return;
+        const [px, py] = canvasXY(e);
+        const w = view === '3d' ? pick3d(px, py) : toWorld(px, py);
+        if (!w) return;
+        start = w;
+        reset();
+        play();
+      });
+      plot.addEventListener('pointercancel', () => { down = null; plot.classList.remove('dragging'); });
+
+      const hint = document.getElementById('canvasHint');
+      document.querySelectorAll('.seg button').forEach(b => {
+        b.addEventListener('click', () => {
+          view = b.dataset.view;
+          document.querySelectorAll('.seg button').forEach(o => o.setAttribute('aria-pressed', o === b));
+          plot.classList.toggle('is3d', view === '3d');
+          hint.textContent = view === '3d'
+            ? 'Drag to rotate. Click or tap the surface to start from that point.'
+            : 'Click or tap anywhere on the map to start from that point.';
+          draw();
+        });
+      });
+      plot.classList.add('is3d');
+
+      setSurface('bowl');
+    })();
+  </script>
+</body>
+</html>
