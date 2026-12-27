@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+    // When you add a page to a homepage category, add its file name (without .html) here too.
+    (function () {
+      var groups = {
+        'Regression': ['linear-regression', 'regularization', 'polynomial'],
+        'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+        'Clustering': ['k-means', 'hclustering', 'dbscan'],
+        'Generalization & Trade-offs': ['bias-variance-trade-off'],
+        'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+        'Regression Metrics': ['error-metrics', 'residual-analysis'],
+        'Hyperparameter Tuning': ['grid-search', 'random-search'],
+        'Feature Engineering': ['feature-scaling', 'categorical-encoding', 'missing-data'],
+        'Dimensionality Reduction': ['pca', 't-sne'],
+        'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+        'Gradient Descent': ['gradient-descent', 'advanced-optimizers', 'loss-functions'],
+        'Deep Learning': ['backpropagation'],
+        'Getting Started': ['start-here'],
+        'Exercises': ['exercises']
+      };
+      var path = location.pathname;
+      var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+      var group = 'Other';
+      if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+      else if (page === '' || page === 'index') group = 'Homepage';
+      else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+      gtag('config', 'G-51FDLQBX48', { content_group: group });
+    })();
+  </script>
+  <title>Principal Component Analysis (PCA), Interactively | Interactive ML</title>
+  <meta name="description" content="Rotate a line through a point cloud to find the first principal component, then apply PCA to six features: explained variance, a 2D map, loadings, and why you standardize first." />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --path: #db2777;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    a.eyebrow:hover { color: var(--ink); border-color: #cbd5e1; }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap { padding: 18px; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    #plot { cursor: crosshair; touch-action: none; }
+    #plot.is3d { cursor: grab; }
+    #plot.dragging { cursor: grabbing; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #f1f5f9;
+    }
+    .seg button {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+    .seg button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .canvas-hint {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    select { padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .presets button {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+    .status .dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status b { display: block; }
+    .status span { color: var(--muted); font-size: 14px; }
+    .status.good .dot { background: var(--good); }
+    .status.warn .dot { background: var(--warn); }
+    .status.bad .dot { background: var(--bad); }
+    .status.run .dot { background: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .chart-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .chart-title small { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0 18px 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .params { margin-top: 22px; padding: 22px; }
+    .params-head h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+    .params-head p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 900px; }
+    .params-head p.aside-note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .aside-note a { color: var(--accent); font-weight: 700; }
+    .formula-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .params-grid figure {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+    .params-grid figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .params-grid figcaption small { color: var(--muted); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .formula {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p, .callout li {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 900px;
+    }
+    .callout ol { margin: 8px 0 0; padding-left: 22px; }
+    .callout li b { color: var(--ink); }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .footer-note a { color: var(--accent); }
+
+    @media (max-width: 920px) {
+      .app, .explain, .params-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    #plot { cursor: crosshair; }
+    .seg-wide { display: flex; }
+    .seg-wide button { flex: 1; }
+    .fits { display: grid; gap: 8px; }
+    .fit-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f8fafc;
+      font-size: 14px;
+    }
+    .fit-row.on { border-color: rgba(37, 99, 235, 0.4); background: #eff6ff; }
+    .fit-row b { display: block; }
+    .fit-row span:not(.swatch) { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .fit-row em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #deltaControl.dim { opacity: 0.55; }
+    .race-note { margin: 0; color: var(--muted); font-size: 12px; }
+    .params + .params { margin-top: 22px; }
+    .params-grid.two { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+    .side-notes { display: grid; gap: 12px; }
+    .side-notes p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .side-notes p b { color: var(--ink); }
+    .side-notes p.aside-note {
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .params-head a { color: var(--accent); font-weight: 700; }
+    @media (max-width: 920px) { .params-grid.two { grid-template-columns: 1fr; } }
+
+    .control-head.mt { margin-top: 12px; margin-bottom: 4px; }
+    .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--ink); cursor: pointer; }
+    .check input { accent-color: var(--accent); margin: 0; }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .metric { padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: #f8fafc; min-width: 0; }
+    .metric span { font-weight: 800; color: var(--accent); font-size: 13px; letter-spacing: 0.02em; }
+    .metric b { display: block; font-size: 24px; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; }
+    .metric small { color: var(--muted); font-size: 12px; line-height: 1.3; display: block; }
+    .metric.neg { border-color: rgba(220, 38, 38, 0.4); background: #fef2f2; }
+    .metric.neg b { color: var(--bad); }
+    .params-grid.two.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bars { display: grid; gap: 12px; margin: 8px 0 4px; }
+    .bar-row { display: grid; grid-template-columns: 116px 1fr 62px; gap: 10px; align-items: center; font-size: 14px; }
+    .bar-label { font-weight: 700; color: var(--ink); }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 22px; border-radius: 8px; background: #f1f5f9; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 8px; transition: width 0.15s; }
+    .bar-fill.grey { background: #94a3b8; }
+    .bar-fill.blue { background: #2563eb; }
+    .bar-fill.red { background: #dc2626; }
+    .stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: #f1f5f9; }
+    .stack i { display: block; height: 100%; background: #fca5a5; border-right: 1px solid #fff; transition: width 0.15s; }
+    .stack i.big { background: #ea580c; }
+    .fig-note { margin: 12px 0 0; color: var(--muted); line-height: 1.5; font-size: 14px; }
+    .fig-note b { color: var(--ink); }
+    .explain.four { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 1100px) { .explain.four { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 920px) { .explain.four, .params-grid.two.even { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .bar-row { grid-template-columns: 78px 1fr 48px; gap: 8px; font-size: 13px; } }
+
+    .check.inline { margin: 0; align-self: center; }
+    .sel-row { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sel-row b { color: var(--ink); }
+    .verdict { margin-top: 8px; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; color: #334155; border: 1px solid var(--line); background: #f8fafc; }
+    .verdict.good { background: #f0fdf4; border-color: rgba(22, 163, 74, 0.35); }
+    .verdict.warn { background: #fefce8; border-color: rgba(202, 138, 4, 0.35); }
+    .verdict.bad { background: #fef2f2; border-color: rgba(220, 38, 38, 0.35); }
+    .race-banner { padding: 11px 14px; border-radius: 14px; font-weight: 700; font-size: 14px; border: 1px solid var(--line); background: #f8fafc; }
+    .race-banner.rand { background: #eff6ff; border-color: rgba(37, 99, 235, 0.35); color: #1e3a8a; }
+    .race-banner.grid { background: #fff7ed; border-color: rgba(234, 88, 12, 0.35); color: #9a3412; }
+    .table-wrap { overflow-x: auto; margin-top: 14px; }
+    table.cost { border-collapse: collapse; width: 100%; max-width: 760px; font-size: 15px; font-variant-numeric: tabular-nums; }
+    table.cost th, table.cost td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    table.cost th { color: var(--muted); font-size: 13px; font-weight: 700; }
+    table.cost tr:last-child td { color: var(--bad); font-weight: 700; }
+    .fig-note a, .footer-note a, .mini-card a { color: var(--accent); }
+    .side-notes button { justify-self: start; }
+
+    .toolbar + .toolbar { margin-top: -6px; }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .mini-table th, .mini-table td { padding: 6px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+    .mini-table th:first-child { text-align: left; }
+    .mini-table tr:first-child th { color: var(--muted); font-weight: 700; }
+    table.cost th.on, table.cost td.on { background: #eff6ff; color: var(--ink); }
+    table.cost tr:last-child td { color: inherit; font-weight: 400; }
+    table.cost tr:last-child td.on { color: var(--ink); }
+
+    .table-wrap.tight { margin-top: 0; }
+    .mini-table td.hot { color: var(--accent); font-weight: 800; }
+    .mini-table th { white-space: nowrap; }
+    table.cost tr.on td { background: #eff6ff; }
+    table.cost .swatch { display: inline-block; vertical-align: -1px; margin-right: 6px; }
+    .warn-text { color: var(--bad); }
+    button:disabled { opacity: 0.45; cursor: default; }
+
+    .mini-table td.off, table.cost td.off { color: var(--bad); font-weight: 700; }
+    .mini-table th { white-space: normal; }
+    #hist { margin-top: 12px; }
+    @media (max-width: 600px) { .toolbar .seg { display: flex; flex-wrap: wrap; max-width: 100%; } .toolbar .seg button { flex: 1 1 auto; } }
+
+    .params-grid.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 14px; }
+    @media (max-width: 1000px) { .params-grid.three { grid-template-columns: 1fr; } }
+    .params-grid.three canvas { width: 100%; height: auto; }
+    #sweep { width: 100%; height: auto; margin-top: 6px; }
+    .legend.small { font-size: 12px; margin-top: 6px; }
+    button.full { width: 100%; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="eyebrow" href="index.html#preprocessing">← Interactive ML · Dimensionality reduction</a>
+    <h1>Principal component analysis: find the directions that matter</h1>
+    <p class="hero-copy">
+      PCA looks for the direction in which your data spreads out the most, then the next one at a right angle to it, and so on.
+      Keep the first few directions and you can describe many features with far fewer numbers. Start in two dimensions:
+      rotate a line through the cloud and find the best one yourself.
+    </p>
+  </header>
+
+  <main>
+    <section class="app">
+      <div class="card">
+        <div class="canvas-wrap">
+          <canvas id="plot" width="760" height="520" aria-label="A cloud of points with a line through it and each point's projection onto the line"></canvas>
+          <p class="canvas-hint">Drag empty space to rotate the line. Drag a point to move it. Each point drops onto the line along a grey segment; the spread of those dropped points along the line is the variance it keeps.</p>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><span class="swatch" style="background:#2563eb"></span> Your line and the points' projections onto it</div>
+          <div class="legend-item"><span class="swatch" style="background:#db2777"></span> PC1 (most spread)</div>
+          <div class="legend-item"><span class="swatch" style="background:#f59e0b"></span> PC2 (at a right angle)</div>
+        </div>
+        <div class="toolbar">
+          <div class="seg" role="group" aria-label="Data">
+            <button data-ds="strong" aria-pressed="true">Strongly correlated</button>
+            <button data-ds="weak" aria-pressed="false">Weakly correlated</button>
+            <button data-ds="round" aria-pressed="false">Round cloud</button>
+          </div>
+          <button id="resample">New sample</button>
+        </div>
+        <div class="toolbar">
+          <label class="check inline"><input type="checkbox" id="showPC" /> Show the principal components</label>
+        </div>
+      </div>
+
+      <aside class="card controls">
+        <div class="control">
+          <div class="control-head"><label for="angle">Angle of your line</label><span class="value" id="angleVal"></span></div>
+          <input id="angle" type="range" min="0" max="179" step="1" value="150" />
+          <button id="snap" class="primary full">Snap to the best direction (PC1)</button>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric"><span>Variance kept</span><b id="kept">–</b><small id="keptNote">of the total spread</small></div>
+          <div class="metric"><span>Variance lost</span><b id="lost">–</b><small>average squared length of the grey segments</small></div>
+        </div>
+
+        <div class="control">
+          <div class="chart-title">Variance kept at every angle <small>the peak is PC1; the dip is PC2</small></div>
+          <canvas id="sweep" width="320" height="140" aria-label="Variance kept as a function of the angle of the line"></canvas>
+          <p class="hint">Kept + lost always add up to the total. So the line that keeps the most spread is also the line the points sit closest to.</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>More than two features</h2>
+        <p>
+          150 students' marks in six subjects. PCA turns the six columns into six new ones (the principal components), sorted by how much
+          of the spread each one carries. If the first two carry most of it, a 2D map of the students loses little.
+        </p>
+      </div>
+      <div class="toolbar">
+        <label class="check inline"><input type="checkbox" id="addTime" /> Add a 7th feature: weekly study time, in minutes</label>
+        <label class="check inline"><input type="checkbox" id="standardize" checked /> Standardize the features first</label>
+      </div>
+      <div class="params-grid three">
+        <div>
+          <div class="chart-title">How much spread each component carries</div>
+          <canvas id="scree" width="360" height="260" aria-label="Explained variance per principal component, with the cumulative total"></canvas>
+          <p class="fig-note" id="screeNote"></p>
+        </div>
+        <div>
+          <div class="chart-title">The students on the first two components</div>
+          <canvas id="map" width="360" height="260" aria-label="Students plotted on PC1 and PC2, coloured by track"></canvas>
+          <div class="legend small">
+            <div class="legend-item"><span class="swatch" style="background:#2563eb"></span> Science track</div>
+            <div class="legend-item"><span class="swatch" style="background:#ea580c"></span> Humanities track</div>
+            <div class="legend-item"><span class="swatch" style="background:#059669"></span> General track</div>
+          </div>
+        </div>
+        <div>
+          <div class="chart-title">What each component is made of <small>the weights (loadings)</small></div>
+          <canvas id="loadings" width="360" height="260" aria-label="Loadings of each subject on PC1 and PC2"></canvas>
+          <p class="fig-note" id="loadNote"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="explain four">
+      <article class="mini-card">
+        <h2>What PCA finds</h2>
+        <p>A new set of axes for your data. The first points where the data spreads the most; each next one is at a right angle to all before it and takes the most of what is left.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Why fewer dimensions help</h2>
+        <p>Plot many features in 2D, speed up models, and drop noise that lives in the low-spread directions. Keep enough components to reach, say, 90% of the variance.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Standardize first</h2>
+        <p>PCA chases variance, and a feature in big units has big variance. Unless all features share a unit, <a href="feature-scaling.html">standardize</a> them so each one starts equal.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Limits</h2>
+        <p>Components are straight lines, so curved structure is missed. They ignore labels, so the most spread is not always the most useful. And they are mixtures of features, so naming them takes care.</p>
+      </article>
+    </section>
+
+    <section class="callout">
+      <h2>Try these experiments</h2>
+      <ol>
+        <li><b>Rotate the line slowly</b> and watch the curve on the right. Find the peak yourself, then press Snap to check.</li>
+        <li><b>Switch to the round cloud.</b> Every angle keeps about half the variance: there is no direction worth choosing, so PCA can't help.</li>
+        <li><b>Drag one point far away.</b> PC1 swings toward it. PCA is based on squared distances, so outliers pull hard, just like they do on <a href="error-metrics.html">MSE</a>.</li>
+        <li><b>Add study time in minutes and untick Standardize.</b> PC1 becomes almost pure study time and carries nearly all the variance, only because minutes are big numbers. Tick Standardize again to fix it.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">Directions of most spread</span>
+        <span class="pill">Components are at right angles</span>
+        <span class="pill">Explained variance tells you how many to keep</span>
+        <span class="pill">Standardize first</span>
+        <span class="pill">Linear only</span>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: everything is computed in your browser. The principal components are the eigenvectors of the covariance matrix, and
+      each eigenvalue is the variance along its component. The student marks are simulated from two hidden abilities (science and
+      language) plus noise. For curved structure that PCA can't flatten, see <a href="t-sne.html">t-SNE</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+      function gauss(r) { const u = Math.max(r(), 1e-12), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+      // eigen-decomposition of a symmetric matrix (Jacobi rotations); returns values sorted high→low and vectors as columns
+      function eig(S) {
+        const n = S.length, A = S.map(r => r.slice()), V = A.map((_, i) => A.map((_, j) => (i === j ? 1 : 0)));
+        for (let sweep = 0; sweep < 100; sweep++) {
+          let off = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) off += A[i][j] ** 2;
+          if (off < 1e-18) break;
+          for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
+            if (Math.abs(A[p][q]) < 1e-15) continue;
+            const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1));
+            const c = 1 / Math.sqrt(t * t + 1), s = t * c;
+            for (let k = 0; k < n; k++) { const akp = A[k][p], akq = A[k][q]; A[k][p] = c * akp - s * akq; A[k][q] = s * akp + c * akq; }
+            for (let k = 0; k < n; k++) { const apk = A[p][k], aqk = A[q][k]; A[p][k] = c * apk - s * aqk; A[q][k] = s * apk + c * aqk; }
+            for (let k = 0; k < n; k++) { const vkp = V[k][p], vkq = V[k][q]; V[k][p] = c * vkp - s * vkq; V[k][q] = s * vkp + c * vkq; }
+          }
+        }
+        const idx = [...Array(n).keys()].sort((a, b) => A[b][b] - A[a][a]);
+        return { values: idx.map(i => A[i][i]), vectors: idx.map(i => V.map(r => r[i])) };
+      }
+      function covariance(X) {
+        const n = X.length, d = X[0].length, mu = Array(d).fill(0);
+        X.forEach(x => x.forEach((v, j) => mu[j] += v / n));
+        const S = [...Array(d)].map(() => Array(d).fill(0));
+        X.forEach(x => { for (let a = 0; a < d; a++) for (let b = 0; b < d; b++) S[a][b] += (x[a] - mu[a]) * (x[b] - mu[b]) / n; });
+        return { mu, S };
+      }
+
+      // ================= Part 1: two dimensions =================
+      const plot = document.getElementById('plot'), ctx = plot.getContext('2d'), W = plot.width, H = plot.height;
+      const SCALE = 52, CX = W / 2, CY = H / 2;
+      const toPx = p => [CX + p[0] * SCALE, CY - p[1] * SCALE], toData = (x, y) => [(x - CX) / SCALE, (CY - y) / SCALE];
+      const angleIn = document.getElementById('angle'), showPC = document.getElementById('showPC');
+      let ds = 'strong', seed = 3, pts = [];
+      const SHAPES = { strong: [2.1, 0.55, 32], weak: [1.6, 1.0, 32], round: [1.25, 1.25, 0] };
+      function makePoints() {
+        const r = rng(seed), [a, b, deg] = SHAPES[ds], t = deg * Math.PI / 180;
+        pts = [...Array(60)].map(() => { const u = gauss(r) * a, v = gauss(r) * b; return [u * Math.cos(t) - v * Math.sin(t), u * Math.sin(t) + v * Math.cos(t)]; });
+      }
+      function stats2() {
+        const { mu, S } = covariance(pts), E = eig(S);
+        return { mu, S, E, total: S[0][0] + S[1][1] };
+      }
+      const dirOf = deg => [Math.cos(deg * Math.PI / 180), Math.sin(deg * Math.PI / 180)];
+      const varAlong = (S, d) => d[0] * d[0] * S[0][0] + 2 * d[0] * d[1] * S[0][1] + d[1] * d[1] * S[1][1];
+      const angleOfVec = v => { let a = Math.atan2(v[1], v[0]) * 180 / Math.PI; a = ((a % 180) + 180) % 180; return a; };
+
+      function drawPlot(st) {
+        const deg = +angleIn.value, d = dirOf(deg), { mu } = st;
+        ctx.clearRect(0, 0, W, H);
+        // grid
+        ctx.strokeStyle = '#eef2f7'; ctx.lineWidth = 1;
+        for (let g = -7; g <= 7; g++) { const [x] = toPx([g, 0]); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+        for (let g = -5; g <= 5; g++) { const [, y] = toPx([0, g]); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+        ctx.fillStyle = '#94a3b8'; ctx.font = '12px Inter, system-ui, sans-serif'; ctx.fillText('feature 1 →', W - 84, CY - 6);
+        ctx.save(); ctx.translate(CX + 14, 18); ctx.fillText('↑ feature 2', 0, 0); ctx.restore();
+        // the line
+        const L = 20, [ax, ay] = toPx([mu[0] - d[0] * L, mu[1] - d[1] * L]), [bx, by] = toPx([mu[0] + d[0] * L, mu[1] + d[1] * L]);
+        ctx.strokeStyle = 'rgba(37,99,235,0.55)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+        // projections
+        pts.forEach(p => {
+          const t = (p[0] - mu[0]) * d[0] + (p[1] - mu[1]) * d[1], q = [mu[0] + t * d[0], mu[1] + t * d[1]];
+          const [px, py] = toPx(p), [qx, qy] = toPx(q);
+          ctx.strokeStyle = 'rgba(100,116,139,0.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(qx, qy); ctx.stroke();
+          ctx.fillStyle = '#2563eb'; ctx.beginPath(); ctx.arc(qx, qy, 3, 0, 7); ctx.fill();
+        });
+        pts.forEach(p => { const [px, py] = toPx(p); ctx.beginPath(); ctx.arc(px, py, 5, 0, 7); ctx.fillStyle = '#0f172a'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke(); });
+        // principal components
+        if (showPC.checked) {
+          [['#db2777', 0, 'PC1'], ['#f59e0b', 1, 'PC2']].forEach(([c, k, name]) => {
+            const v = st.E.vectors[k], len = 2 * Math.sqrt(Math.max(st.E.values[k], 0)) + 0.3;
+            [1, -1].forEach(sg => arrow(toPx(mu), toPx([mu[0] + sg * v[0] * len, mu[1] + sg * v[1] * len]), c));
+            const [lx, ly] = toPx([mu[0] + v[0] * (len + 0.35), mu[1] + v[1] * (len + 0.35)]);
+            ctx.fillStyle = c; ctx.font = '800 13px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(name, lx, ly + 4); ctx.textAlign = 'left';
+          });
+        }
+        const [mx, my] = toPx(mu); ctx.beginPath(); ctx.arc(mx, my, 4, 0, 7); ctx.fillStyle = '#2563eb'; ctx.fill();
+      }
+      function arrow([x0, y0], [x1, y1], c) {
+        const a = Math.atan2(y1 - y0, x1 - x0);
+        ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - 8 * Math.cos(a), y1 - 8 * Math.sin(a)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - 13 * Math.cos(a - 0.4), y1 - 13 * Math.sin(a - 0.4)); ctx.lineTo(x1 - 13 * Math.cos(a + 0.4), y1 - 13 * Math.sin(a + 0.4)); ctx.closePath(); ctx.fill();
+      }
+      function drawSweep(st) {
+        const cv = document.getElementById('sweep'), c = cv.getContext('2d'), w = cv.width, h = cv.height, pad = { l: 40, r: 12, t: 10, b: 22 };
+        c.clearRect(0, 0, w, h);
+        const X = a => pad.l + a / 180 * (w - pad.l - pad.r), Y = f => pad.t + (1 - f) * (h - pad.t - pad.b);
+        c.strokeStyle = '#eef2f7'; c.fillStyle = '#64748b'; c.font = '11px Inter, system-ui, sans-serif';
+        [0, 0.5, 1].forEach(f => { c.beginPath(); c.moveTo(pad.l, Y(f)); c.lineTo(w - pad.r, Y(f)); c.stroke(); c.textAlign = 'right'; c.fillText(Math.round(f * 100) + '%', pad.l - 5, Y(f) + 4); });
+        c.textAlign = 'center'; [0, 45, 90, 135, 180].forEach(a => c.fillText(a + '°', X(a), h - 6));
+        c.strokeStyle = '#2563eb'; c.lineWidth = 2; c.beginPath();
+        for (let a = 0; a <= 180; a++) { const f = varAlong(st.S, dirOf(a)) / st.total; a ? c.lineTo(X(a), Y(f)) : c.moveTo(X(a), Y(f)); }
+        c.stroke();
+        const pc = angleOfVec(st.E.vectors[0]);
+        c.fillStyle = '#db2777'; c.beginPath(); c.arc(X(pc), Y(st.E.values[0] / st.total), 4.5, 0, 7); c.fill();
+        const a = +angleIn.value, f = varAlong(st.S, dirOf(a)) / st.total;
+        c.strokeStyle = 'rgba(15,23,42,0.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(X(a), pad.t); c.lineTo(X(a), h - pad.b); c.stroke();
+        c.fillStyle = '#0f172a'; c.beginPath(); c.arc(X(a), Y(f), 5, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke();
+        c.textAlign = 'left';
+      }
+      function render1() {
+        const st = stats2(), d = dirOf(+angleIn.value), kept = varAlong(st.S, d);
+        drawPlot(st); drawSweep(st);
+        document.getElementById('angleVal').textContent = angleIn.value + '°';
+        const pct = v => Math.round(v / st.total * 100) + '%';
+        document.getElementById('kept').textContent = pct(kept);
+        document.getElementById('lost').textContent = pct(st.total - kept);
+        const best = st.E.values[0];
+        document.getElementById('keptNote').textContent = kept > best * 0.995 ? 'the most any line can keep' : `the best line keeps ${pct(best)}`;
+      }
+      angleIn.addEventListener('input', render1);
+      showPC.addEventListener('change', render1);
+      document.getElementById('snap').addEventListener('click', () => { const st = stats2(); angleIn.value = Math.round(angleOfVec(st.E.vectors[0])) % 180; showPC.checked = true; render1(); });
+      document.querySelectorAll('[data-ds]').forEach(b => b.addEventListener('click', () => {
+        ds = b.dataset.ds; document.querySelectorAll('[data-ds]').forEach(o => o.setAttribute('aria-pressed', o === b)); makePoints(); render1();
+      }));
+      document.getElementById('resample').addEventListener('click', () => { seed++; makePoints(); render1(); });
+      let drag = null;
+      const evPos = e => { const r = plot.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+      plot.addEventListener('pointerdown', e => {
+        const [x, y] = evPos(e);
+        let best = -1, bd = 14 * 14 * (W / plot.getBoundingClientRect().width) ** 2;
+        pts.forEach((p, i) => { const [px, py] = toPx(p), dd = (px - x) ** 2 + (py - y) ** 2; if (dd < bd) { bd = dd; best = i; } });
+        drag = best >= 0 ? { kind: 'point', i: best } : { kind: 'rotate' };
+        plot.setPointerCapture(e.pointerId); move(e);
+      });
+      function move(e) {
+        if (!drag) return;
+        const [x, y] = evPos(e);
+        if (drag.kind === 'point') { const p = toData(x, y); pts[drag.i] = [Math.max(-7, Math.min(7, p[0])), Math.max(-4.9, Math.min(4.9, p[1]))]; }
+        else { const mu = stats2().mu, p = toData(x, y); if (Math.hypot(p[0] - mu[0], p[1] - mu[1]) > 0.3) angleIn.value = Math.round(angleOfVec([p[0] - mu[0], p[1] - mu[1]])) % 180; }
+        render1();
+      }
+      plot.addEventListener('pointermove', move);
+      ['pointerup', 'pointercancel'].forEach(t => plot.addEventListener(t, () => { drag = null; }));
+      makePoints(); render1();
+
+      // ================= Part 2: six subjects =================
+      const SUBJ = ['Maths', 'Physics', 'Chemistry', 'Literature', 'History', 'Languages', 'Study time (min)'];
+      const LOAD = [[0.9, 0.1], [0.85, 0.05], [0.75, 0.2], [0.1, 0.9], [0.25, 0.75], [0.05, 0.85]];
+      const TRACKS = [{ c: '#2563eb', s: [1.1, -0.6] }, { c: '#ea580c', s: [-0.6, 1.1] }, { c: '#059669', s: [0, 0] }];
+      const STUD = (function () {
+        const r = rng(21), out = [];
+        for (let i = 0; i < 150; i++) {
+          const tr = i % 3, sci = TRACKS[tr].s[0] + 0.7 * gauss(r), lan = TRACKS[tr].s[1] + 0.7 * gauss(r);
+          const marks = LOAD.map(([a, b]) => Math.max(0, Math.min(100, 62 + 11 * (a * sci + b * lan) + 6 * gauss(r))));
+          const time = Math.max(30, 360 + 140 * gauss(r));       // minutes per week, unrelated to the track
+          out.push({ tr, x: [...marks, time] });
+        }
+        return out;
+      })();
+      const addTime = document.getElementById('addTime'), standardize = document.getElementById('standardize');
+      function pca2() {
+        const d = addTime.checked ? 7 : 6;
+        let X = STUD.map(s => s.x.slice(0, d));
+        const { mu, S } = covariance(X);
+        if (standardize.checked) { const sd = S.map((r, i) => Math.sqrt(r[i])); X = X.map(x => x.map((v, j) => (v - mu[j]) / sd[j])); }
+        else X = X.map(x => x.map((v, j) => v - mu[j]));
+        const C = covariance(X).S, E = eig(C), total = E.values.reduce((a, b) => a + b, 0);
+        // signs are arbitrary: make Maths positive, or the biggest weight when Maths barely counts
+        E.vectors = E.vectors.map(v => { const big = v.reduce((b, x) => (Math.abs(x) > Math.abs(b) ? x : b), 0); const ref = Math.abs(v[0]) > 0.2 ? v[0] : big; return ref < 0 ? v.map(x => -x) : v; });
+        const Z = X.map(x => [0, 1].map(k => x.reduce((a, v, j) => a + v * E.vectors[k][j], 0)));
+        return { d, E, total, Z };
+      }
+      function drawScree(P) {
+        const cv = document.getElementById('scree'), c = cv.getContext('2d'), w = cv.width, h = cv.height, pad = { l: 40, r: 10, t: 12, b: 30 };
+        c.clearRect(0, 0, w, h);
+        const n = P.d, bw = (w - pad.l - pad.r) / n, Y = f => pad.t + (1 - f) * (h - pad.t - pad.b);
+        c.font = '11px Inter, system-ui, sans-serif'; c.fillStyle = '#64748b'; c.strokeStyle = '#eef2f7';
+        [0, 0.25, 0.5, 0.75, 1].forEach(f => { c.beginPath(); c.moveTo(pad.l, Y(f)); c.lineTo(w - pad.r, Y(f)); c.stroke(); c.textAlign = 'right'; c.fillText(f * 100 + '%', pad.l - 5, Y(f) + 4); });
+        let cum = 0; const cums = [];
+        P.E.values.forEach((v, k) => {
+          const f = v / P.total; cum += f; cums.push(cum);
+          const x = pad.l + k * bw + bw * 0.18;
+          c.fillStyle = k < 2 ? '#2563eb' : '#93c5fd'; c.fillRect(x, Y(f), bw * 0.64, Y(0) - Y(f));
+          c.fillStyle = '#334155'; c.textAlign = 'center'; c.fillText('PC' + (k + 1), x + bw * 0.32, h - 12);
+          if (f > 0.04) c.fillText(Math.round(f * 100) + '%', x + bw * 0.32, Y(f) - 4);
+        });
+        c.strokeStyle = '#db2777'; c.lineWidth = 2; c.beginPath();
+        cums.forEach((f, k) => { const x = pad.l + (k + 0.5) * bw; k ? c.lineTo(x, Y(f)) : c.moveTo(x, Y(f)); }); c.stroke();
+        cums.forEach((f, k) => { c.fillStyle = '#db2777'; c.beginPath(); c.arc(pad.l + (k + 0.5) * bw, Y(f), 3.5, 0, 7); c.fill(); });
+        c.textAlign = 'left'; c.fillStyle = '#db2777'; c.fillText('cumulative', w - pad.r - 64, Y(cums[n - 1]) + 16);
+        const two = cums[1];
+        document.getElementById('screeNote').innerHTML = `The first two components carry <b>${Math.round(two * 100)}%</b> of the spread` +
+          (addTime.checked && !standardize.checked ? ', but nearly all of it is study time, because minutes are big numbers.' : two > 0.75 ? ', so a 2D map keeps most of the information in six columns.' : '.');
+      }
+      function drawMap(P) {
+        const cv = document.getElementById('map'), c = cv.getContext('2d'), w = cv.width, h = cv.height, pad = 22;
+        c.clearRect(0, 0, w, h);
+        const ex = Math.max(...P.Z.map(z => Math.abs(z[0]))) * 1.08, ey = Math.max(...P.Z.map(z => Math.abs(z[1]))) * 1.08;
+        const X = v => w / 2 + v / ex * (w / 2 - pad), Y = v => h / 2 - v / ey * (h / 2 - pad);
+        c.strokeStyle = '#e2e8f0'; c.beginPath(); c.moveTo(pad, h / 2); c.lineTo(w - pad, h / 2); c.moveTo(w / 2, pad); c.lineTo(w / 2, h - pad); c.stroke();
+        c.fillStyle = '#64748b'; c.font = '11px Inter, system-ui, sans-serif'; c.fillText('PC1 →', w - pad - 34, h / 2 - 6); c.fillText('↑ PC2', w / 2 + 6, pad - 6);
+        P.Z.forEach((z, i) => { c.beginPath(); c.arc(X(z[0]), Y(z[1]), 3.6, 0, 7); c.fillStyle = TRACKS[STUD[i].tr].c; c.globalAlpha = 0.8; c.fill(); c.globalAlpha = 1; });
+      }
+      function drawLoadings(P) {
+        const cv = document.getElementById('loadings'), c = cv.getContext('2d'), w = cv.width, h = cv.height;
+        c.clearRect(0, 0, w, h);
+        const n = P.d, top = 16, rowH = (h - top - 6) / n, lab = 112, mid = lab + (w - lab - 10) / 2, half = (w - lab - 10) / 2;
+        c.font = '11px Inter, system-ui, sans-serif'; c.fillStyle = '#64748b'; c.textAlign = 'center';
+        c.fillText('−1', lab + 6, top - 4); c.fillText('0', mid, top - 4); c.fillText('+1', w - 16, top - 4);
+        c.strokeStyle = '#cbd5e1'; c.beginPath(); c.moveTo(mid, top); c.lineTo(mid, h - 6); c.stroke();
+        for (let j = 0; j < n; j++) {
+          const y = top + j * rowH;
+          c.fillStyle = '#334155'; c.textAlign = 'right'; c.fillText(SUBJ[j], lab - 8, y + rowH / 2 + 4);
+          [0, 1].forEach(k => {
+            const v = P.E.vectors[k][j], bh = rowH * 0.34, yy = y + rowH * (k ? 0.52 : 0.14);
+            c.fillStyle = k ? '#f59e0b' : '#db2777'; c.fillRect(v >= 0 ? mid : mid + v * half, yy, Math.abs(v) * half, bh);
+          });
+        }
+        c.textAlign = 'left';
+        const describe = v => {
+          if (P.d === 7 && Math.abs(v[6]) > 0.9) return 'is almost entirely study time';
+          const subj = v.slice(0, 6), pos = subj.filter(x => x > 0.1).length, neg = subj.filter(x => x < -0.1).length;
+          if (!pos || !neg) return 'weighs all six subjects the same way: overall marks';
+          return 'sets the science subjects against the languages';
+        };
+        const d1 = describe(P.E.vectors[0]), d2 = describe(P.E.vectors[1]);
+        const sep = d1.startsWith('sets') ? 'PC1' : d2.startsWith('sets') ? 'PC2' : null;
+        document.getElementById('loadNote').innerHTML = `<span style="color:#db2777;font-weight:700">PC1</span> ${d1}; <span style="color:#d97706;font-weight:700">PC2</span> ${d2}.` +
+          (sep ? ` The science-versus-languages contrast is what separates the tracks on the map, along ${sep}.` : '');
+      }
+      function render2() { const P = pca2(); drawScree(P); drawMap(P); drawLoadings(P); }
+      addTime.addEventListener('change', render2); standardize.addEventListener('change', render2);
+      render2();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- INCLUDE: head.html -->
+  <title>t-SNE Explained: Perplexity, Clusters and Pitfalls | Interactive ML</title>
+  <meta name="description" content="Watch t-SNE arrange high-dimensional data in your browser. Change the perplexity, compare with PCA, and see why cluster sizes and gaps on a t-SNE map can mislead." />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --path: #db2777;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    a.eyebrow:hover { color: var(--ink); border-color: #cbd5e1; }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap { padding: 18px; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    #plot { cursor: crosshair; touch-action: none; }
+    #plot.is3d { cursor: grab; }
+    #plot.dragging { cursor: grabbing; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #f1f5f9;
+    }
+    .seg button {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+    .seg button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .canvas-hint {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    select { padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .presets button {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+    .status .dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status b { display: block; }
+    .status span { color: var(--muted); font-size: 14px; }
+    .status.good .dot { background: var(--good); }
+    .status.warn .dot { background: var(--warn); }
+    .status.bad .dot { background: var(--bad); }
+    .status.run .dot { background: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .chart-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .chart-title small { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0 18px 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .params { margin-top: 22px; padding: 22px; }
+    .params-head h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+    .params-head p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 900px; }
+    .params-head p.aside-note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .aside-note a { color: var(--accent); font-weight: 700; }
+    .formula-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .params-grid figure {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+    .params-grid figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .params-grid figcaption small { color: var(--muted); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .formula {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p, .callout li {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 900px;
+    }
+    .callout ol { margin: 8px 0 0; padding-left: 22px; }
+    .callout li b { color: var(--ink); }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .footer-note a { color: var(--accent); }
+
+    @media (max-width: 920px) {
+      .app, .explain, .params-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    #plot { cursor: crosshair; }
+    .seg-wide { display: flex; }
+    .seg-wide button { flex: 1; }
+    .fits { display: grid; gap: 8px; }
+    .fit-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f8fafc;
+      font-size: 14px;
+    }
+    .fit-row.on { border-color: rgba(37, 99, 235, 0.4); background: #eff6ff; }
+    .fit-row b { display: block; }
+    .fit-row span:not(.swatch) { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .fit-row em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #deltaControl.dim { opacity: 0.55; }
+    .race-note { margin: 0; color: var(--muted); font-size: 12px; }
+    .params + .params { margin-top: 22px; }
+    .params-grid.two { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+    .side-notes { display: grid; gap: 12px; }
+    .side-notes p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .side-notes p b { color: var(--ink); }
+    .side-notes p.aside-note {
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .params-head a { color: var(--accent); font-weight: 700; }
+    @media (max-width: 920px) { .params-grid.two { grid-template-columns: 1fr; } }
+
+    .control-head.mt { margin-top: 12px; margin-bottom: 4px; }
+    .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--ink); cursor: pointer; }
+    .check input { accent-color: var(--accent); margin: 0; }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .metric { padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: #f8fafc; min-width: 0; }
+    .metric span { font-weight: 800; color: var(--accent); font-size: 13px; letter-spacing: 0.02em; }
+    .metric b { display: block; font-size: 24px; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; }
+    .metric small { color: var(--muted); font-size: 12px; line-height: 1.3; display: block; }
+    .metric.neg { border-color: rgba(220, 38, 38, 0.4); background: #fef2f2; }
+    .metric.neg b { color: var(--bad); }
+    .params-grid.two.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bars { display: grid; gap: 12px; margin: 8px 0 4px; }
+    .bar-row { display: grid; grid-template-columns: 116px 1fr 62px; gap: 10px; align-items: center; font-size: 14px; }
+    .bar-label { font-weight: 700; color: var(--ink); }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 22px; border-radius: 8px; background: #f1f5f9; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 8px; transition: width 0.15s; }
+    .bar-fill.grey { background: #94a3b8; }
+    .bar-fill.blue { background: #2563eb; }
+    .bar-fill.red { background: #dc2626; }
+    .stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: #f1f5f9; }
+    .stack i { display: block; height: 100%; background: #fca5a5; border-right: 1px solid #fff; transition: width 0.15s; }
+    .stack i.big { background: #ea580c; }
+    .fig-note { margin: 12px 0 0; color: var(--muted); line-height: 1.5; font-size: 14px; }
+    .fig-note b { color: var(--ink); }
+    .explain.four { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 1100px) { .explain.four { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 920px) { .explain.four, .params-grid.two.even { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .bar-row { grid-template-columns: 78px 1fr 48px; gap: 8px; font-size: 13px; } }
+
+    .check.inline { margin: 0; align-self: center; }
+    .sel-row { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sel-row b { color: var(--ink); }
+    .verdict { margin-top: 8px; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; color: #334155; border: 1px solid var(--line); background: #f8fafc; }
+    .verdict.good { background: #f0fdf4; border-color: rgba(22, 163, 74, 0.35); }
+    .verdict.warn { background: #fefce8; border-color: rgba(202, 138, 4, 0.35); }
+    .verdict.bad { background: #fef2f2; border-color: rgba(220, 38, 38, 0.35); }
+    .race-banner { padding: 11px 14px; border-radius: 14px; font-weight: 700; font-size: 14px; border: 1px solid var(--line); background: #f8fafc; }
+    .race-banner.rand { background: #eff6ff; border-color: rgba(37, 99, 235, 0.35); color: #1e3a8a; }
+    .race-banner.grid { background: #fff7ed; border-color: rgba(234, 88, 12, 0.35); color: #9a3412; }
+    .table-wrap { overflow-x: auto; margin-top: 14px; }
+    table.cost { border-collapse: collapse; width: 100%; max-width: 760px; font-size: 15px; font-variant-numeric: tabular-nums; }
+    table.cost th, table.cost td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    table.cost th { color: var(--muted); font-size: 13px; font-weight: 700; }
+    table.cost tr:last-child td { color: var(--bad); font-weight: 700; }
+    .fig-note a, .footer-note a, .mini-card a { color: var(--accent); }
+    .side-notes button { justify-self: start; }
+
+    .toolbar + .toolbar { margin-top: -6px; }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .mini-table th, .mini-table td { padding: 6px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+    .mini-table th:first-child { text-align: left; }
+    .mini-table tr:first-child th { color: var(--muted); font-weight: 700; }
+    table.cost th.on, table.cost td.on { background: #eff6ff; color: var(--ink); }
+    table.cost tr:last-child td { color: inherit; font-weight: 400; }
+    table.cost tr:last-child td.on { color: var(--ink); }
+
+    .table-wrap.tight { margin-top: 0; }
+    .mini-table td.hot { color: var(--accent); font-weight: 800; }
+    .mini-table th { white-space: nowrap; }
+    table.cost tr.on td { background: #eff6ff; }
+    table.cost .swatch { display: inline-block; vertical-align: -1px; margin-right: 6px; }
+    .warn-text { color: var(--bad); }
+    button:disabled { opacity: 0.45; cursor: default; }
+
+    .mini-table td.off, table.cost td.off { color: var(--bad); font-weight: 700; }
+    .mini-table th { white-space: normal; }
+    #hist { margin-top: 12px; }
+    @media (max-width: 600px) { .toolbar .seg { display: flex; flex-wrap: wrap; max-width: 100%; } .toolbar .seg button { flex: 1 1 auto; } }
+
+    .params-grid.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 14px; }
+    @media (max-width: 1000px) { .params-grid.three { grid-template-columns: 1fr; } }
+    .params-grid.three canvas { width: 100%; height: auto; }
+    #sweep { width: 100%; height: auto; margin-top: 6px; }
+    .legend.small { font-size: 12px; margin-top: 6px; }
+    button.full { width: 100%; margin-top: 12px; }
+
+    #pca { width: 100%; height: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; }
+    .status { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .multi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+    .multi canvas { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .multi .fig-note { text-align: center; margin-top: 4px; }
+    @media (max-width: 920px) { .multi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="eyebrow" href="index.html#preprocessing">← Interactive ML · Dimensionality reduction</a>
+    <h1>t-SNE: a map of who is close to whom</h1>
+    <p class="hero-copy">
+      t-SNE squeezes high-dimensional data onto a flat map by keeping each point near its neighbours. It is excellent at showing
+      clusters, and easy to misread. Watch it arrange the points, change the perplexity, and check what the map does and doesn't tell you.
+    </p>
+  </header>
+
+  <main>
+    <section class="app">
+      <div class="card">
+        <div class="canvas-wrap">
+          <canvas id="plot" width="760" height="520" aria-label="The t-SNE map, updating as the algorithm runs"></canvas>
+          <p class="canvas-hint" id="plotHint">Each dot is one data point; colours show the true groups, which t-SNE never sees.</p>
+        </div>
+        <div class="toolbar">
+          <div class="seg" role="group" aria-label="Data">
+            <button data-ds="clusters" aria-pressed="true">5 clusters in 20D</button>
+            <button data-ds="sizes" aria-pressed="false">Different sizes and gaps</button>
+            <button data-ds="curve" aria-pressed="false">A curve in 10D</button>
+          </div>
+        </div>
+        <div class="toolbar">
+          <button id="run" class="primary">↻ Run again (new random start)</button>
+          <span class="status" id="status"></span>
+        </div>
+      </div>
+
+      <aside class="card controls">
+        <div class="control">
+          <div class="control-head"><label for="perp">Perplexity</label><span class="value" id="perpVal"></span></div>
+          <input id="perp" type="range" min="0" max="6" step="1" value="4" />
+          <p class="hint">Roughly how many neighbours each point pays attention to. Small values focus on the closest few; large values look further out.</p>
+        </div>
+
+        <div class="control" id="truthBox">
+          <div class="chart-title">Original data vs the map</div>
+          <table class="mini-table" id="truth"></table>
+          <p class="hint" id="truthNote"></p>
+        </div>
+
+        <div class="control">
+          <div class="chart-title">PCA of the same data <small>a straight-line projection, for comparison</small></div>
+          <canvas id="pca" width="320" height="220" aria-label="PCA projection of the same data"></canvas>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>Same data, different perplexity</h2>
+        <p>Four maps of the current data, each run for 1,000 steps from the same start. None of them is the “right” one; each shows structure at a different scale.</p>
+      </div>
+      <button id="multi" class="primary">Run all four</button>
+      <div class="multi" id="multiWrap"></div>
+    </section>
+
+    <section class="explain four">
+      <article class="mini-card">
+        <h2>How it works</h2>
+        <p>For every point, t-SNE turns distances into “how likely is this my neighbour” scores. It then moves dots on the map until their neighbour scores match, pulling neighbours together and pushing everyone else apart.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Perplexity</h2>
+        <p>The number of effective neighbours. Typical values are 5 to 50; too small and real groups shatter into fragments, too large and nearby groups blur together.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Don't read too much into it</h2>
+        <p>Cluster sizes and the gaps between clusters on the map mean little. Neither do the axes. What you can trust is which points ended up near each other.</p>
+      </article>
+      <article class="mini-card">
+        <h2>t-SNE vs PCA</h2>
+        <p><a href="pca.html">PCA</a> is a fast straight-line projection that keeps big distances and works on new data. t-SNE is slow, random and for looking only, but it can unfold curved structure and separate tangled groups.</p>
+      </article>
+    </section>
+
+    <section class="callout">
+      <h2>Try these experiments</h2>
+      <ol>
+        <li><b>5 clusters in 20D:</b> PCA shows some clusters on top of each other; t-SNE separates all five. Press <b>Run again</b>: the layout changes every time, but the groups don't.</li>
+        <li><b>Different sizes and gaps:</b> one cluster is six times wider than another, and one gap is more than four times bigger. Read the table: on the t-SNE map, sizes come out about equal and the gaps shrink toward each other.</li>
+        <li><b>Set perplexity to 2</b> on the curve. It breaks into short pieces that look like separate clusters, which aren't really there. At 30 or more it stays one continuous strand.</li>
+        <li><b>Run all four perplexities</b> on each dataset before trusting any one picture.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">Keeps neighbours, not distances</span>
+        <span class="pill">Cluster sizes mean little</span>
+        <span class="pill">Gaps between clusters mean little</span>
+        <span class="pill">Try several perplexities</span>
+        <span class="pill">For visualization only</span>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: this is exact t-SNE (no approximations) on 240–300 simulated points, running in your browser with the standard settings:
+      early exaggeration ×12 for the first 250 steps, momentum, and adaptive step sizes. Real datasets with many thousands of points use a
+      faster approximation (Barnes–Hut), and UMAP is a popular alternative that behaves similarly.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+      function gauss(r) { const u = Math.max(r(), 1e-12), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+      // ---------- Data ----------
+      const DATA = {
+        clusters() { const r = rng(7), D = 20, cent = [...Array(5)].map(() => [...Array(D)].map(() => gauss(r) * 1.6)), X = [], L = [];
+          for (let k = 0; k < 5; k++) for (let i = 0; i < 60; i++) { X.push(cent[k].map(c => c + gauss(r))); L.push(k); } return { X, L, kind: 'groups' }; },
+        sizes() { const r = rng(8), D = 10, spec = [[0, 0.4], [9, 2.4], [40, 1.0]], X = [], L = [];
+          spec.forEach(([off, sd], k) => { for (let i = 0; i < 80; i++) { const x = [...Array(D)].map(() => gauss(r) * sd); x[0] += off; X.push(x); L.push(k); } }); return { X, L, kind: 'groups' }; },
+        curve() { const r = rng(9), X = [], L = [];
+          for (let i = 0; i < 300; i++) { const t = i / 300 * 4 * Math.PI, x = [Math.cos(t) * 5, Math.sin(t) * 5, t * 1.2]; while (x.length < 10) x.push(0); X.push(x.map(v => v + gauss(r) * 0.15)); L.push(i / 300); }
+          return { X, L, kind: 'curve' }; }
+      };
+      const GROUP_COL = ['#2563eb', '#ea580c', '#059669', '#db2777', '#7c3aed'];
+      const SIZE_NAMES = ['Tight', 'Wide', 'Far away'];
+      const curveCol = t => `hsl(${220 - 250 * t}, 75%, 48%)`;
+      const colorOf = (d, i) => d.kind === 'curve' ? curveCol(d.L[i]) : GROUP_COL[d.L[i]];
+
+      // ---------- t-SNE (exact) ----------
+      function sqdist(X) { const n = X.length, D = new Float64Array(n * n); for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { let s = 0; const a = X[i], b = X[j]; for (let k = 0; k < a.length; k++) { const d = a[k] - b[k]; s += d * d; } D[i * n + j] = D[j * n + i] = s; } return D; }
+      function affinities(D, n, perp) {
+        const P = new Float64Array(n * n), Ht = Math.log(perp), row = new Float64Array(n);
+        for (let i = 0; i < n; i++) {
+          let lo = -Infinity, hi = Infinity, beta = 1;
+          for (let it = 0; it < 60; it++) {
+            let sum = 0, sdp = 0;
+            for (let j = 0; j < n; j++) { if (j === i) { row[j] = 0; continue; } const p = Math.exp(-D[i * n + j] * beta); row[j] = p; sum += p; sdp += D[i * n + j] * p; }
+            sum = Math.max(sum, 1e-300); const Hc = Math.log(sum) + beta * sdp / sum;
+            if (Math.abs(Hc - Ht) < 1e-5) break;
+            if (Hc > Ht) { lo = beta; beta = hi === Infinity ? beta * 2 : (beta + hi) / 2; } else { hi = beta; beta = lo === -Infinity ? beta / 2 : (beta + lo) / 2; }
+          }
+          let sum = 0; for (let j = 0; j < n; j++) sum += row[j]; for (let j = 0; j < n; j++) P[i * n + j] = row[j] / sum;
+        }
+        const S = new Float64Array(n * n); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) S[i * n + j] = Math.max((P[i * n + j] + P[j * n + i]) / (2 * n), 1e-12);
+        return S;
+      }
+      function TSNE(D, n, perp, seed) {
+        const r = rng(seed); this.n = n; this.P = affinities(D, n, perp);
+        this.Y = [...Array(n)].map(() => [gauss(r) * 1e-2, gauss(r) * 1e-2]); this.V = this.Y.map(() => [0, 0]); this.G = this.Y.map(() => [1, 1]); this.iter = 0; this.lr = 200;
+        this.Q = new Float64Array(n * n);
+      }
+      TSNE.prototype.step = function () {
+        const n = this.n, Y = this.Y, P = this.P, Q = this.Q, ex = this.iter < 250 ? 12 : 1, mom = this.iter < 250 ? 0.5 : 0.8;
+        let Z = 0;
+        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const dx = Y[i][0] - Y[j][0], dy = Y[i][1] - Y[j][1], q = 1 / (1 + dx * dx + dy * dy); Q[i * n + j] = Q[j * n + i] = q; Z += 2 * q; }
+        for (let i = 0; i < n; i++) {
+          let gx = 0, gy = 0;
+          for (let j = 0; j < n; j++) { if (i === j) continue; const q = Q[i * n + j], m = (ex * P[i * n + j] - q / Z) * q; gx += m * (Y[i][0] - Y[j][0]); gy += m * (Y[i][1] - Y[j][1]); }
+          const g = [4 * gx, 4 * gy];
+          for (let d = 0; d < 2; d++) {
+            const same = Math.sign(g[d]) === Math.sign(this.V[i][d]);
+            this.G[i][d] = Math.max(same ? this.G[i][d] * 0.8 : this.G[i][d] + 0.2, 0.01);
+            this.V[i][d] = mom * this.V[i][d] - this.lr * this.G[i][d] * g[d];
+          }
+        }
+        let mx = 0, my = 0; for (let i = 0; i < n; i++) { Y[i][0] += this.V[i][0]; Y[i][1] += this.V[i][1]; mx += Y[i][0] / n; my += Y[i][1] / n; }
+        for (let i = 0; i < n; i++) { Y[i][0] -= mx; Y[i][1] -= my; }
+        this.iter++;
+      };
+
+      // ---------- PCA (top two components, via power iteration) ----------
+      function pca2(X) {
+        const n = X.length, d = X[0].length, mu = Array(d).fill(0); X.forEach(x => x.forEach((v, j) => mu[j] += v / n));
+        const C = X.map(x => x.map((v, j) => v - mu[j]));
+        const S = [...Array(d)].map(() => Array(d).fill(0)); C.forEach(x => { for (let a = 0; a < d; a++) for (let b = 0; b < d; b++) S[a][b] += x[a] * x[b]; });
+        const vecs = [];
+        for (let k = 0; k < 2; k++) {
+          let v = [...Array(d)].map((_, j) => Math.sin(j + 1 + k));
+          for (let it = 0; it < 300; it++) {
+            let w = S.map(r => r.reduce((a, s, j) => a + s * v[j], 0));
+            vecs.forEach(u => { const p = w.reduce((a, x, j) => a + x * u[j], 0); w = w.map((x, j) => x - p * u[j]); });
+            const nr = Math.hypot(...w); v = w.map(x => x / nr);
+          }
+          vecs.push(v);
+        }
+        return C.map(x => vecs.map(v => x.reduce((a, s, j) => a + s * v[j], 0)));
+      }
+
+      // ---------- Drawing ----------
+      function drawMap(cv, Y, d, opts = {}) {
+        const c = cv.getContext('2d'), w = cv.width, h = cv.height, pad = opts.pad || 20;
+        c.clearRect(0, 0, w, h);
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        Y.forEach(p => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+        const s = Math.min((w - 2 * pad) / Math.max(x1 - x0, 1e-9), (h - 2 * pad) / Math.max(y1 - y0, 1e-9)), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+        const r = opts.r || 4;
+        Y.forEach((p, i) => { c.beginPath(); c.arc(w / 2 + (p[0] - cx) * s, h / 2 - (p[1] - cy) * s, r, 0, 7); c.fillStyle = colorOf(d, i); c.globalAlpha = 0.85; c.fill(); });
+        c.globalAlpha = 1;
+        if (opts.label) { c.fillStyle = '#0f172a'; c.font = '700 13px Inter, system-ui, sans-serif'; c.fillText(opts.label, 10, 20); }
+      }
+
+      // ---------- Map statistics: sizes and gaps (groups) or breaks (curve) ----------
+      function groupStats(Y, L) {
+        const ks = [...new Set(L)], dim = Y[0].length;
+        const cent = ks.map(k => { const p = Y.filter((_, i) => L[i] === k), m = Array(dim).fill(0); p.forEach(x => x.forEach((v, j) => m[j] += v / p.length)); return { m, p }; });
+        const spread = cent.map(({ m, p }) => Math.sqrt(p.reduce((a, x) => a + x.reduce((s, v, j) => s + (v - m[j]) ** 2, 0), 0) / p.length));
+        const gap = (a, b) => Math.sqrt(cent[a].m.reduce((s, v, j) => s + (v - cent[b].m[j]) ** 2, 0));
+        return { spread, gaps: [gap(0, 1), gap(1, 2), gap(0, 2)] };
+      }
+      function breaks(Y) {
+        const steps = []; for (let i = 1; i < Y.length; i++) steps.push(Math.hypot(Y[i][0] - Y[i - 1][0], Y[i][1] - Y[i - 1][1]));
+        const med = steps.slice().sort((a, b) => a - b)[Math.floor(steps.length / 2)];
+        return steps.filter(s => s > 6 * med).length;
+      }
+
+      // ---------- State and loop ----------
+      const PERPS = [2, 5, 10, 20, 30, 50, 100], ITERS = 1000;
+      const plot = document.getElementById('plot'), perpIn = document.getElementById('perp'), status = document.getElementById('status');
+      let dsName = 'clusters', data = null, D = null, model = null, runId = 0, runSeed = 1, truth = null;
+      function load() {
+        data = DATA[dsName](); D = sqdist(data.X);
+        truth = data.kind === 'groups' ? groupStats(data.X, data.L) : null;
+        drawMap(document.getElementById('pca'), pca2(data.X), data, { r: 3, pad: 12 });
+        document.getElementById('multiWrap').innerHTML = '';
+      }
+      function start() {
+        const id = ++runId, perp = PERPS[+perpIn.value];
+        document.getElementById('perpVal').textContent = perp;
+        model = new TSNE(D, data.X.length, perp, runSeed);
+        (function tick() {
+          if (id !== runId) return;
+          const t0 = performance.now();
+          while (model.iter < ITERS && performance.now() - t0 < 25) model.step();
+          drawMap(plot, model.Y, data, { pad: 26 });
+          status.textContent = model.iter < ITERS ? `Step ${model.iter} of ${ITERS}${model.iter < 250 ? ' (early exaggeration: clusters form first)' : ''}` : `Done: ${ITERS} steps`;
+          updateTruth();
+          if (model.iter < ITERS) setTimeout(tick, 0);
+        })();
+      }
+      const ratio = a => Math.max(...a) / Math.min(...a);
+      function updateTruth() {
+        const tb = document.getElementById('truth'), note = document.getElementById('truthNote');
+        if (data.kind === 'curve') {
+          const b = breaks(model.Y);
+          tb.innerHTML = `<tr><th></th><th>original</th><th>map</th></tr><tr><th>Breaks in the curve</th><td>0</td><td class="${b ? 'off' : ''}">${b}</td></tr>`;
+          note.textContent = model.iter < ITERS ? '' : b ? 'The map cut the curve into pieces that look like separate groups. Try a larger perplexity.' : 'The curve comes through as one continuous strand.';
+          return;
+        }
+        const m = groupStats(model.Y, data.L), x = v => v.toFixed(1) + '×';
+        tb.innerHTML = `<tr><th></th><th>original</th><th>map</th></tr>` +
+          `<tr><th>Widest ÷ tightest cluster</th><td>${x(ratio(truth.spread))}</td><td>${x(ratio(m.spread))}</td></tr>` +
+          `<tr><th>Biggest ÷ smallest gap</th><td>${x(ratio(truth.gaps))}</td><td>${x(ratio(m.gaps))}</td></tr>`;
+        note.textContent = model.iter < ITERS ? '' : dsName === 'sizes'
+          ? 'Ratios near 1× mean equal sizes or equal gaps. The map evens out both: you cannot read the real sizes or distances from it.'
+          : 'All five clusters are the same size in the original data, so both maps should show similar sizes.';
+      }
+      function runMulti() {
+        const wrap = document.getElementById('multiWrap'), id = ++multiId, list = [2, 5, 30, 100];
+        wrap.innerHTML = list.map(p => `<div><canvas width="300" height="260" data-p="${p}"></canvas><p class="fig-note">Perplexity ${p}</p></div>`).join('');
+        let k = 0, m = null;
+        (function tick() {
+          if (id !== multiId) return;
+          if (!m) m = new TSNE(D, data.X.length, list[k], 1);
+          const t0 = performance.now(); while (m.iter < ITERS && performance.now() - t0 < 25) m.step();
+          drawMap(wrap.querySelector(`[data-p="${list[k]}"]`), m.Y, data, { r: 3, pad: 14 });
+          if (m.iter >= ITERS) { k++; m = null; }
+          if (k < list.length) setTimeout(tick, 0);
+        })();
+      }
+      let multiId = 0;
+      document.querySelectorAll('[data-ds]').forEach(b => b.addEventListener('click', () => {
+        dsName = b.dataset.ds; document.querySelectorAll('[data-ds]').forEach(o => o.setAttribute('aria-pressed', o === b));
+        multiId++; load(); start();
+        document.getElementById('plotHint').textContent = dsName === 'curve'
+          ? 'Each dot is one point along a spiral; colour runs from one end of the curve to the other. t-SNE never sees the colours.'
+          : 'Each dot is one data point; colours show the true groups, which t-SNE never sees.';
+      }));
+      perpIn.addEventListener('input', start);
+      document.getElementById('run').addEventListener('click', () => { runSeed++; start(); });
+      document.getElementById('multi').addEventListener('click', runMulti);
+      load(); start();
+    })();
+  </script>
+</body>
+</html>
