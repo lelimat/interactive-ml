@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+    // When you add a page to a homepage category, add its file name (without .html) here too.
+    (function () {
+      var groups = {
+        'Regression': ['linear-regression', 'regularization', 'polynomial'],
+        'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+        'Clustering': ['k-means', 'hclustering', 'dbscan'],
+        'Generalization & Trade-offs': ['bias-variance-trade-off'],
+        'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+        'Regression Metrics': ['error-metrics', 'residual-analysis'],
+        'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+        'Gradient Descent': ['gradient-descent', 'advanced-optimizers', 'loss-functions'],
+        'Deep Learning': ['backpropagation'],
+        'Getting Started': ['start-here'],
+        'Exercises': ['exercises']
+      };
+      var path = location.pathname;
+      var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+      var group = 'Other';
+      if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+      else if (page === '' || page === 'index') group = 'Homepage';
+      else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+      gtag('config', 'G-51FDLQBX48', { content_group: group });
+    })();
+  </script>
+  <title>Loss Functions: MSE, MAE, Huber and Cross-Entropy | Interactive ML</title>
+  <meta name="description" content="Drag data points and add outliers to see how squared error, absolute error and Huber loss pick different best lines, see the loss surface over slope and intercept, and compare cross-entropy with squared error for classification." />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --path: #db2777;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    a.eyebrow:hover { color: var(--ink); border-color: #cbd5e1; }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap { padding: 18px; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    #plot { cursor: crosshair; touch-action: none; }
+    #plot.is3d { cursor: grab; }
+    #plot.dragging { cursor: grabbing; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #f1f5f9;
+    }
+    .seg button {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+    .seg button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .canvas-hint {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    select { padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .presets button {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+    .status .dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status b { display: block; }
+    .status span { color: var(--muted); font-size: 14px; }
+    .status.good .dot { background: var(--good); }
+    .status.warn .dot { background: var(--warn); }
+    .status.bad .dot { background: var(--bad); }
+    .status.run .dot { background: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .chart-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .chart-title small { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0 18px 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .params { margin-top: 22px; padding: 22px; }
+    .params-head h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+    .params-head p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 900px; }
+    .params-head p.aside-note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .aside-note a { color: var(--accent); font-weight: 700; }
+    .formula-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .params-grid figure {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+    .params-grid figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .params-grid figcaption small { color: var(--muted); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .formula {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p, .callout li {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 900px;
+    }
+    .callout ol { margin: 8px 0 0; padding-left: 22px; }
+    .callout li b { color: var(--ink); }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .footer-note a { color: var(--accent); }
+
+    @media (max-width: 920px) {
+      .app, .explain, .params-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    #plot { cursor: crosshair; }
+    .seg-wide { display: flex; }
+    .seg-wide button { flex: 1; }
+    .fits { display: grid; gap: 8px; }
+    .fit-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f8fafc;
+      font-size: 14px;
+    }
+    .fit-row.on { border-color: rgba(37, 99, 235, 0.4); background: #eff6ff; }
+    .fit-row b { display: block; }
+    .fit-row span:not(.swatch) { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .fit-row em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #deltaControl.dim { opacity: 0.55; }
+    .race-note { margin: 0; color: var(--muted); font-size: 12px; }
+    .params + .params { margin-top: 22px; }
+    .params-grid.two { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+    .side-notes { display: grid; gap: 12px; }
+    .side-notes p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .side-notes p b { color: var(--ink); }
+    .side-notes p.aside-note {
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .params-head a { color: var(--accent); font-weight: 700; }
+    @media (max-width: 920px) { .params-grid.two { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="eyebrow" href="index.html#optimization">← Interactive ML · Optimization</a>
+    <h1>Loss functions: how a model keeps score</h1>
+    <p class="hero-copy">
+      A loss function turns “how wrong is the model?” into a single number. Training then makes that
+      number as small as possible, so the loss decides what <b>best</b> means. Drag the points, add an
+      outlier, and see how three common losses disagree about the best line.
+    </p>
+  </header>
+
+  <main>
+    <section class="app">
+      <div class="card">
+        <div class="canvas-wrap">
+          <canvas id="plot" width="760" height="520" aria-label="Scatter plot with the best line under each loss"></canvas>
+          <p class="canvas-hint">Drag a point to move it. Click an empty spot to add a point. Double-click a point to remove it.</p>
+        </div>
+
+        <div class="legend">
+          <div class="legend-item"><span class="swatch" style="background:#2563eb"></span> Best line for squared error</div>
+          <div class="legend-item"><span class="swatch" style="background:#059669"></span> Best line for absolute error</div>
+          <div class="legend-item"><span class="swatch" style="background:#ea580c"></span> Best line for Huber</div>
+        </div>
+
+        <div class="toolbar">
+          <button id="outlier" class="primary">Add an outlier</button>
+          <button id="resetData">Reset data</button>
+          <button id="clearData">Clear points</button>
+        </div>
+      </div>
+
+      <aside class="card controls">
+        <div class="control">
+          <div class="control-head"><label>Loss to show</label></div>
+          <div class="seg seg-wide" role="group" aria-label="Loss function">
+            <button data-loss="mse" aria-pressed="true">Squared</button>
+            <button data-loss="mae" aria-pressed="false">Absolute</button>
+            <button data-loss="huber" aria-pressed="false">Huber</button>
+          </div>
+          <p class="hint" id="lossHint"></p>
+        </div>
+
+        <div class="control dim" id="deltaControl">
+          <div class="control-head">
+            <label for="delta">Huber threshold (δ)</label>
+            <span class="value" id="deltaValue"></span>
+          </div>
+          <input id="delta" type="range" min="0.2" max="5" step="0.1" value="1" />
+          <p class="hint">Errors smaller than δ are squared; bigger ones count only in proportion to their size.</p>
+        </div>
+
+        <div class="fits" id="fits"></div>
+
+        <div class="control">
+          <div class="chart-title">Penalty for one point <small>dots: the points on the plot, under the selected loss</small></div>
+          <canvas id="penalty" width="320" height="190" aria-label="Penalty as a function of the error for each loss"></canvas>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card params" aria-label="Loss for every possible line">
+      <div class="params-head">
+        <h2>Every line has a loss: this is the surface gradient descent walks on</h2>
+        <p>
+          A line is set by two numbers, its <b>slope m</b> and <b>intercept b</b>. Each point on this map is one
+          possible line, coloured by its loss on the data above (darker means worse). The star is the best line.
+          These are the <b>w₁</b> and <b>w₂</b> from the <a href="gradient-descent.html">gradient descent</a> lesson.
+        </p>
+      </div>
+      <div class="params-grid two">
+        <figure>
+          <figcaption>Loss for each slope and intercept <small id="surfCap"></small></figcaption>
+          <canvas id="surf" width="560" height="320" aria-label="Map of the loss over slope and intercept"></canvas>
+        </figure>
+        <div class="side-notes">
+          <p><b>Squared error</b> gives a smooth, round bowl. The slope gets gentler as you approach the bottom, so gradient descent slows down and settles neatly.</p>
+          <p><b>Absolute error</b> gives a bowl with creases. Each crease is a line passing exactly through one point, where that point's error flips sign. The slope is the same size everywhere, so gradient descent tends to hop around the bottom instead of settling.</p>
+          <p><b>Huber</b> is smooth near the bottom like squared error, but its walls rise in straight lines like absolute error, so one far-away point can't drag the bottom very far.</p>
+          <p class="aside-note">Add an outlier and switch between losses: watch how far the star moves on each map.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card params" aria-label="Loss functions for classification">
+      <div class="params-head">
+        <h2>Yes-or-no answers: cross-entropy</h2>
+        <p>
+          A classifier outputs a probability. Suppose the true answer is <b>yes</b> and the model says
+          “yes, with probability p”. Here is how much each loss charges for that answer.
+        </p>
+      </div>
+      <div class="params-grid two">
+        <figure>
+          <figcaption>Loss vs the probability given to the right answer <small>true answer: yes</small></figcaption>
+          <canvas id="clf" width="560" height="320" aria-label="Classification losses as a function of predicted probability"></canvas>
+        </figure>
+        <div class="side-notes">
+          <div class="control">
+            <div class="control-head">
+              <label for="prob">Model's probability for “yes”</label>
+              <span class="value" id="probValue"></span>
+            </div>
+            <input id="prob" type="range" min="0.01" max="0.99" step="0.01" value="0.7" />
+          </div>
+          <div class="stats">
+            <div class="stat"><b id="ceVal">–</b><span style="color:#db2777">cross-entropy</span></div>
+            <div class="stat"><b id="sqVal">–</b><span style="color:#2563eb">squared error</span></div>
+            <div class="stat"><b id="zoVal">–</b><span style="color:#64748b">0–1 loss</span></div>
+          </div>
+          <p><b>Cross-entropy</b> (log loss) is −log(p). Being confidently wrong is very expensive: at p = 0.01 it costs about 4.6, while squared error can never cost more than 1. That steep penalty gives gradient descent a strong push exactly when the model is most wrong.</p>
+          <p><b>0–1 loss</b> just counts mistakes. It is what accuracy measures, but it is flat almost everywhere, so it gives gradient descent no slope to follow.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="explain">
+      <article class="mini-card">
+        <h2>Squared error (MSE)</h2>
+        <p>Square each error and average. Big errors count far more than small ones, so the line bends toward outliers. Easy to optimize, and the usual default for regression.</p>
+        <p class="formula">L = mean( (y − ŷ)² )</p>
+      </article>
+      <article class="mini-card">
+        <h2>Absolute error (MAE)</h2>
+        <p>Average the size of each error. An error twice as big costs twice as much, no more, so a few wild points barely move the line. Its best line behaves like a median.</p>
+        <p class="formula">L = mean( |y − ŷ| )</p>
+      </article>
+      <article class="mini-card">
+        <h2>Huber</h2>
+        <p>Squared for small errors, absolute for big ones, switching at δ. You get the smooth bottom of squared error and the outlier resistance of absolute error.</p>
+        <p class="formula">½r² if |r| ≤ δ, else δ(|r| − ½δ)</p>
+      </article>
+    </section>
+
+    <section class="callout">
+      <h2>Try these experiments</h2>
+      <ol>
+        <li><b>Add an outlier.</b> The blue squared-error line swings toward it; the green absolute-error line barely moves.</li>
+        <li><b>Select Squared</b> and look at the shaded squares. The outlier's square is bigger than all the others combined, which is why it wins the tug of war.</li>
+        <li><b>Select Huber</b> and slide δ. Large δ behaves like squared error; small δ behaves like absolute error.</li>
+        <li><b>Drag a point up and down slowly</b> with Absolute selected. The green line jumps between positions instead of gliding, because several lines can tie for best.</li>
+        <li><b>In the classification chart,</b> slide p toward 0 and watch cross-entropy shoot up while squared error levels off.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">The loss defines “best”</span>
+        <span class="pill">Squared error: sensitive to outliers</span>
+        <span class="pill">Absolute error: robust, creased</span>
+        <span class="pill">Huber: a bit of both</span>
+        <span class="pill">Cross-entropy for probabilities</span>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: the best lines here are found exactly (with weighted least squares) rather than by stepping
+      downhill, so you can see the answer each loss prefers right away. To watch an optimizer search a surface
+      like the map above, see <a href="gradient-descent.html">gradient descent</a> and
+      <a href="advanced-optimizers.html">advanced optimizers</a>. For the line-fitting basics, start with
+      <a href="linear-regression.html">linear regression</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      const COL = { mse: '#2563eb', mae: '#059669', huber: '#ea580c' };
+      const HINTS = {
+        mse: 'Each error is squared. The shaded squares on the plot are the penalties: their total area is the loss.',
+        mae: 'Each error counts by its size. The vertical bars on the plot are the penalties: their total length is the loss.',
+        huber: 'Small errors (solid bars) are squared; the part of an error beyond δ (dashed) counts only by its length.'
+      };
+      const BASE = [[0.8, 0.4], [1.5, -0.6], [2.2, 0.3], [3.0, -0.2], [3.6, 0.7], [4.3, -0.5], [5.1, 0.1],
+        [5.8, 0.6], [6.4, -0.7], [7.2, 0.2], [7.9, -0.3], [8.7, 0.5], [9.3, -0.4]]
+        .map(([x, e]) => ({ x, y: 0.8 * x + 1.5 + e }));
+      const XR = [0, 10], YR = [-1, 12];
+
+      const plot = document.getElementById('plot'), ctx = plot.getContext('2d');
+      const pen = document.getElementById('penalty'), pctx = pen.getContext('2d');
+      const surf = document.getElementById('surf'), sctx = surf.getContext('2d');
+      const clf = document.getElementById('clf'), kctx = clf.getContext('2d');
+      const deltaIn = document.getElementById('delta');
+      const W = plot.width, H = plot.height;
+      const PAD = { l: 46, r: 18, t: 18, b: 40 };
+
+      let pts = BASE.map(p => ({ ...p }));
+      let sel = 'mse';
+      let fits = {};
+
+      const fmt = (v, d = 3) => {
+        if (!isFinite(v)) return '∞';
+        const a = Math.abs(v);
+        if (a !== 0 && (a >= 1e4 || a < 0.001)) return v.toExponential(1);
+        return +v.toPrecision(d) + '';
+      };
+      const delta = () => +deltaIn.value;
+      function penalty(r, k) {
+        const a = Math.abs(r);
+        if (k === 'mse') return r * r;
+        if (k === 'mae') return a;
+        const d = delta();
+        return a <= d ? 0.5 * r * r : d * (a - 0.5 * d);
+      }
+      const meanLoss = (k, m, b) => pts.reduce((s, p) => s + penalty(p.y - (m * p.x + b), k), 0) / Math.max(pts.length, 1);
+
+      // ---------- Fitting: exact for squared error, iteratively reweighted least squares otherwise ----------
+      function fit(k) {
+        if (pts.length === 0) return [0, 0];
+        if (pts.length === 1) return [0, pts[0].y];
+        let w = pts.map(() => 1), m = 0, b = 0;
+        const iters = k === 'mse' ? 1 : 80;
+        for (let it = 0; it < iters; it++) {
+          let Sw = 0, Sx = 0, Sy = 0, Sxx = 0, Sxy = 0;
+          pts.forEach((p, i) => { Sw += w[i]; Sx += w[i] * p.x; Sy += w[i] * p.y; Sxx += w[i] * p.x * p.x; Sxy += w[i] * p.x * p.y; });
+          const den = Sw * Sxx - Sx * Sx;
+          if (Math.abs(den) < 1e-9) { m = 0; b = Sy / Sw; } else { m = (Sw * Sxy - Sx * Sy) / den; b = (Sy - m * Sx) / Sw; }
+          w = pts.map(p => {
+            const a = Math.abs(p.y - (m * p.x + b));
+            if (k === 'mae') return 1 / Math.max(a, 1e-4);
+            return a <= delta() ? 1 : delta() / a;
+          });
+        }
+        return [m, b];
+      }
+      function refit() { ['mse', 'mae', 'huber'].forEach(k => { fits[k] = fit(k); }); }
+
+      // ---------- Scatter plot ----------
+      const X = x => PAD.l + (x - XR[0]) / (XR[1] - XR[0]) * (W - PAD.l - PAD.r);
+      const Y = y => PAD.t + (1 - (y - YR[0]) / (YR[1] - YR[0])) * (H - PAD.t - PAD.b);
+      const iX = px => XR[0] + (px - PAD.l) / (W - PAD.l - PAD.r) * (XR[1] - XR[0]);
+      const iY = py => YR[0] + (1 - (py - PAD.t) / (H - PAD.t - PAD.b)) * (YR[1] - YR[0]);
+      const sy = (H - PAD.t - PAD.b) / (YR[1] - YR[0]);
+
+      function drawPlot() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.font = '12px Inter, system-ui, sans-serif';
+        ctx.strokeStyle = '#eef2f7'; ctx.fillStyle = '#64748b'; ctx.lineWidth = 1;
+        for (let x = 0; x <= 10; x += 2) { ctx.beginPath(); ctx.moveTo(X(x), PAD.t); ctx.lineTo(X(x), H - PAD.b); ctx.stroke(); ctx.textAlign = 'center'; ctx.fillText(x, X(x), H - PAD.b + 18); }
+        for (let y = 0; y <= 12; y += 2) { ctx.beginPath(); ctx.moveTo(PAD.l, Y(y)); ctx.lineTo(W - PAD.r, Y(y)); ctx.stroke(); ctx.textAlign = 'right'; ctx.fillText(y, PAD.l - 8, Y(y) + 4); }
+        ctx.textAlign = 'center'; ctx.fillText('x', (PAD.l + W - PAD.r) / 2, H - 6);
+        ctx.save(); ctx.translate(14, (PAD.t + H - PAD.b) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('y', 0, 0); ctx.restore();
+        ctx.textAlign = 'left';
+
+        ctx.save(); ctx.beginPath(); ctx.rect(PAD.l, PAD.t, W - PAD.l - PAD.r, H - PAD.t - PAD.b); ctx.clip();
+        // residuals of the selected loss
+        const [m, b] = fits[sel], c = COL[sel];
+        pts.forEach(p => {
+          const yh = m * p.x + b, r = p.y - yh;
+          const x = X(p.x), y0 = Y(yh), y1 = Y(p.y);
+          if (sel === 'mse') {
+            const s = Math.abs(r) * sy, dir = p.x > 5 ? -1 : 1;
+            ctx.fillStyle = 'rgba(37, 99, 235, 0.10)'; ctx.strokeStyle = 'rgba(37, 99, 235, 0.45)'; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.rect(dir > 0 ? x : x - s, Math.min(y0, y1), s, s); ctx.fill(); ctx.stroke();
+          } else {
+            ctx.strokeStyle = c; ctx.lineWidth = 3;
+            if (sel === 'huber' && Math.abs(r) > delta()) {
+              const yd = Y(yh + Math.sign(r) * delta());
+              ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, yd); ctx.stroke();
+              ctx.setLineDash([4, 4]); ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.moveTo(x, yd); ctx.lineTo(x, y1); ctx.stroke(); ctx.setLineDash([]);
+            } else { ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke(); }
+          }
+        });
+        // the three best lines; the selected one on top
+        ['mse', 'mae', 'huber'].sort((a, b2) => (a === sel) - (b2 === sel)).forEach(k => {
+          const [mk, bk] = fits[k];
+          ctx.strokeStyle = COL[k]; ctx.globalAlpha = k === sel ? 1 : 0.55; ctx.lineWidth = k === sel ? 3.5 : 2;
+          ctx.beginPath(); ctx.moveTo(X(XR[0]), Y(mk * XR[0] + bk)); ctx.lineTo(X(XR[1]), Y(mk * XR[1] + bk)); ctx.stroke();
+          ctx.globalAlpha = 1;
+        });
+        ctx.restore();
+        pts.forEach((p, i) => {
+          ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), i === dragIdx ? 8 : 6, 0, 7);
+          ctx.fillStyle = '#0f172a'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+        });
+        if (!pts.length) { ctx.fillStyle = '#64748b'; ctx.textAlign = 'center'; ctx.fillText('Click to add points', W / 2, H / 2); ctx.textAlign = 'left'; }
+      }
+
+      // ---------- Fit table ----------
+      function renderFits() {
+        const names = { mse: 'Squared error', mae: 'Absolute error', huber: 'Huber' };
+        document.getElementById('fits').innerHTML = ['mse', 'mae', 'huber'].map(k => {
+          const [m, b] = fits[k];
+          return `<div class="fit-row ${k === sel ? 'on' : ''}">
+            <span class="swatch" style="background:${COL[k]}"></span>
+            <div><b>${names[k]}</b><span>y = ${fmt(m)}x ${b < 0 ? '−' : '+'} ${fmt(Math.abs(b))}</span></div>
+            <em title="loss of this line under its own loss">${fmt(meanLoss(k, m, b))}</em>
+          </div>`;
+        }).join('') + '<p class="race-note">Number on the right: average loss of that line under its own loss.</p>';
+      }
+
+      // ---------- Penalty chart ----------
+      function drawPenalty() {
+        const cw = pen.width, ch = pen.height, pad = { l: 30, r: 10, t: 10, b: 26 };
+        pctx.clearRect(0, 0, cw, ch);
+        pctx.font = '12px Inter, system-ui, sans-serif';
+        const R = 6, YM = 10;
+        const PX = r => pad.l + (r + R) / (2 * R) * (cw - pad.l - pad.r);
+        const PY = v => pad.t + (1 - Math.min(v, YM * 1.2) / YM) * (ch - pad.t - pad.b);
+        pctx.strokeStyle = '#e2e8f0'; pctx.lineWidth = 1;
+        pctx.beginPath(); pctx.moveTo(pad.l, PY(0)); pctx.lineTo(cw - pad.r, PY(0)); pctx.stroke();
+        pctx.beginPath(); pctx.moveTo(PX(0), pad.t); pctx.lineTo(PX(0), PY(0)); pctx.stroke();
+        pctx.fillStyle = '#64748b'; pctx.textAlign = 'center';
+        [-6, -3, 0, 3, 6].forEach(r => pctx.fillText(r, PX(r), ch - pad.b + 14));
+        pctx.fillText('error (y − ŷ)', (pad.l + cw - pad.r) / 2, ch - 1);
+        pctx.textAlign = 'right'; [0, 5, 10].forEach(v => pctx.fillText(v, pad.l - 5, PY(v) + 4)); pctx.textAlign = 'left';
+        pctx.save(); pctx.beginPath(); pctx.rect(pad.l, pad.t - 2, cw - pad.l - pad.r, ch - pad.t - pad.b + 2); pctx.clip();
+        ['mse', 'mae', 'huber'].sort((a, b) => (a === sel) - (b === sel)).forEach(k => {
+          pctx.strokeStyle = COL[k]; pctx.globalAlpha = k === sel ? 1 : 0.45; pctx.lineWidth = k === sel ? 3 : 1.8;
+          pctx.beginPath();
+          for (let i = 0; i <= 200; i++) { const r = -R + 2 * R * i / 200; i ? pctx.lineTo(PX(r), PY(penalty(r, k))) : pctx.moveTo(PX(r), PY(penalty(r, k))); }
+          pctx.stroke(); pctx.globalAlpha = 1;
+        });
+        const [m, b] = fits[sel];
+        pts.forEach(p => {
+          const r = p.y - (m * p.x + b), v = penalty(r, sel);
+          const cx = PX(Math.max(-R + 0.3, Math.min(R - 0.3, r)));
+          if (v > YM || Math.abs(r) > R) {
+            // off the chart: an upward arrow with the value
+            pctx.fillStyle = '#dc2626';
+            pctx.beginPath(); pctx.moveTo(cx, pad.t + 2); pctx.lineTo(cx - 6, pad.t + 12); pctx.lineTo(cx + 6, pad.t + 12); pctx.closePath(); pctx.fill();
+            pctx.font = '700 12px Inter, system-ui, sans-serif';
+            pctx.textAlign = cx < cw / 2 ? 'left' : 'right';
+            pctx.fillText(fmt(v, 2), cx + (cx < cw / 2 ? 9 : -9), pad.t + 12);
+            pctx.textAlign = 'left';
+            return;
+          }
+          pctx.beginPath(); pctx.arc(cx, PY(v), 4, 0, 7); pctx.fillStyle = '#0f172a'; pctx.fill();
+          pctx.strokeStyle = '#fff'; pctx.lineWidth = 1.5; pctx.stroke();
+        });
+        pctx.restore();
+      }
+
+      // ---------- Loss map over (m, b) ----------
+      const MR = [-1, 2.5], BR = [-4, 8];
+      function drawSurf() {
+        const cw = surf.width, ch = surf.height, pad = { l: 44, r: 12, t: 10, b: 34 };
+        const iw = cw - pad.l - pad.r, ih = ch - pad.t - pad.b, cell = 2;
+        sctx.clearRect(0, 0, cw, ch);
+        const cols = Math.ceil(iw / cell), rows = Math.ceil(ih / cell);
+        const vals = new Float64Array(cols * rows);
+        let lo = Infinity, hi = -Infinity;
+        for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+          const m = MR[0] + (i + 0.5) / cols * (MR[1] - MR[0]);
+          const b = BR[1] - (j + 0.5) / rows * (BR[1] - BR[0]);
+          const v = meanLoss(sel, m, b); vals[j * cols + i] = v;
+          if (v < lo) lo = v; if (v > hi) hi = v;
+        }
+        const t = v => Math.log(v - lo + 0.02 * (hi - lo + 1e-9) + 1e-9);
+        const tlo = t(lo), thi = t(hi), BANDS = 16;
+        const c0 = [246, 247, 255], c1 = [79, 70, 229];
+        const band = v => Math.min(BANDS - 1, Math.floor((t(v) - tlo) / (thi - tlo + 1e-12) * BANDS));
+        for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+          const bd = band(vals[j * cols + i]);
+          const edge = (i + 1 < cols && band(vals[j * cols + i + 1]) !== bd) || (j + 1 < rows && band(vals[(j + 1) * cols + i]) !== bd);
+          const k = Math.pow(bd / (BANDS - 1), 1.5), dk = edge ? 0.9 : 1;
+          sctx.fillStyle = `rgb(${(c0[0] + (c1[0] - c0[0]) * k) * dk | 0},${(c0[1] + (c1[1] - c0[1]) * k) * dk | 0},${(c0[2] + (c1[2] - c0[2]) * k) * dk | 0})`;
+          sctx.fillRect(pad.l + i * cell, pad.t + j * cell, cell, cell);
+        }
+        const SX = m => pad.l + (m - MR[0]) / (MR[1] - MR[0]) * iw;
+        const SY = b => pad.t + (BR[1] - b) / (BR[1] - BR[0]) * ih;
+        sctx.font = '12px Inter, system-ui, sans-serif'; sctx.fillStyle = '#64748b';
+        sctx.textAlign = 'center';
+        [-1, 0, 1, 2].forEach(m => sctx.fillText(m, SX(m), ch - pad.b + 15));
+        sctx.fillText('slope m  (w₁)', pad.l + iw / 2, ch - 3);
+        sctx.textAlign = 'right'; [-4, 0, 4, 8].forEach(b => sctx.fillText(b, pad.l - 6, SY(b) + 4));
+        sctx.save(); sctx.translate(12, pad.t + ih / 2); sctx.rotate(-Math.PI / 2); sctx.textAlign = 'center'; sctx.fillText('intercept b  (w₂)', 0, 0); sctx.restore();
+        sctx.textAlign = 'left';
+        // other losses' best lines as small dots, the selected one as a star
+        ['mse', 'mae', 'huber'].forEach(k => {
+          if (k === sel) return;
+          const [m, b] = fits[k];
+          sctx.beginPath(); sctx.arc(SX(m), SY(b), 4.5, 0, 7); sctx.fillStyle = COL[k]; sctx.fill();
+          sctx.strokeStyle = '#fff'; sctx.lineWidth = 1.5; sctx.stroke();
+        });
+        const [m, b] = fits[sel];
+        const cx = SX(Math.max(MR[0], Math.min(MR[1], m))), cy = SY(Math.max(BR[0], Math.min(BR[1], b)));
+        sctx.beginPath();
+        for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? 4.5 : 10; sctx.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); }
+        sctx.closePath(); sctx.fillStyle = '#facc15'; sctx.strokeStyle = '#0f172a'; sctx.lineWidth = 1.5; sctx.fill(); sctx.stroke();
+        const names = { mse: 'squared error', mae: 'absolute error', huber: 'Huber' };
+        document.getElementById('surfCap').textContent = `showing ${names[sel]}; coloured dots: the other losses' best lines`;
+      }
+
+      // ---------- Classification ----------
+      const probIn = document.getElementById('prob');
+      function drawClf() {
+        const cw = clf.width, ch = clf.height, pad = { l: 40, r: 14, t: 12, b: 36 };
+        kctx.clearRect(0, 0, cw, ch);
+        kctx.font = '12px Inter, system-ui, sans-serif';
+        const YM = 5;
+        const PX = p => pad.l + p * (cw - pad.l - pad.r);
+        const PY = v => pad.t + (1 - Math.min(v, YM) / YM) * (ch - pad.t - pad.b);
+        kctx.strokeStyle = '#e2e8f0'; kctx.lineWidth = 1; kctx.fillStyle = '#64748b';
+        for (let v = 0; v <= 5; v++) { kctx.beginPath(); kctx.moveTo(pad.l, PY(v)); kctx.lineTo(cw - pad.r, PY(v)); kctx.stroke(); kctx.textAlign = 'right'; kctx.fillText(v, pad.l - 6, PY(v) + 4); }
+        kctx.textAlign = 'center';
+        [0, 0.25, 0.5, 0.75, 1].forEach(p => kctx.fillText(p, PX(p), ch - pad.b + 15));
+        kctx.fillText('probability given to “yes” (the right answer)', pad.l + (cw - pad.l - pad.r) / 2, ch - 3);
+        kctx.textAlign = 'left';
+        const curves = [
+          ['#64748b', p => (p < 0.5 ? 1 : 0), true],
+          ['#2563eb', p => (1 - p) * (1 - p)],
+          ['#db2777', p => -Math.log(p)]
+        ];
+        curves.forEach(([c, f, step]) => {
+          kctx.strokeStyle = c; kctx.lineWidth = 2.6;
+          kctx.beginPath();
+          if (step) { kctx.moveTo(PX(0), PY(1)); kctx.lineTo(PX(0.5), PY(1)); kctx.lineTo(PX(0.5), PY(0)); kctx.lineTo(PX(1), PY(0)); }
+          else for (let i = 1; i <= 300; i++) { const p = i / 300 * 0.999 + 0.0005; i > 1 ? kctx.lineTo(PX(p), PY(f(p))) : kctx.moveTo(PX(p), PY(f(p))); }
+          kctx.stroke();
+        });
+        const p = +probIn.value;
+        kctx.setLineDash([4, 4]); kctx.strokeStyle = '#94a3b8'; kctx.lineWidth = 1.2;
+        kctx.beginPath(); kctx.moveTo(PX(p), pad.t); kctx.lineTo(PX(p), PY(0)); kctx.stroke(); kctx.setLineDash([]);
+        curves.forEach(([c, f]) => {
+          kctx.beginPath(); kctx.arc(PX(p), PY(f(p)), 5.5, 0, 7); kctx.fillStyle = c; kctx.fill();
+          kctx.strokeStyle = '#fff'; kctx.lineWidth = 2; kctx.stroke();
+        });
+        document.getElementById('probValue').textContent = p.toFixed(2);
+        document.getElementById('ceVal').textContent = (-Math.log(p)).toFixed(2);
+        document.getElementById('sqVal').textContent = ((1 - p) * (1 - p)).toFixed(2);
+        document.getElementById('zoVal').textContent = p < 0.5 ? '1' : '0';
+      }
+      probIn.addEventListener('input', drawClf);
+
+      // ---------- Update ----------
+      let raf = 0;
+      function update() {
+        if (raf) return;
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          refit(); drawPlot(); renderFits(); drawPenalty(); drawSurf();
+        });
+      }
+
+      document.querySelectorAll('[data-loss]').forEach(b => b.addEventListener('click', () => {
+        sel = b.dataset.loss;
+        document.querySelectorAll('[data-loss]').forEach(o => o.setAttribute('aria-pressed', o === b));
+        document.getElementById('lossHint').textContent = HINTS[sel];
+        document.getElementById('deltaControl').classList.toggle('dim', sel !== 'huber');
+        update();
+      }));
+      document.getElementById('lossHint').textContent = HINTS[sel];
+      deltaIn.addEventListener('input', () => { document.getElementById('deltaValue').textContent = (+deltaIn.value).toFixed(1); update(); });
+      document.getElementById('deltaValue').textContent = (+deltaIn.value).toFixed(1);
+
+      document.getElementById('outlier').addEventListener('click', () => { pts.push({ x: 8.4, y: 0.6 }); update(); });
+      document.getElementById('resetData').addEventListener('click', () => { pts = BASE.map(p => ({ ...p })); update(); });
+      document.getElementById('clearData').addEventListener('click', () => { pts = []; update(); });
+
+      // ---------- Pointer: drag points, click to add, double-click to remove ----------
+      let dragIdx = -1;
+      const canvasXY = e => {
+        const r = plot.getBoundingClientRect();
+        return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height];
+      };
+      const hit = (px, py) => {
+        let best = -1, bd = 16 * 16;
+        pts.forEach((p, i) => { const d = (X(p.x) - px) ** 2 + (Y(p.y) - py) ** 2; if (d < bd) { bd = d; best = i; } });
+        return best;
+      };
+      const clampPt = (px, py) => ({
+        x: Math.max(XR[0], Math.min(XR[1], iX(px))),
+        y: Math.max(YR[0], Math.min(YR[1], iY(py)))
+      });
+      plot.addEventListener('pointerdown', e => {
+        const [px, py] = canvasXY(e);
+        dragIdx = hit(px, py);
+        if (dragIdx < 0) {
+          if (px < PAD.l || px > W - PAD.r || py < PAD.t || py > H - PAD.b) return;
+          pts.push(clampPt(px, py)); dragIdx = pts.length - 1;
+        }
+        plot.setPointerCapture(e.pointerId);
+        update();
+      });
+      plot.addEventListener('pointermove', e => {
+        const [px, py] = canvasXY(e);
+        if (dragIdx >= 0) { pts[dragIdx] = clampPt(px, py); update(); }
+        else plot.style.cursor = hit(px, py) >= 0 ? 'grab' : 'crosshair';
+      });
+      const endDrag = () => { if (dragIdx >= 0) { dragIdx = -1; update(); } };
+      plot.addEventListener('pointerup', endDrag);
+      plot.addEventListener('pointercancel', endDrag);
+      plot.addEventListener('dblclick', e => {
+        const [px, py] = canvasXY(e);
+        const i = hit(px, py);
+        if (i >= 0) { pts.splice(i, 1); update(); }
+      });
+
+      update();
+      drawClf();
+    })();
+  </script>
+</body>
+</html>
