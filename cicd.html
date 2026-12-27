@@ -671,6 +671,11 @@
     }
     .scroll-hint { display: none; font-size: 12px; color: var(--muted); margin-top: 6px; }
     .toolbar .hint-inline { margin-left: 4px; }
+    .tools { margin: 14px 0 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: #f8fafc; font-size: 14px; line-height: 1.6; color: var(--ink); }
+    .tools > b:first-child { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .tools dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+    .tools dt { font-weight: 700; } .tools dd { margin: 0; color: #334155; }
+    @media (max-width: 600px) { .tools dl { grid-template-columns: 1fr; } .tools dd { margin-bottom: 6px; } }
   </style>
 </head>
 <body>
@@ -714,6 +719,7 @@
         <span><i style="background:repeating-linear-gradient(45deg,#fff,#fff 3px,#e2e8f0 3px,#e2e8f0 6px)"></i>check switched off</span>
       </div>
       <div class="log" id="log"></div>
+      <div class="tools"><b>Tools people use</b><dl><dt>Running the pipeline</dt><dd>GitHub Actions, GitLab CI, Jenkins, CML (CI reports for ML)</dd><dt>Code tests</dt><dd>pytest, Ruff, pre-commit</dd><dt>Data checks</dt><dd>Great Expectations, Pandera, TensorFlow Data Validation</dd><dt>Training</dt><dd>Airflow, Kubeflow Pipelines, ZenML, SageMaker Pipelines, Vertex AI Pipelines</dd><dt>Evaluation gate</dt><dd>MLflow, Weights &amp; Biases, Evidently</dd><dt>Slice checks</dt><dd>Deepchecks, Giskard, Fairlearn</dd><dt>Serving tests</dt><dd>Locust, k6, a smoke test against a staging endpoint</dd><dt>Canary</dt><dd>Argo Rollouts, Flagger, KServe, Seldon Core, SageMaker deployment guardrails</dd><dt>Versioning and rollback</dt><dd>Git, DVC, MLflow Model Registry</dd></dl></div>
     </section>
 
     <section class="card params">
@@ -759,6 +765,7 @@
         <div class="metric"><span>True gain per quarter</span><b id="gTrue">–</b></div>
       </div>
       <p class="fig-note" id="gateNote"></p>
+      <div class="tools"><b>Tools people use</b>A paired comparison of two classifiers on the same examples is <b>McNemar's test</b> (in statsmodels). A <b>bootstrap confidence interval</b> for the difference (scipy.stats.bootstrap) works for any metric. Experiment trackers such as <b>MLflow</b> or <b>Weights &amp; Biases</b> log both models' scores so every gate decision can be checked later.</div>
     </section>
 
     <section class="explain four">

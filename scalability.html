@@ -632,6 +632,11 @@
     .scroll-hint { display: none; color: var(--muted); font-size: 12px; margin: 4px 0 0; }
     @media (max-width: 760px) { #sys, #chart { min-width: 680px; } .scroll-hint { display: block; } }
     .metric b.bad { color: var(--bad); }
+    .tools { margin: 14px 0 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: #f8fafc; font-size: 14px; line-height: 1.6; color: var(--ink); }
+    .tools > b:first-child { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .tools dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+    .tools dt { font-weight: 700; } .tools dd { margin: 0; color: #334155; }
+    @media (max-width: 600px) { .tools dl { grid-template-columns: 1fr; } .tools dd { margin-bottom: 6px; } }
   </style>
 </head>
 <body>
@@ -706,6 +711,14 @@
       </div>
       <canvas id="hockey" width="1100" height="280" aria-label="Latency against how busy the replicas are"></canvas>
       <p class="fig-note" id="hockeyNote"></p>
+      <div class="tools"><b>Tools people use</b>To find where your own curve bends, load-test a staging copy with <b>Locust</b>, <b>k6</b> or <b>JMeter</b>, and watch p50/p99 and busy time in <b>Prometheus</b> with <b>Grafana</b>, <b>Datadog</b> or <b>OpenTelemetry</b> traces.</div>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>The tools behind each lever in the simulation</h2>
+      </div>
+      <div class="tools"><b>Tools people use</b><dl><dt>Model replicas (serving)</dt><dd>NVIDIA Triton Inference Server, TorchServe, TensorFlow Serving, KServe, Ray Serve, BentoML, vLLM for large language models</dd><dt>Load balancing</dt><dd>NGINX, Envoy, Kubernetes Services, cloud load balancers (AWS ALB, Google Cloud Load Balancing)</dd><dt>Autoscaling</dt><dd>Kubernetes Horizontal Pod Autoscaler, KEDA, Knative, SageMaker and Vertex AI endpoint autoscaling</dd><dt>Caching</dt><dd>Redis, Memcached</dd><dt>Batching</dt><dd>Triton dynamic batching, TorchServe batching, Ray Serve <code>@serve.batch</code>, vLLM continuous batching</dd><dt>Faster models</dt><dd>ONNX Runtime, TensorRT, OpenVINO, quantization in PyTorch, knowledge distillation</dd><dt>Measuring latency</dt><dd>Prometheus and Grafana, Datadog, OpenTelemetry; load tests with Locust or k6</dd></dl></div>
     </section>
 
     <section class="explain four">
