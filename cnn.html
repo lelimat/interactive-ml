@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+    // When you add a page to a homepage category, add its file name (without .html) here too.
+    (function () {
+      var groups = {
+        'Regression': ['linear-regression', 'regularization', 'polynomial'],
+        'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+        'Clustering': ['k-means', 'hclustering', 'dbscan'],
+        'Generalization & Trade-offs': ['bias-variance-trade-off'],
+        'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+        'Regression Metrics': ['error-metrics', 'residual-analysis'],
+        'Hyperparameter Tuning': ['grid-search', 'random-search'],
+        'Feature Engineering': ['feature-scaling', 'categorical-encoding', 'missing-data'],
+        'Dimensionality Reduction': ['pca', 't-sne'],
+        'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+        'Gradient Descent': ['gradient-descent', 'advanced-optimizers', 'loss-functions'],
+        'Deep Learning': ['backpropagation', 'cnn'],
+        'Getting Started': ['start-here'],
+        'Exercises': ['exercises']
+      };
+      var path = location.pathname;
+      var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+      var group = 'Other';
+      if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+      else if (page === '' || page === 'index') group = 'Homepage';
+      else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+      gtag('config', 'G-51FDLQBX48', { content_group: group });
+    })();
+  </script>
+  <title>Convolutional Neural Networks (CNNs), Interactively | Interactive ML</title>
+  <meta name="description" content="Draw an image and watch a 3×3 filter slide over it, see feature maps, ReLU and max pooling, then train a tiny CNN in your browser and compare it with a model that has no convolution." />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --path: #db2777;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    a.eyebrow:hover { color: var(--ink); border-color: #cbd5e1; }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap { padding: 18px; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    #plot { cursor: crosshair; touch-action: none; }
+    #plot.is3d { cursor: grab; }
+    #plot.dragging { cursor: grabbing; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #f1f5f9;
+    }
+    .seg button {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+    .seg button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .canvas-hint {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    select { padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .presets button {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+    .status .dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status b { display: block; }
+    .status span { color: var(--muted); font-size: 14px; }
+    .status.good .dot { background: var(--good); }
+    .status.warn .dot { background: var(--warn); }
+    .status.bad .dot { background: var(--bad); }
+    .status.run .dot { background: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .chart-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .chart-title small { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0 18px 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .params { margin-top: 22px; padding: 22px; }
+    .params-head h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+    .params-head p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 900px; }
+    .params-head p.aside-note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .aside-note a { color: var(--accent); font-weight: 700; }
+    .formula-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .params-grid figure {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+    .params-grid figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .params-grid figcaption small { color: var(--muted); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .formula {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p, .callout li {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 900px;
+    }
+    .callout ol { margin: 8px 0 0; padding-left: 22px; }
+    .callout li b { color: var(--ink); }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .footer-note a { color: var(--accent); }
+
+    @media (max-width: 920px) {
+      .app, .explain, .params-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    #plot { cursor: crosshair; }
+    .seg-wide { display: flex; }
+    .seg-wide button { flex: 1; }
+    .fits { display: grid; gap: 8px; }
+    .fit-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f8fafc;
+      font-size: 14px;
+    }
+    .fit-row.on { border-color: rgba(37, 99, 235, 0.4); background: #eff6ff; }
+    .fit-row b { display: block; }
+    .fit-row span:not(.swatch) { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .fit-row em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #deltaControl.dim { opacity: 0.55; }
+    .race-note { margin: 0; color: var(--muted); font-size: 12px; }
+    .params + .params { margin-top: 22px; }
+    .params-grid.two { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+    .side-notes { display: grid; gap: 12px; }
+    .side-notes p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .side-notes p b { color: var(--ink); }
+    .side-notes p.aside-note {
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .params-head a { color: var(--accent); font-weight: 700; }
+    @media (max-width: 920px) { .params-grid.two { grid-template-columns: 1fr; } }
+
+    .control-head.mt { margin-top: 12px; margin-bottom: 4px; }
+    .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--ink); cursor: pointer; }
+    .check input { accent-color: var(--accent); margin: 0; }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .metric { padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: #f8fafc; min-width: 0; }
+    .metric span { font-weight: 800; color: var(--accent); font-size: 13px; letter-spacing: 0.02em; }
+    .metric b { display: block; font-size: 24px; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; }
+    .metric small { color: var(--muted); font-size: 12px; line-height: 1.3; display: block; }
+    .metric.neg { border-color: rgba(220, 38, 38, 0.4); background: #fef2f2; }
+    .metric.neg b { color: var(--bad); }
+    .params-grid.two.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bars { display: grid; gap: 12px; margin: 8px 0 4px; }
+    .bar-row { display: grid; grid-template-columns: 116px 1fr 62px; gap: 10px; align-items: center; font-size: 14px; }
+    .bar-label { font-weight: 700; color: var(--ink); }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 22px; border-radius: 8px; background: #f1f5f9; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 8px; transition: width 0.15s; }
+    .bar-fill.grey { background: #94a3b8; }
+    .bar-fill.blue { background: #2563eb; }
+    .bar-fill.red { background: #dc2626; }
+    .stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: #f1f5f9; }
+    .stack i { display: block; height: 100%; background: #fca5a5; border-right: 1px solid #fff; transition: width 0.15s; }
+    .stack i.big { background: #ea580c; }
+    .fig-note { margin: 12px 0 0; color: var(--muted); line-height: 1.5; font-size: 14px; }
+    .fig-note b { color: var(--ink); }
+    .explain.four { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 1100px) { .explain.four { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 920px) { .explain.four, .params-grid.two.even { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .bar-row { grid-template-columns: 78px 1fr 48px; gap: 8px; font-size: 13px; } }
+
+    .check.inline { margin: 0; align-self: center; }
+    .sel-row { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sel-row b { color: var(--ink); }
+    .verdict { margin-top: 8px; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; color: #334155; border: 1px solid var(--line); background: #f8fafc; }
+    .verdict.good { background: #f0fdf4; border-color: rgba(22, 163, 74, 0.35); }
+    .verdict.warn { background: #fefce8; border-color: rgba(202, 138, 4, 0.35); }
+    .verdict.bad { background: #fef2f2; border-color: rgba(220, 38, 38, 0.35); }
+    .race-banner { padding: 11px 14px; border-radius: 14px; font-weight: 700; font-size: 14px; border: 1px solid var(--line); background: #f8fafc; }
+    .race-banner.rand { background: #eff6ff; border-color: rgba(37, 99, 235, 0.35); color: #1e3a8a; }
+    .race-banner.grid { background: #fff7ed; border-color: rgba(234, 88, 12, 0.35); color: #9a3412; }
+    .table-wrap { overflow-x: auto; margin-top: 14px; }
+    table.cost { border-collapse: collapse; width: 100%; max-width: 760px; font-size: 15px; font-variant-numeric: tabular-nums; }
+    table.cost th, table.cost td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    table.cost th { color: var(--muted); font-size: 13px; font-weight: 700; }
+    table.cost tr:last-child td { color: var(--bad); font-weight: 700; }
+    .fig-note a, .footer-note a, .mini-card a { color: var(--accent); }
+    .side-notes button { justify-self: start; }
+
+    .toolbar + .toolbar { margin-top: -6px; }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .mini-table th, .mini-table td { padding: 6px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+    .mini-table th:first-child { text-align: left; }
+    .mini-table tr:first-child th { color: var(--muted); font-weight: 700; }
+    table.cost th.on, table.cost td.on { background: #eff6ff; color: var(--ink); }
+    table.cost tr:last-child td { color: inherit; font-weight: 400; }
+    table.cost tr:last-child td.on { color: var(--ink); }
+
+    .table-wrap.tight { margin-top: 0; }
+    .mini-table td.hot { color: var(--accent); font-weight: 800; }
+    .mini-table th { white-space: nowrap; }
+    table.cost tr.on td { background: #eff6ff; }
+    table.cost .swatch { display: inline-block; vertical-align: -1px; margin-right: 6px; }
+    .warn-text { color: var(--bad); }
+    button:disabled { opacity: 0.45; cursor: default; }
+
+    .mini-table td.off, table.cost td.off { color: var(--bad); font-weight: 700; }
+    .mini-table th { white-space: normal; }
+    #hist { margin-top: 12px; }
+    @media (max-width: 600px) { .toolbar .seg { display: flex; flex-wrap: wrap; max-width: 100%; } .toolbar .seg button { flex: 1 1 auto; } }
+
+    .params-grid.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 14px; }
+    @media (max-width: 1000px) { .params-grid.three { grid-template-columns: 1fr; } }
+    .params-grid.three canvas { width: 100%; height: auto; }
+    #sweep { width: 100%; height: auto; margin-top: 6px; }
+    .legend.small { font-size: 12px; margin-top: 6px; }
+    button.full { width: 100%; margin-top: 12px; }
+
+    #pca { width: 100%; height: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; }
+    .status { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .multi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+    .multi canvas { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .multi .fig-note { text-align: center; margin-top: 4px; }
+    @media (max-width: 920px) { .multi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .seg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .hint-inline { color: var(--muted); font-size: 13px; }
+    table.calc { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 8px; }
+    table.calc td { border: 1px solid var(--line); padding: 6px 4px; text-align: center; }
+    table.calc td.pos { background: #dbeafe; }
+    table.calc td.neg { background: #fee2e2; }
+    .calc-sum { margin: 8px 0 0; font-size: 14px; }
+    #pool { display: block; margin-top: 8px; width: 144px !important; height: 144px !important; background: #e2e8f0; }
+    .cnn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 14px; }
+    .cnn-grid canvas { width: 100%; height: auto; }
+    @media (max-width: 920px) { .cnn-grid { grid-template-columns: 1fr; } }
+    table.cost td.sub { color: var(--muted); font-size: 13px; }
+    .pred { display: grid; gap: 8px; margin-top: 8px; }
+    .pred-row { display: grid; grid-template-columns: 80px 1fr 46px; align-items: center; gap: 10px; font-size: 14px; }
+    .pred-row .bar { height: 14px; background: #f1f5f9; border-radius: 7px; overflow: hidden; }
+    .pred-row .bar i { display: block; height: 100%; background: #93c5fd; }
+    .pred-row.best .bar i { background: #2563eb; }
+    .pred-row.best span, .pred-row.best b { color: var(--ink); font-weight: 800; }
+    .pred-row b { text-align: right; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="eyebrow" href="index.html#advanced">← Interactive ML · Deep learning</a>
+    <h1>Convolutional neural networks: how a network sees</h1>
+    <p class="hero-copy">
+      A CNN looks at an image through small filters that slide across it, each one hunting for a pattern such as an edge.
+      Draw something, watch a filter scan it, then train a tiny CNN in your browser and see what it learns.
+    </p>
+  </header>
+
+  <main>
+    <section class="app">
+      <div class="card">
+        <div class="canvas-wrap">
+          <canvas id="conv" width="800" height="360" aria-label="The input drawing, a 3 by 3 filter, and the feature map it produces"></canvas>
+          <p class="canvas-hint">Draw on the left grid. Hover or tap the feature map on the right to see how that value was computed from the 3×3 window.</p>
+        </div>
+        <div class="toolbar">
+          <div class="seg" role="group" aria-label="Start from">
+            <button data-img="0">Circle</button>
+            <button data-img="1">Square</button>
+            <button data-img="2">Triangle</button>
+            <button data-img="3">Plus</button>
+          </div>
+          <button id="clear">Clear</button>
+          <div class="seg" role="group" aria-label="Brush">
+            <button data-brush="draw" aria-pressed="true">✏️ Draw</button>
+            <button data-brush="erase" aria-pressed="false">Erase</button>
+          </div>
+        </div>
+        <div class="toolbar">
+          <span class="hint-inline">Move the drawing:</span>
+          <button data-shift="-1,0" aria-label="Move left">←</button>
+          <button data-shift="1,0" aria-label="Move right">→</button>
+          <button data-shift="0,-1" aria-label="Move up">↑</button>
+          <button data-shift="0,1" aria-label="Move down">↓</button>
+          <button id="slide" class="primary">▶ Slide the filter</button>
+        </div>
+      </div>
+
+      <aside class="card controls">
+        <div class="control">
+          <div class="control-head"><label>Filter</label></div>
+          <div class="seg seg-grid" role="group" aria-label="Filter">
+            <button data-f="vert" aria-pressed="true">Vertical edges</button>
+            <button data-f="horz" aria-pressed="false">Horizontal edges</button>
+            <button data-f="diag" aria-pressed="false">Diagonal</button>
+            <button data-f="blur" aria-pressed="false">Blur</button>
+            <button data-f="sharp" aria-pressed="false">Sharpen</button>
+            <button data-f="custom" aria-pressed="false">Your own</button>
+          </div>
+          <p class="hint" id="fHint"></p>
+          <label class="check"><input type="checkbox" id="relu" /> Apply ReLU (replace negatives with 0)</label>
+        </div>
+
+        <div class="control">
+          <div class="chart-title">One value of the feature map <small id="calcWhere"></small></div>
+          <table class="calc" id="calc"></table>
+          <p class="calc-sum" id="calcSum"></p>
+        </div>
+
+        <div class="control">
+          <div class="chart-title">After 2×2 max pooling <small>18×18 → 9×9</small></div>
+          <canvas id="pool" width="144" height="144" aria-label="The feature map after max pooling"></canvas>
+          <p class="hint">Each pooled cell keeps the strongest value in a 2×2 block: a quarter of the numbers, and a small shift barely changes the result.</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>Train a tiny CNN</h2>
+        <p>
+          Eight 3×3 filters, ReLU, 2×2 max pooling and one output layer, trained from scratch on 2,400 computer-drawn shapes.
+          Nobody tells it which filters to use: they start random and are learned. Then it reads your drawing above.
+        </p>
+      </div>
+      <div class="cnn-grid">
+        <div>
+          <div class="chart-title">Training examples</div>
+          <canvas id="samples" width="560" height="96" aria-label="Examples of the training shapes"></canvas>
+          <div class="toolbar"><button id="train" class="primary">▶ Train the network</button><span class="status" id="trainStatus">Not trained yet.</span></div>
+          <div class="table-wrap"><table class="cost" id="compare"></table></div>
+          <p class="fig-note">The model without convolution gives every pixel its own weight for every class, so it has to learn each shape at every position separately. Test accuracy uses 600 new shapes.</p>
+        </div>
+        <div>
+          <div class="chart-title">What the network learned <small>its 8 filters, and the feature map each one makes from your drawing</small></div>
+          <canvas id="learned" width="560" height="170" aria-label="Learned filters and feature maps"></canvas>
+          <div class="chart-title" style="margin-top:12px">What it thinks your drawing is</div>
+          <div id="pred" class="pred"><p class="hint">Train the network first.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="explain four">
+      <article class="mini-card">
+        <h2>Convolution</h2>
+        <p>A small grid of weights (a filter) slides over the image. At each position it multiplies the pixels under it by its weights and adds them up: one number per position.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Weight sharing</h2>
+        <p>The same 9 weights are used at every position, so a pattern is found wherever it appears. That is why a CNN needs far fewer weights than a network that treats every pixel separately.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Pooling</h2>
+        <p>Pooling shrinks each feature map by keeping the strongest response in each small block. The next layer sees a smaller picture, and small shifts in the input matter less.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Going deeper</h2>
+        <p>Real CNNs stack many such layers. Early filters find edges, later ones combine them into corners, textures, eyes or wheels. The idea is the same as here, repeated.</p>
+      </article>
+    </section>
+
+    <section class="callout">
+      <h2>Try these experiments</h2>
+      <ol>
+        <li><b>Square with the vertical-edge filter:</b> the left side lights up blue and the right side red. Switch to horizontal edges and the top and bottom light up instead.</li>
+        <li><b>Move the drawing with the arrows.</b> The feature map moves with it, because the same filter is used everywhere.</li>
+        <li><b>Train the network, then draw.</b> Try a wobbly circle, a tilted square, or a plus in a corner. Look at which learned filters respond. With only 20×20 pixels a wobbly circle and a rounded square look alike, so it sometimes mixes those two up.</li>
+        <li><b>Draw something that is none of the four,</b> like a single line. The network still picks one of the four classes: it can only choose among what it was taught.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">Filters slide over the image</span>
+        <span class="pill">Same weights everywhere</span>
+        <span class="pill">Feature maps show where patterns are</span>
+        <span class="pill">Pooling shrinks and tolerates shifts</span>
+        <span class="pill">Filters are learned, not designed</span>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: everything, including training, runs in your browser. The network is trained with the Adam optimizer on cross-entropy
+      loss (see <a href="advanced-optimizers.html">advanced optimizers</a> and <a href="loss-functions.html">loss functions</a>); a convolution in
+      deep learning libraries is technically a cross-correlation, which is what is computed here. For the basics of layers and training, see
+      <a href="neural-network.html">neural networks</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+      function gauss(r) { const u = Math.max(r(), 1e-12), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+      const S = 20, O = S - 2, CLASSES = ['Circle', 'Square', 'Triangle', 'Plus'];
+
+      // ---------- Shapes (training data and presets) ----------
+      function segDist(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(px - ax - t * dx, py - ay - t * dy); }
+      function makeShape(cls, r, fixed) {
+        const rad = fixed ? 6.5 : 3.5 + r() * 4.5, cx = fixed ? 10 : rad + 1 + r() * (S - 2 * rad - 2), cy = fixed ? 10 : rad + 1 + r() * (S - 2 * rad - 2);
+        const th = fixed ? 1.4 : 1 + r() * 0.9, rot = fixed ? 0 : (r() - 0.5) * 0.6, J = () => (fixed ? 0 : (r() - 0.5) * 0.9);
+        const segs = [];
+        const poly = (k, off) => { const pts = []; for (let i = 0; i < k; i++) { const a = off + rot + i * 2 * Math.PI / k; pts.push([cx + rad * Math.cos(a) + J(), cy + rad * Math.sin(a) + J()]); } for (let i = 0; i < k; i++) segs.push([...pts[i], ...pts[(i + 1) % k]]); };
+        if (cls === 1) poly(4, Math.PI / 4); else if (cls === 2) poly(3, -Math.PI / 2);
+        else if (cls === 3) { segs.push([cx - rad + J(), cy + J(), cx + rad + J(), cy + J()]); segs.push([cx + J(), cy - rad + J(), cx + J(), cy + rad + J()]); }
+        const img = new Float32Array(S * S), rr = rad * (fixed ? 1 : 0.9 + r() * 0.2);
+        for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+          const px = x + 0.5, py = y + 0.5; let d;
+          if (cls === 0) d = Math.abs(Math.hypot((px - cx) * (1 + J() * 0.05), py - cy) - rr); else { d = 1e9; for (const s of segs) d = Math.min(d, segDist(px, py, ...s)); }
+          img[y * S + x] = Math.max(0, Math.min(1, 1 - (d - th / 2) / 0.8));
+        }
+        return img;
+      }
+
+      // ---------- Part 1: convolution playground ----------
+      const FILTERS = {
+        vert: [[-1, 0, 1], [-1, 0, 1], [-1, 0, 1]], horz: [[-1, -1, -1], [0, 0, 0], [1, 1, 1]], diag: [[0, 1, 1], [-1, 0, 1], [-1, -1, 0]],
+        blur: [[1 / 9, 1 / 9, 1 / 9], [1 / 9, 1 / 9, 1 / 9], [1 / 9, 1 / 9, 1 / 9]], sharp: [[0, -1, 0], [-1, 5, -1], [0, -1, 0]]
+      };
+      const FHINT = {
+        vert: 'Right column minus left column: strong where the image gets darker from left to right (blue) or lighter (red).',
+        horz: 'Bottom row minus top row: finds horizontal edges.',
+        diag: 'Responds to edges running from bottom left to top right.',
+        blur: 'Averages each 3×3 neighbourhood: softens the drawing.',
+        sharp: 'The centre minus its neighbours: boosts lines and makes them crisper.',
+        custom: 'Click a cell of the filter (in the middle of the picture) to cycle its weight through −1, −0.5, 0, 0.5 and 1.'
+      };
+      const CYCLE = [-1, -0.5, 0, 0.5, 1];
+      let img = makeShape(1, null, true), fname = 'vert', K = FILTERS.vert.map(r => r.slice()), sel = null, reveal = O * O, brush = 'draw', slideTimer = null;
+      const cv = document.getElementById('conv'), ctx = cv.getContext('2d');
+      let W, H, IN, FL, OUT, LBL;
+      function layout() {
+        const narrow = cv.parentElement.clientWidth < 560;
+        if (narrow) { W = 400; H = 650; IN = { x: 50, y: 34, c: 15 }; FL = { x: 22, y: 420, c: 34 }; OUT = { x: 150, y: 384, c: 13 }; LBL = { in: 20, out: 372 }; }
+        else { W = 800; H = 360; IN = { x: 14, y: 40, c: 15 }; FL = { x: 356, y: 130, c: 40 }; OUT = { x: 516, y: 55, c: 15 }; LBL = { in: 24, out: 24 }; }
+        if (cv.width !== W) cv.width = W;
+        if (cv.height !== H) cv.height = H;
+      }
+      layout();
+      const reluIn = document.getElementById('relu');
+
+      function convolve(image, k, bias = 0, relu = false) {
+        const out = new Float32Array(O * O);
+        for (let y = 0; y < O; y++) for (let x = 0; x < O; x++) {
+          let s = bias; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) s += k[i * 3 + j] * image[(y + i) * S + x + j];
+          out[y * O + x] = relu && s < 0 ? 0 : s;
+        }
+        return out;
+      }
+      const flat = k => k.flat();
+      function divColor(v, m) {
+        const t = Math.max(-1, Math.min(1, v / (m || 1)));
+        if (t >= 0) return `rgb(${Math.round(255 - 218 * t)},${Math.round(255 - 156 * t)},${Math.round(255 - 20 * t)})`;
+        return `rgb(${Math.round(255 - 35 * -t)},${Math.round(255 - 217 * -t)},${Math.round(255 - 217 * -t)})`;
+      }
+      const ink = v => { const g = Math.round(255 - 240 * v); return `rgb(${g},${g},${Math.min(255, g + 12)})`; };
+
+      function drawConv() {
+        const out = convolve(img, flat(K), 0, reluIn.checked);
+        let m = 0; out.forEach(v => m = Math.max(m, Math.abs(v)));
+        ctx.clearRect(0, 0, W, H);
+        ctx.font = '700 13px Inter, system-ui, sans-serif'; ctx.fillStyle = '#0f172a';
+        ctx.fillText('Input: 20 × 20 pixels', IN.x, LBL.in); ctx.fillText('Filter: 3 × 3', FL.x, FL.y - 14); ctx.fillText('Feature map: 18 × 18', OUT.x, LBL.out);
+        // input (a grey backing makes the 1px gaps read as a grid)
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(IN.x - 1, IN.y - 1, S * IN.c + 1, S * IN.c + 1); ctx.fillRect(OUT.x - 1, OUT.y - 1, O * OUT.c + 1, O * OUT.c + 1);
+        for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { ctx.fillStyle = ink(img[y * S + x]); ctx.fillRect(IN.x + x * IN.c, IN.y + y * IN.c, IN.c - 1, IN.c - 1); }
+        // filter
+        const kf = flat(K), km = Math.max(...kf.map(Math.abs));
+        for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+          const v = kf[i * 3 + j], x = FL.x + j * FL.c, y = FL.y + i * FL.c;
+          ctx.fillStyle = divColor(v, km); ctx.fillRect(x, y, FL.c - 2, FL.c - 2);
+          ctx.fillStyle = '#0f172a'; ctx.font = '700 12px Inter, system-ui, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(Math.abs(v - 1 / 9) < 1e-9 ? '1/9' : +v.toFixed(2), x + FL.c / 2 - 1, y + FL.c / 2 + 4);
+        }
+        ctx.textAlign = 'left';
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1; ctx.strokeRect(FL.x - 1.5, FL.y - 1.5, 3 * FL.c + 1, 3 * FL.c + 1);
+        ctx.fillStyle = '#64748b'; ctx.font = '12px Inter, system-ui, sans-serif';
+        ctx.fillText('× pixels, then add', FL.x + 4, FL.y + 3 * FL.c + 18);
+        // output
+        for (let y = 0; y < O; y++) for (let x = 0; x < O; x++) {
+          const k = y * O + x; ctx.fillStyle = k < reveal ? divColor(out[k], m) : '#f1f5f9';
+          ctx.fillRect(OUT.x + x * OUT.c, OUT.y + y * OUT.c, OUT.c - 1, OUT.c - 1);
+        }
+        // selection: window on the input, cell on the output, connecting lines
+        if (sel) {
+          const wx = IN.x + sel.x * IN.c, wy = IN.y + sel.y * IN.c, ox = OUT.x + sel.x * OUT.c, oy = OUT.y + sel.y * OUT.c;
+          ctx.strokeStyle = '#db2777'; ctx.lineWidth = 2.5; ctx.strokeRect(wx - 1, wy - 1, 3 * IN.c + 1, 3 * IN.c + 1); ctx.strokeRect(ox - 1, oy - 1, OUT.c + 1, OUT.c + 1);
+          if (W > 500) {
+          ctx.strokeStyle = 'rgba(219,39,119,0.35)'; ctx.lineWidth = 1.5; ctx.beginPath();
+          ctx.moveTo(wx + 3 * IN.c, wy); ctx.lineTo(FL.x - 2, FL.y); ctx.moveTo(wx + 3 * IN.c, wy + 3 * IN.c); ctx.lineTo(FL.x - 2, FL.y + 3 * FL.c);
+          ctx.moveTo(FL.x + 3 * FL.c, FL.y + 1.5 * FL.c); ctx.lineTo(ox, oy + OUT.c / 2); ctx.stroke();
+          }
+        }
+        // legend for the map
+        ctx.font = '11px Inter, system-ui, sans-serif'; ctx.fillStyle = '#64748b';
+        const ly = OUT.y + O * OUT.c + 16;
+        [[-1, 'negative'], [0, 'zero'], [1, 'positive']].forEach(([v, t], i) => { ctx.fillStyle = divColor(v, 1); ctx.fillRect(OUT.x + i * 90, ly - 9, 12, 12); ctx.strokeStyle = '#cbd5e1'; ctx.strokeRect(OUT.x + i * 90, ly - 9, 12, 12); ctx.fillStyle = '#64748b'; ctx.fillText(t, OUT.x + i * 90 + 17, ly + 1); });
+        drawPool(out, m); renderCalc(out);
+        drawPred();
+      }
+      function drawPool(out, m) {
+        const c = document.getElementById('pool').getContext('2d'), P = O / 2, cs = 16; c.clearRect(0, 0, 144, 144);
+        for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) {
+          let best = -Infinity; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) best = Math.max(best, out[(2 * y + i) * O + 2 * x + j]);
+          c.fillStyle = divColor(best, m); c.fillRect(x * cs, y * cs, cs - 1, cs - 1);
+        }
+      }
+      function renderCalc(out) {
+        if (!sel) { document.getElementById('calc').innerHTML = ''; document.getElementById('calcSum').textContent = 'Hover or tap the feature map.'; document.getElementById('calcWhere').textContent = ''; return; }
+        const kf = flat(K); let s = 0, rows = '';
+        const f = v => (Math.abs(v - 1 / 9) < 1e-9 ? '1/9' : +v.toFixed(2));
+        for (let i = 0; i < 3; i++) { rows += '<tr>'; for (let j = 0; j < 3; j++) { const w = kf[i * 3 + j], p = img[(sel.y + i) * S + sel.x + j]; s += w * p; rows += `<td class="${w * p > 0.001 ? 'pos' : w * p < -0.001 ? 'neg' : ''}">${f(w)} × ${p.toFixed(1)}</td>`; } rows += '</tr>'; }
+        document.getElementById('calc').innerHTML = rows;
+        document.getElementById('calcWhere').textContent = `row ${sel.y + 1}, column ${sel.x + 1}`;
+        document.getElementById('calcSum').innerHTML = `Sum = <b>${s.toFixed(2)}</b>` + (reluIn.checked ? ` → ReLU → <b>${Math.max(0, s).toFixed(2)}</b>` : '');
+      }
+      function pickStrongest() {
+        const out = convolve(img, flat(K)); let bi = 0; out.forEach((v, i) => { if (Math.abs(v) > Math.abs(out[bi])) bi = i; });
+        sel = { x: bi % O, y: Math.floor(bi / O) };
+      }
+      function setFilter(name) {
+        fname = name; if (name !== 'custom') K = FILTERS[name].map(r => r.slice());
+        document.querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === name));
+        document.getElementById('fHint').textContent = FHINT[name];
+        pickStrongest(); drawConv();
+      }
+      const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+      let drawing = false;
+      function paint(x, y) {
+        const gx = Math.floor((x - IN.x) / IN.c), gy = Math.floor((y - IN.y) / IN.c);
+        if (gx < 0 || gy < 0 || gx >= S || gy >= S) return;
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+          const yy = gy + i, xx = gx + j; if (yy < 0 || xx < 0 || yy >= S || xx >= S) continue;
+          const k = yy * S + xx, v = i === 0 && j === 0 ? 1 : (i === 0 || j === 0) ? 0.45 : 0.15;
+          img[k] = brush === 'draw' ? Math.max(img[k], v) : (i === 0 && j === 0 || (i === 0 || j === 0) ? 0 : img[k]);
+        }
+        drawConv();
+      }
+      function hoverOut(x, y) {
+        const gx = Math.floor((x - OUT.x) / OUT.c), gy = Math.floor((y - OUT.y) / OUT.c);
+        if (gx >= 0 && gy >= 0 && gx < O && gy < O) { sel = { x: gx, y: gy }; drawConv(); return true; }
+        return false;
+      }
+      cv.addEventListener('pointerdown', e => {
+        const [x, y] = pos(e);
+        if (x >= IN.x && x < IN.x + S * IN.c && y >= IN.y && y < IN.y + S * IN.c) { drawing = true; cv.setPointerCapture(e.pointerId); stopSlide(); paint(x, y); return; }
+        if (fname === 'custom' || true) {
+          const j = Math.floor((x - FL.x) / FL.c), i = Math.floor((y - FL.y) / FL.c);
+          if (i >= 0 && j >= 0 && i < 3 && j < 3) {
+            if (fname !== 'custom') { fname = 'custom'; document.querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === 'custom')); document.getElementById('fHint').textContent = FHINT.custom; }
+            const cur = K[i][j], idx = CYCLE.findIndex(v => Math.abs(v - cur) < 1e-6);
+            K[i][j] = CYCLE[(idx + 1) % CYCLE.length]; drawConv(); return;
+          }
+        }
+        hoverOut(x, y);
+      });
+      cv.addEventListener('pointermove', e => { const [x, y] = pos(e); if (drawing) paint(x, y); else if (!slideTimer) hoverOut(x, y); });
+      ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => { drawing = false; }));
+      function stopSlide() { if (slideTimer) { clearTimeout(slideTimer); slideTimer = null; } reveal = O * O; }
+      document.getElementById('slide').addEventListener('click', () => {
+        stopSlide(); reveal = 0;
+        (function tick() { reveal += 2; sel = { x: (reveal - 1) % O, y: Math.floor((reveal - 1) / O) }; drawConv(); if (reveal < O * O) slideTimer = setTimeout(tick, 16); else { slideTimer = null; } })();
+      });
+      document.querySelectorAll('[data-img]').forEach(b => b.addEventListener('click', () => { stopSlide(); img = makeShape(+b.dataset.img, null, true); pickStrongest(); drawConv(); }));
+      document.getElementById('clear').addEventListener('click', () => { stopSlide(); img = new Float32Array(S * S); sel = null; drawConv(); });
+      document.querySelectorAll('[data-brush]').forEach(b => b.addEventListener('click', () => { brush = b.dataset.brush; document.querySelectorAll('[data-brush]').forEach(o => o.setAttribute('aria-pressed', o === b)); }));
+      document.querySelectorAll('[data-shift]').forEach(b => b.addEventListener('click', () => {
+        stopSlide(); const [dx, dy] = b.dataset.shift.split(',').map(Number), n = new Float32Array(S * S);
+        for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const sx = x - dx, sy = y - dy; if (sx >= 0 && sy >= 0 && sx < S && sy < S) n[y * S + x] = img[sy * S + sx]; }
+        img = n; if (sel) sel = { x: Math.max(0, Math.min(O - 1, sel.x + dx)), y: Math.max(0, Math.min(O - 1, sel.y + dy)) }; drawConv();
+      }));
+      document.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => setFilter(b.dataset.f)));
+      reluIn.addEventListener('change', drawConv);
+
+      // ---------- Part 2: a tiny CNN ----------
+      const NF = 8, P = O / 2, D = NF * P * P;
+      function CNN(seed) {
+        const r = rng(seed);
+        this.W = new Float32Array(NF * 9).map(() => gauss(r) * 0.35); this.b = new Float32Array(NF);
+        this.V = new Float32Array(4 * D).map(() => gauss(r) * Math.sqrt(1 / D)); this.c = new Float32Array(4);
+        this.params = [this.W, this.b, this.V, this.c]; this.m = this.params.map(p => new Float32Array(p.length)); this.v = this.params.map(p => new Float32Array(p.length)); this.t = 0;
+      }
+      CNN.prototype.forward = function (x) {
+        const conv = new Float32Array(NF * O * O), pool = new Float32Array(D), arg = new Int32Array(D);
+        for (let f = 0; f < NF; f++) {
+          const w = this.W.subarray(f * 9, f * 9 + 9);
+          for (let y = 0; y < O; y++) for (let xx = 0; xx < O; xx++) { let s = this.b[f]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) s += w[i * 3 + j] * x[(y + i) * S + xx + j]; conv[f * O * O + y * O + xx] = s > 0 ? s : 0; }
+          for (let y = 0; y < P; y++) for (let xx = 0; xx < P; xx++) { let best = -1, bi = 0; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const k = f * O * O + (2 * y + i) * O + 2 * xx + j; if (conv[k] > best) { best = conv[k]; bi = k; } } pool[f * P * P + y * P + xx] = best; arg[f * P * P + y * P + xx] = bi; }
+        }
+        const z = [0, 1, 2, 3].map(k => { let s = this.c[k]; for (let d = 0; d < D; d++) s += this.V[k * D + d] * pool[d]; return s; });
+        const mx = Math.max(...z), e = z.map(v => Math.exp(v - mx)), sum = e.reduce((a, b) => a + b);
+        return { conv, pool, arg, p: e.map(v => v / sum) };
+      };
+      function adam(model, grads, n, lr) {
+        model.t++; const b1 = 0.9, b2 = 0.999;
+        model.params.forEach((p, i) => { const m = model.m[i], v = model.v[i], g = grads[i]; for (let k = 0; k < p.length; k++) { const gk = g[k] / n; m[k] = b1 * m[k] + (1 - b1) * gk; v[k] = b2 * v[k] + (1 - b2) * gk * gk; p[k] -= lr * (m[k] / (1 - b1 ** model.t)) / (Math.sqrt(v[k] / (1 - b2 ** model.t)) + 1e-8); } });
+      }
+      CNN.prototype.trainBatch = function (X, Y, lr) {
+        const g = this.params.map(p => new Float32Array(p.length)), [gW, gb, gV, gc] = g;
+        for (let n = 0; n < X.length; n++) {
+          const x = X[n], o = this.forward(x), dpool = new Float32Array(D);
+          for (let k = 0; k < 4; k++) { const dz = o.p[k] - (k === Y[n] ? 1 : 0); gc[k] += dz; for (let d = 0; d < D; d++) { gV[k * D + d] += dz * o.pool[d]; dpool[d] += dz * this.V[k * D + d]; } }
+          for (let d = 0; d < D; d++) {
+            if (o.pool[d] <= 0) continue;
+            const k = o.arg[d], f = Math.floor(k / (O * O)), yx = k % (O * O), y = Math.floor(yx / O), xx = yx % O, gd = dpool[d];
+            gb[f] += gd; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) gW[f * 9 + i * 3 + j] += gd * x[(y + i) * S + xx + j];
+          }
+        }
+        adam(this, g, X.length, lr);
+      };
+      // the comparison: one weight per pixel per class (softmax regression on raw pixels)
+      function Flat(seed) { this.V = new Float32Array(4 * S * S); this.c = new Float32Array(4); this.params = [this.V, this.c]; this.m = this.params.map(p => new Float32Array(p.length)); this.v = this.params.map(p => new Float32Array(p.length)); this.t = 0; }
+      Flat.prototype.forward = function (x) { const z = [0, 1, 2, 3].map(k => { let s = this.c[k]; for (let d = 0; d < S * S; d++) s += this.V[k * S * S + d] * x[d]; return s; }); const mx = Math.max(...z), e = z.map(v => Math.exp(v - mx)), sum = e.reduce((a, b) => a + b); return { p: e.map(v => v / sum) }; };
+      Flat.prototype.trainBatch = function (X, Y, lr) {
+        const g = this.params.map(p => new Float32Array(p.length));
+        X.forEach((x, n) => { const p = this.forward(x).p; for (let k = 0; k < 4; k++) { const dz = p[k] - (k === Y[n] ? 1 : 0); g[1][k] += dz; for (let d = 0; d < S * S; d++) g[0][k * S * S + d] += dz * x[d]; } });
+        adam(this, g, X.length, lr);
+      };
+      const accuracy = (model, d) => { let ok = 0; d.X.forEach((x, i) => { const p = model.forward(x).p; if (p.indexOf(Math.max(...p)) === d.Y[i]) ok++; }); return ok / d.X.length; };
+      function dataset(n, seed) { const r = rng(seed), X = [], Y = []; for (let i = 0; i < n; i++) { X.push(makeShape(i % 4, r)); Y.push(i % 4); } return { X, Y }; }
+      const TRAIN = dataset(2400, 1), TEST = dataset(600, 2), EPOCHS = 6;
+      let net = null, flatNet = null, results = { cnn: null, flat: null }, training = false;
+
+      function drawSamples() {
+        const c = document.getElementById('samples').getContext('2d'), cs = 3, gap = 10; c.clearRect(0, 0, 560, 96);
+        c.font = '600 12px Inter, system-ui, sans-serif'; c.fillStyle = '#334155';
+        for (let k = 0; k < 4; k++) for (let s = 0; s < 2; s++) {
+          const im = TRAIN.X[k + 4 * (s + 3)], x0 = (k * 2 + s) * (S * cs + gap);
+          for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { c.fillStyle = ink(im[y * S + x]); c.fillRect(x0 + x * cs, 4 + y * cs, cs, cs); }
+          if (!s) { c.fillStyle = '#334155'; c.fillText(CLASSES[k], x0, 86); }
+        }
+      }
+      function drawLearned() {
+        const c = document.getElementById('learned').getContext('2d'), w = 560, h = 170; c.clearRect(0, 0, w, h);
+        if (!net) { c.fillStyle = '#94a3b8'; c.font = '13px Inter, system-ui, sans-serif'; c.fillText('The filters appear here once training starts.', 10, 30); return; }
+        const o = net.forward(img), step = w / NF;
+        for (let f = 0; f < NF; f++) {
+          const x0 = f * step + 6, wf = net.W.subarray(f * 9, f * 9 + 9), m = Math.max(...Array.from(wf).map(Math.abs)), fc = 15;
+          for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { c.fillStyle = divColor(wf[i * 3 + j], m); c.fillRect(x0 + j * fc, 6 + i * fc, fc - 1, fc - 1); }
+          const map = o.conv.subarray(f * O * O, (f + 1) * O * O), mm = Math.max(1e-6, ...map), mc = 3.4;
+          for (let y = 0; y < O; y++) for (let x = 0; x < O; x++) { c.fillStyle = divColor(map[y * O + x], mm); c.fillRect(x0 + x * mc, 64 + y * mc, mc, mc); }
+          c.strokeStyle = '#e2e8f0'; c.strokeRect(x0 - 0.5, 63.5, O * mc + 1, O * mc + 1);
+        }
+        c.fillStyle = '#64748b'; c.font = '11px Inter, system-ui, sans-serif'; c.fillText('feature maps for your drawing (after ReLU) ↑', 6, 140 + 18);
+      }
+      function drawPred() {
+        drawLearned();
+        const el = document.getElementById('pred');
+        if (!net) return;
+        const p = net.forward(img).p, best = p.indexOf(Math.max(...p)), empty = img.every(v => v < 0.05);
+        el.innerHTML = CLASSES.map((n, k) => `<div class="pred-row${k === best ? ' best' : ''}"><span>${n}</span><div class="bar"><i style="width:${(p[k] * 100).toFixed(1)}%"></i></div><b>${Math.round(p[k] * 100)}%</b></div>`).join('') +
+          (empty ? '<p class="hint">The grid is empty: draw something above.</p>' : '');
+      }
+      function renderCompare() {
+        const pct = v => v == null ? '…' : (v * 100).toFixed(1) + '%';
+        document.getElementById('compare').innerHTML = '<thead><tr><th>Model</th><th>Weights</th><th>Test accuracy</th></tr></thead><tbody>' +
+          `<tr><td>Tiny CNN: 8 filters (${(NF * 10).toLocaleString()} weights) + output layer (${(4 * D + 4).toLocaleString()})</td><td>${(NF * 10 + 4 * D + 4).toLocaleString()}</td><td>${pct(results.cnn)}</td></tr>` +
+          `<tr><td>No convolution: one weight per pixel per class</td><td>${(4 * S * S + 4).toLocaleString()}</td><td>${pct(results.flat)}</td></tr>` +
+          `<tr><td colspan="3" class="sub">For scale: a dense layer of 8 neurons on all 400 pixels would need ${(8 * 401).toLocaleString()} weights, each tied to one position. The 8 filters need 80, reused everywhere; most of the tiny CNN's weights are in its output layer.</td></tr></tbody>`;
+      }
+      document.getElementById('train').addEventListener('click', () => {
+        if (training) return; training = true;
+        const btn = document.getElementById('train'), st = document.getElementById('trainStatus'); btn.disabled = true;
+        net = new CNN(3); flatNet = new Flat(4); results = { cnn: null, flat: null }; renderCompare();
+        const r = rng(11), B = 16; let ep = 0, order = null, b = 0, phase = 'cnn';
+        const shuffle = () => { const idx = [...TRAIN.X.keys()]; for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; } return idx; };
+        (function tick() {
+          const t0 = performance.now(), model = phase === 'cnn' ? net : flatNet, lr = phase === 'cnn' ? (ep < 3 ? 0.01 : 0.003) : 0.01;
+          while (performance.now() - t0 < 30) {
+            if (!order) order = shuffle();
+            const ii = order.slice(b, b + B); model.trainBatch(ii.map(i => TRAIN.X[i]), ii.map(i => TRAIN.Y[i]), lr); b += B;
+            if (b >= order.length) { ep++; b = 0; order = null; break; }
+          }
+          const total = phase === 'cnn' ? EPOCHS : 12;
+          if (phase === 'cnn') { st.textContent = `Training the CNN: pass ${Math.min(ep + 1, EPOCHS)} of ${EPOCHS} through the data`; if (b === 0) { results.cnn = accuracy(net, TEST); renderCompare(); } drawPred(); }
+          else st.textContent = `Training the model without convolution: pass ${Math.min(ep + 1, total)} of ${total}`;
+          if (ep >= total) {
+            if (phase === 'cnn') { phase = 'flat'; ep = 0; }
+            else { results.flat = accuracy(flatNet, TEST); renderCompare(); st.textContent = 'Done. Draw in the grid above to test it.'; btn.disabled = false; btn.textContent = '↻ Train again'; training = false; return; }
+          }
+          setTimeout(tick, 0);
+        })();
+      });
+
+      document.getElementById('fHint').textContent = FHINT.vert;
+      window.addEventListener('resize', () => { const w = W; layout(); if (w !== W) drawConv(); });
+      pickStrongest(); drawConv(); drawSamples(); renderCompare();
+    })();
+  </script>
+</body>
+</html>
