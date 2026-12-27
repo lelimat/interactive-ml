@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- INCLUDE: head.html -->
+  <title>Random Search vs Grid Search for Hyperparameters | Interactive ML</title>
+  <meta name="description" content="Give grid search and random search the same budget on a real model. See why random search tests more values of the settings that matter, and repeat it 200 times to check it is not luck." />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --path: #db2777;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    a.eyebrow:hover { color: var(--ink); border-color: #cbd5e1; }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap { padding: 18px; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    #plot { cursor: crosshair; touch-action: none; }
+    #plot.is3d { cursor: grab; }
+    #plot.dragging { cursor: grabbing; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #f1f5f9;
+    }
+    .seg button {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+    .seg button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .canvas-hint {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    select { padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .presets button {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+    .status .dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status b { display: block; }
+    .status span { color: var(--muted); font-size: 14px; }
+    .status.good .dot { background: var(--good); }
+    .status.warn .dot { background: var(--warn); }
+    .status.bad .dot { background: var(--bad); }
+    .status.run .dot { background: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .chart-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .chart-title small { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0 18px 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .params { margin-top: 22px; padding: 22px; }
+    .params-head h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+    .params-head p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 900px; }
+    .params-head p.aside-note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .aside-note a { color: var(--accent); font-weight: 700; }
+    .formula-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .params-grid figure {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+    .params-grid figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .params-grid figcaption small { color: var(--muted); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .formula {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p, .callout li {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 900px;
+    }
+    .callout ol { margin: 8px 0 0; padding-left: 22px; }
+    .callout li b { color: var(--ink); }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .footer-note a { color: var(--accent); }
+
+    @media (max-width: 920px) {
+      .app, .explain, .params-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    #plot { cursor: crosshair; }
+    .seg-wide { display: flex; }
+    .seg-wide button { flex: 1; }
+    .fits { display: grid; gap: 8px; }
+    .fit-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f8fafc;
+      font-size: 14px;
+    }
+    .fit-row.on { border-color: rgba(37, 99, 235, 0.4); background: #eff6ff; }
+    .fit-row b { display: block; }
+    .fit-row span:not(.swatch) { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .fit-row em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #deltaControl.dim { opacity: 0.55; }
+    .race-note { margin: 0; color: var(--muted); font-size: 12px; }
+    .params + .params { margin-top: 22px; }
+    .params-grid.two { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+    .side-notes { display: grid; gap: 12px; }
+    .side-notes p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .side-notes p b { color: var(--ink); }
+    .side-notes p.aside-note {
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .params-head a { color: var(--accent); font-weight: 700; }
+    @media (max-width: 920px) { .params-grid.two { grid-template-columns: 1fr; } }
+
+    .control-head.mt { margin-top: 12px; margin-bottom: 4px; }
+    .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--ink); cursor: pointer; }
+    .check input { accent-color: var(--accent); margin: 0; }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .metric { padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: #f8fafc; min-width: 0; }
+    .metric span { font-weight: 800; color: var(--accent); font-size: 13px; letter-spacing: 0.02em; }
+    .metric b { display: block; font-size: 24px; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; }
+    .metric small { color: var(--muted); font-size: 12px; line-height: 1.3; display: block; }
+    .metric.neg { border-color: rgba(220, 38, 38, 0.4); background: #fef2f2; }
+    .metric.neg b { color: var(--bad); }
+    .params-grid.two.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bars { display: grid; gap: 12px; margin: 8px 0 4px; }
+    .bar-row { display: grid; grid-template-columns: 116px 1fr 62px; gap: 10px; align-items: center; font-size: 14px; }
+    .bar-label { font-weight: 700; color: var(--ink); }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 22px; border-radius: 8px; background: #f1f5f9; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 8px; transition: width 0.15s; }
+    .bar-fill.grey { background: #94a3b8; }
+    .bar-fill.blue { background: #2563eb; }
+    .bar-fill.red { background: #dc2626; }
+    .stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: #f1f5f9; }
+    .stack i { display: block; height: 100%; background: #fca5a5; border-right: 1px solid #fff; transition: width 0.15s; }
+    .stack i.big { background: #ea580c; }
+    .fig-note { margin: 12px 0 0; color: var(--muted); line-height: 1.5; font-size: 14px; }
+    .fig-note b { color: var(--ink); }
+    .explain.four { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 1100px) { .explain.four { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 920px) { .explain.four, .params-grid.two.even { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .bar-row { grid-template-columns: 78px 1fr 48px; gap: 8px; font-size: 13px; } }
+
+    .check.inline { margin: 0; align-self: center; }
+    .sel-row { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sel-row b { color: var(--ink); }
+    .verdict { margin-top: 8px; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; color: #334155; border: 1px solid var(--line); background: #f8fafc; }
+    .verdict.good { background: #f0fdf4; border-color: rgba(22, 163, 74, 0.35); }
+    .verdict.warn { background: #fefce8; border-color: rgba(202, 138, 4, 0.35); }
+    .verdict.bad { background: #fef2f2; border-color: rgba(220, 38, 38, 0.35); }
+    .race-banner { padding: 11px 14px; border-radius: 14px; font-weight: 700; font-size: 14px; border: 1px solid var(--line); background: #f8fafc; }
+    .race-banner.rand { background: #eff6ff; border-color: rgba(37, 99, 235, 0.35); color: #1e3a8a; }
+    .race-banner.grid { background: #fff7ed; border-color: rgba(234, 88, 12, 0.35); color: #9a3412; }
+    .table-wrap { overflow-x: auto; margin-top: 14px; }
+    table.cost { border-collapse: collapse; width: 100%; max-width: 760px; font-size: 15px; font-variant-numeric: tabular-nums; }
+    table.cost th, table.cost td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    table.cost th { color: var(--muted); font-size: 13px; font-weight: 700; }
+    table.cost tr:last-child td { color: var(--bad); font-weight: 700; }
+    .fig-note a, .footer-note a, .mini-card a { color: var(--accent); }
+    .side-notes button { justify-self: start; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="eyebrow" href="index.html#optimization">← Interactive ML · Hyperparameter tuning</a>
+    <h1>Random search: cover more ground</h1>
+    <p class="hero-copy">
+      Instead of a tidy grid, <b>random search</b> tries settings picked at random. That sounds careless,
+      but when some settings matter much more than others, random picks try many more values of the ones
+      that matter. Give both methods the same budget and compare.
+    </p>
+  </header>
+
+  <main>
+    <section class="app">
+      <div class="card">
+        <div class="canvas-wrap">
+          <canvas id="map" width="760" height="440" aria-label="Grid search and random search with the same budget"></canvas>
+          <p class="canvas-hint">Each dot is one combination tried. The ticks under each map show which widths were tested. Click either map to see the curve for that setting.</p>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><span class="swatch" style="background:#facc15"></span> Best combination each method found</div>
+          <div class="legend-item"><span class="swatch" style="background:#db2777"></span> Setting shown in the fit chart</div>
+          <div class="legend-item"><span class="swatch" style="background:linear-gradient(135deg,#f8faff,#4338ca)"></span> Low → high validation error</div>
+        </div>
+        <div class="toolbar">
+          <button id="redraw" class="primary">🎲 New random draw</button>
+          <label class="check inline"><input type="checkbox" id="showTrue" checked /> Show the true landscape</label>
+        </div>
+      </div>
+
+      <aside class="card controls">
+        <div class="control">
+          <div class="control-head"><label for="budget">Budget (models to try)</label><span class="value" id="budgetVal"></span></div>
+          <input id="budget" type="range" min="4" max="100" step="1" value="25" />
+          <div class="control-head mt"><label>Extra settings that don't matter</label></div>
+          <div class="seg seg-wide" role="group" aria-label="Extra settings that don't matter">
+            <button data-d="0" aria-pressed="true">None</button>
+            <button data-d="1" aria-pressed="false">1</button>
+            <button data-d="2" aria-pressed="false">2</button>
+          </div>
+          <p class="hint" id="dHint"></p>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric"><span>Grid: best error</span><b id="gBest">–</b><small id="gSub"></small></div>
+          <div class="metric"><span>Random: best error</span><b id="rBest">–</b><small id="rSub"></small></div>
+        </div>
+        <div class="race-banner" id="banner"></div>
+
+        <div class="control">
+          <div class="chart-title">The fit for the selected setting <small>dashed: the true pattern behind the data</small></div>
+          <canvas id="fit" width="320" height="190" aria-label="Data with the fitted curve"></canvas>
+          <div id="selInfo"></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>Which setting matters?</h2>
+        <p>For each value of one setting, these charts show the lowest error over every value of the other. Width moves the error a lot; regularization barely matters until it gets large. Random search tests a new width with every trial, while a grid repeats the same few.</p>
+      </div>
+      <div class="params-grid two even">
+        <figure>
+          <figcaption>Best error for each width ℓ <small>lowest over all λ</small></figcaption>
+          <canvas id="margL" width="420" height="220" aria-label="Best error for each width"></canvas>
+        </figure>
+        <figure>
+          <figcaption>Best error for each regularization λ <small>lowest over all ℓ, same scale</small></figcaption>
+          <canvas id="margM" width="420" height="220" aria-label="Best error for each regularization strength"></canvas>
+        </figure>
+      </div>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>Was it luck? Repeat it 200 times</h2>
+        <p>One random draw can be lucky or unlucky. This runs random search 200 times with the current budget and compares each result with the grid, which always finds the same answer.</p>
+      </div>
+      <div class="params-grid two">
+        <figure>
+          <figcaption>Best error found in each of 200 random searches <small>red line: the grid's result</small></figcaption>
+          <canvas id="hist" width="560" height="240" aria-label="Histogram of the best error found by 200 random searches"></canvas>
+        </figure>
+        <div class="side-notes">
+          <button id="repeat" class="primary">Repeat 200 times</button>
+          <p id="repeatNote">Press the button to run the experiment for the current budget and number of extra settings.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="explain">
+      <article class="mini-card">
+        <h2>More values of what matters</h2>
+        <p>A 5 × 5 grid tests only 5 widths, each 5 times. Twenty-five random trials test 25 different widths. When one setting matters most, those extra values are what find a better model.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Useless settings cost a grid dearly</h2>
+        <p>Add a setting that has no effect and a grid must split its budget across it: 64 trials become 4 × 4 × 4, so only 4 widths. Random search still tries 64 widths. Real models often have several settings that hardly matter.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Any budget, stop any time</h2>
+        <p>A grid needs a budget that fits it (25, 36, 49 …) and is only finished when every cell is done. Random search can use any number of trials, and every extra trial is useful on its own.</p>
+      </article>
+    </section>
+
+    <section class="callout">
+      <h2>Try these experiments</h2>
+      <ol>
+        <li><b>With no extra settings,</b> press “Repeat 200 times” at a budget of 25 and again at 64. In two dimensions the two methods are close, and sometimes the grid wins.</li>
+        <li><b>Add 1 extra setting that doesn't matter</b> and repeat. The grid drops to a few widths, and random search wins almost every time.</li>
+        <li><b>Drop the budget to 9.</b> With so few trials, the grid's handful of widths often misses the good region entirely.</li>
+        <li><b>Press New random draw a few times.</b> Notice how the ticks under the random map spread across all widths, while the grid's ticks stay in a few columns.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">Same budget, more distinct values</span>
+        <span class="pill">Shines when few settings matter</span>
+        <span class="pill">Any budget</span>
+        <span class="pill">Not always better in 2D</span>
+        <span class="pill">Results vary between runs</span>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: every score here is computed in your browser with the same model and 5-fold cross-validation as the
+      <a href="grid-search.html">grid search</a> lesson. The grid includes the edges of each range, as most libraries do. The
+      argument for random search comes from Bergstra and Bengio (2012), “Random Search for Hyper-Parameter Optimization”.
+      Smarter methods such as Bayesian optimization go one step further and pick each new trial based on the results so far.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      // ---------- The model: kernel ridge regression, scored by 5-fold cross-validation ----------
+      // Two hyperparameters: width ℓ (how far each point's influence reaches) and regularization λ.
+      const LR = [0.005, 3], MR = [1e-6, 10];
+      const toL = u => LR[0] * Math.pow(LR[1] / LR[0], u), toM = v => MR[0] * Math.pow(MR[1] / MR[0], v);
+      const fromL = l => Math.log(l / LR[0]) / Math.log(LR[1] / LR[0]);
+      function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+      function gauss(r) { const u = Math.max(r(), 1e-12), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+      const TRUEF = x => Math.sin(2 * Math.PI * 1.3 * x) + 0.5 * x;
+      const DX = [], DY = [];
+      (function () { const r = rng(42); for (let i = 0; i < 40; i++) { const x = r(); DX.push(x); DY.push(TRUEF(x) + gauss(r) * 0.3); } })();
+      const NF = 5, FOLD = DX.map((_, i) => i % NF);
+
+      function cholSolve(A, b, n) {
+        const L = new Float64Array(n * n);
+        for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {
+          let s = A[i * n + j]; for (let k = 0; k < j; k++) s -= L[i * n + k] * L[j * n + k];
+          if (i === j) L[i * n + i] = Math.sqrt(Math.max(s, 1e-14)); else L[i * n + j] = s / L[j * n + j];
+        }
+        const y = new Float64Array(n);
+        for (let i = 0; i < n; i++) { let s = b[i]; for (let k = 0; k < i; k++) s -= L[i * n + k] * y[k]; y[i] = s / L[i * n + i]; }
+        const x = new Float64Array(n);
+        for (let i = n - 1; i >= 0; i--) { let s = y[i]; for (let k = i + 1; k < n; k++) s -= L[k * n + i] * x[k]; x[i] = s / L[i * n + i]; }
+        return x;
+      }
+      const kern = (a, b, ell) => Math.exp(-((a - b) * (a - b)) / (2 * ell * ell));
+      function train(idx, ell, lam) {
+        const n = idx.length, mu = idx.reduce((s, i) => s + DY[i], 0) / n;
+        const A = new Float64Array(n * n), b = new Float64Array(n);
+        for (let a = 0; a < n; a++) { b[a] = DY[idx[a]] - mu; for (let c = 0; c < n; c++) A[a * n + c] = kern(DX[idx[a]], DX[idx[c]], ell) + (a === c ? lam : 0); }
+        const al = cholSolve(A, b, n);
+        return x => { let p = mu; for (let a = 0; a < n; a++) p += al[a] * kern(x, DX[idx[a]], ell); return p; };
+      }
+      // validation error = mean squared error on the held-out fold, averaged over the 5 folds
+      function cvError(ell, lam) {
+        let se = 0;
+        for (let f = 0; f < NF; f++) {
+          const tr = [], te = [];
+          DX.forEach((_, i) => (FOLD[i] === f ? te : tr).push(i));
+          const model = train(tr, ell, lam);
+          te.forEach(i => { const d = DY[i] - model(DX[i]); se += d * d; });
+        }
+        return se / DX.length;
+      }
+      const errAt = (u, v) => cvError(toL(u), toM(v));
+
+      // ---------- The true landscape, computed once on a fine grid ----------
+      const TG = 40, TRUE = new Float64Array(TG * TG);
+      let trueBest = { err: Infinity, u: 0, v: 0 }, eLo = Infinity, eHi = -Infinity;
+      for (let j = 0; j < TG; j++) for (let i = 0; i < TG; i++) {
+        const u = (i + 0.5) / TG, v = (j + 0.5) / TG, e = errAt(u, v);
+        TRUE[j * TG + i] = e;
+        if (e < trueBest.err) trueBest = { err: e, u, v };
+        eLo = Math.min(eLo, e); eHi = Math.max(eHi, e);
+      }
+      const C0 = [248, 250, 255], C1 = [67, 56, 202];
+      function errColor(e, alpha = 1) {
+        const t = Math.max(0, Math.min(1, (Math.log(e) - Math.log(eLo)) / (Math.log(eHi) - Math.log(eLo))));
+        const k = Math.pow(t, 0.8), c = C0.map((c0, q) => Math.round(c0 + (C1[q] - c0) * k));
+        return `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
+      }
+      const trueImg = document.createElement('canvas');
+      trueImg.width = TG; trueImg.height = TG;
+      (function () {
+        const g = trueImg.getContext('2d');
+        for (let j = 0; j < TG; j++) for (let i = 0; i < TG; i++) { g.fillStyle = errColor(TRUE[j * TG + i]); g.fillRect(i, TG - 1 - j, 1, 1); }
+      })();
+
+      const fmtE = e => e.toFixed(3);
+      const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+      const pow10 = p => '10' + (p < 0 ? '⁻' : '') + String(Math.abs(p)).split('').map(d => SUP[+d]).join('');
+      // values ≥ 0.01 as plain numbers, smaller ones as m × 10⁻ᵏ
+      const fmtV = v => {
+        if (v >= 0.01) return +v.toPrecision(2) + '';
+        const p = Math.floor(Math.log10(v)), m = v / Math.pow(10, p);
+        return (Math.abs(m - 1) < 0.05 ? '' : m.toFixed(1) + '×') + pow10(p);
+      };
+
+      // ---------- Hyperparameter map ----------
+      // box: {x, y, w, h} in canvas pixels (plot area), u → right, v → up
+      function mapAxes(c, box, opts = {}) {
+        const { x, y, w, h } = box;
+        c.fillStyle = '#f8fafc'; c.fillRect(x, y, w, h);
+        if (opts.showTrue) { c.imageSmoothingEnabled = true; c.drawImage(trueImg, x, y, w, h); }
+        c.strokeStyle = '#cbd5e1'; c.lineWidth = 1; c.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+        c.font = '12px Inter, system-ui, sans-serif'; c.fillStyle = '#64748b'; c.textAlign = 'center';
+        [0.01, 0.1, 1].forEach(l => { const px = x + fromL(l) * w; c.fillText(l, px, y + h + 16); c.beginPath(); c.moveTo(px, y + h); c.lineTo(px, y + h + 4); c.stroke(); });
+        if (!opts.noXTitle) c.fillText('width ℓ  (log scale)', x + w / 2, y + h + 32);
+        c.textAlign = 'right';
+        [-6, -4, -2, 0].forEach(p => { const py = y + h - (p + 6) / 7 * h; c.fillText(pow10(p), x - 6, py + 4); });
+        c.save(); c.translate(x - 38, y + h / 2); c.rotate(-Math.PI / 2); c.textAlign = 'center'; c.fillText('regularization λ  (log scale)', 0, 0); c.restore();
+        c.textAlign = 'left';
+      }
+      const mapXY = (box, u, v) => [box.x + u * box.w, box.y + box.h - v * box.h];
+      function drawStar(c, cx, cy, r) {
+        c.beginPath();
+        for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? r * 0.45 : r; c.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); }
+        c.closePath(); c.fillStyle = '#facc15'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.5; c.fill(); c.stroke();
+      }
+      function drawSel(c, box, sel) {
+        if (!sel) return;
+        const [sx, sy] = mapXY(box, sel.u, sel.v);
+        c.strokeStyle = '#db2777'; c.lineWidth = 2.5;
+        c.beginPath(); c.arc(sx, sy, 9, 0, 7); c.stroke();
+        c.beginPath(); c.moveTo(sx - 14, sy); c.lineTo(sx - 5, sy); c.moveTo(sx + 5, sy); c.lineTo(sx + 14, sy);
+        c.moveTo(sx, sy - 14); c.lineTo(sx, sy - 5); c.moveTo(sx, sy + 5); c.lineTo(sx, sy + 14); c.stroke();
+      }
+
+      // ---------- Fit chart: the data and the curve one setting produces ----------
+      const ALL = DX.map((_, i) => i);
+      function drawFit(cv, sel) {
+        const c = cv.getContext('2d'), cw = cv.width, ch = cv.height, pad = { l: 30, r: 10, t: 10, b: 24 };
+        c.clearRect(0, 0, cw, ch);
+        const X = x => pad.l + x * (cw - pad.l - pad.r), Y = y => pad.t + (1 - (y + 1.6) / 3.8) * (ch - pad.t - pad.b);
+        c.font = '12px Inter, system-ui, sans-serif'; c.fillStyle = '#64748b'; c.strokeStyle = '#eef2f7'; c.lineWidth = 1;
+        [-1, 0, 1, 2].forEach(v => { c.beginPath(); c.moveTo(pad.l, Y(v)); c.lineTo(cw - pad.r, Y(v)); c.stroke(); c.textAlign = 'right'; c.fillText(v, pad.l - 5, Y(v) + 4); });
+        c.textAlign = 'center'; c.fillText('x', (pad.l + cw - pad.r) / 2, ch - 4); c.textAlign = 'left';
+        c.save(); c.beginPath(); c.rect(pad.l, pad.t, cw - pad.l - pad.r, ch - pad.t - pad.b); c.clip();
+        c.setLineDash([4, 4]); c.strokeStyle = '#94a3b8'; c.lineWidth = 1.5; c.beginPath();
+        for (let i = 0; i <= 120; i++) { const x = i / 120; i ? c.lineTo(X(x), Y(TRUEF(x))) : c.moveTo(X(x), Y(TRUEF(x))); }
+        c.stroke(); c.setLineDash([]);
+        DX.forEach((x, i) => { c.beginPath(); c.arc(X(x), Y(DY[i]), 3.2, 0, 7); c.fillStyle = '#0f172a'; c.fill(); });
+        if (sel) {
+          const m = train(ALL, toL(sel.u), toM(sel.v));
+          c.strokeStyle = '#db2777'; c.lineWidth = 2.6; c.beginPath();
+          for (let i = 0; i <= 200; i++) { const x = i / 200; i ? c.lineTo(X(x), Y(m(x))) : c.moveTo(X(x), Y(m(x))); }
+          c.stroke();
+        }
+        c.restore();
+      }
+      function verdict(sel) {
+        const e = errAt(sel.u, sel.v);
+        if (e < trueBest.err * 1.12) return ['good', 'Good fit', 'The curve follows the pattern without chasing the noise.'];
+        if (sel.u < trueBest.u && sel.v < 0.75) return ['bad', 'Overfitting', 'The width is too small, so the curve wiggles through individual points and fails on new ones.'];
+        return ['warn', 'Underfitting', sel.u > trueBest.u ? 'The width is too large, so the curve is too stiff to follow the pattern.' : 'The regularization is so strong that it flattens the curve.'];
+      }
+      function renderSel(sel) {
+        const e = errAt(sel.u, sel.v), [k, t, d] = verdict(sel);
+        document.getElementById('selInfo').innerHTML =
+          `<div class="sel-row"><span>ℓ = <b>${fmtV(toL(sel.u))}</b></span><span>λ = <b>${fmtV(toM(sel.v))}</b></span><span>validation error <b>${fmtE(e)}</b></span></div>
+           <div class="verdict ${k}"><b>${t}.</b> ${d}</div>`;
+        drawFit(document.getElementById('fit'), sel);
+      }
+
+      // ---------- Grid vs random ----------
+      const map = document.getElementById('map'), ctx = map.getContext('2d');
+      let W = map.width, H = map.height;
+      let BOXES = [{ x: 62, y: 34, w: 300, h: 300 }, { x: 446, y: 34, w: 300, h: 300 }];
+      // narrow screens: stack the two maps so their labels stay readable
+      const setSize = (w, h) => { if (map.width !== w || map.height !== h) { map.width = w; map.height = h; } };   // assigning clears the canvas
+      function layout() {
+        const narrow = map.clientWidth > 0 && map.clientWidth < 560;
+        const wasSel = sel && sel.box ? BOXES.indexOf(sel.box) : -1;
+        if (narrow) { setSize(400, 880); BOXES = [{ x: 62, y: 34, w: 320, h: 320 }, { x: 62, y: 470, w: 320, h: 320 }]; }
+        else { setSize(760, 440); BOXES = [{ x: 62, y: 34, w: 300, h: 300 }, { x: 446, y: 34, w: 300, h: 300 }]; }
+        W = map.width; H = map.height;
+        if (wasSel >= 0) sel.box = BOXES[wasSel];
+      }
+      const budgetIn = document.getElementById('budget'), showTrue = document.getElementById('showTrue');
+      let extra = 0, seed = 1, gridPts = [], randPts = [], gridK = 0, sel = null;
+      let repeatResult = null, repeating = false;
+
+      function build() {
+        const N = +budgetIn.value, D = 2 + extra;
+        gridK = Math.max(1, Math.floor(Math.pow(N + 1e-9, 1 / D)));
+        gridPts = [];
+        for (let j = 0; j < gridK; j++) for (let i = 0; i < gridK; i++) {
+          const u = gridK > 1 ? i / (gridK - 1) : 0.5, v = gridK > 1 ? j / (gridK - 1) : 0.5;
+          gridPts.push({ u, v, err: errAt(u, v) });
+        }
+        const r = rng(seed * 7919);
+        randPts = [];
+        for (let t = 0; t < N; t++) { const u = r(), v = r(); randPts.push({ u, v, err: errAt(u, v) }); }
+      }
+      const bestOf = pts => pts.reduce((b, p) => (!b || p.err < b.err ? p : b), null);
+
+      function drawPanel(box, pts, title, distinct, distinctLabel) {
+        mapAxes(ctx, box, { showTrue: showTrue.checked });
+        ctx.font = '700 14px Inter, system-ui, sans-serif'; ctx.fillStyle = '#0f172a'; ctx.textAlign = 'left';
+        ctx.fillText(title, box.x, box.y - 12);
+        ctx.save(); ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
+        pts.forEach(p => {
+          const [x, y] = mapXY(box, p.u, p.v);
+          ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fillStyle = errColor(p.err); ctx.fill();
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.2; ctx.stroke();
+        });
+        const b = bestOf(pts);
+        if (b) { const [bx, by] = mapXY(box, b.u, b.v); drawStar(ctx, bx, by, 10); }
+        if (sel && sel.box === box) drawSel(ctx, box, sel);
+        ctx.restore();
+        // rug: the widths that were tested
+        const ry = box.y + box.h + 44;
+        ctx.fillStyle = '#f1f5f9'; ctx.fillRect(box.x, ry, box.w, 16);
+        ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2;
+        distinct.forEach(u => { const x = box.x + u * box.w; ctx.beginPath(); ctx.moveTo(x, ry + 1); ctx.lineTo(x, ry + 15); ctx.stroke(); });
+        ctx.font = '12px Inter, system-ui, sans-serif'; ctx.fillStyle = '#475569'; ctx.textAlign = 'center';
+        ctx.fillText(distinctLabel, box.x + box.w / 2, ry + 32);
+        ctx.textAlign = 'left';
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+        const N = +budgetIn.value, used = Math.pow(gridK, 2 + extra);
+        const gTitle = extra === 0 ? `Grid: ${gridK} × ${gridK} = ${used} trials` : `Grid: ${Array(2 + extra).fill(gridK).join(' × ')} = ${used} trials`;
+        const gU = [...new Set(gridPts.map(p => p.u.toFixed(6)))].map(Number);
+        drawPanel(BOXES[0], gridPts, gTitle, gU, `${gU.length} different width${gU.length > 1 ? 's' : ''} tested`);
+        drawPanel(BOXES[1], randPts, `Random: ${N} trials`, randPts.map(p => p.u), `${N} different widths tested`);
+      }
+
+      function stats() {
+        const N = +budgetIn.value, used = Math.pow(gridK, 2 + extra), g = bestOf(gridPts), r = bestOf(randPts);
+        document.getElementById('budgetVal').textContent = N;
+        document.getElementById('gBest').textContent = fmtE(g.err);
+        document.getElementById('rBest').textContent = fmtE(r.err);
+        document.getElementById('gSub').textContent = extra
+          ? `${used} trials, but only ${gridPts.length} different (ℓ, λ) pairs` + (used < N ? `; ${N - used} unused` : '')
+          : `${used} trials` + (used < N ? `; ${N - used} of the budget unused` : '');
+        document.getElementById('rSub').textContent = `${N} trials, all different`;
+        const diff = (g.err - r.err) / g.err;
+        const banner = document.getElementById('banner');
+        banner.className = 'race-banner ' + (Math.abs(diff) < 0.005 ? '' : diff > 0 ? 'rand' : 'grid');
+        banner.textContent = Math.abs(diff) < 0.005 ? 'This time it is a tie.'
+          : diff > 0 ? `Random search wins this draw, ${Math.round(diff * 100)}% lower error.`
+          : `The grid wins this draw, ${Math.round((r.err - g.err) / r.err * 100)}% lower error. Try another draw, or repeat 200 times.`;
+        document.getElementById('dHint').textContent = extra === 0
+          ? 'Only width and regularization are being tuned.'
+          : `The search also tunes ${extra > 1 ? extra + ' settings that have' : '1 setting that has'} no effect on this model, like the less important knobs most real models have. The grid must spend its budget on ${extra > 1 ? 'them' : 'it'} too.`;
+      }
+
+      // ---------- Marginal charts (from the true landscape) ----------
+      // lowest error for each column (width) and each row (regularization) of the true landscape
+      const MARG = { u: [], v: [] };
+      for (let a = 0; a < TG; a++) {
+        let mu = Infinity, mv = Infinity;
+        for (let b = 0; b < TG; b++) { mu = Math.min(mu, TRUE[b * TG + a]); mv = Math.min(mv, TRUE[a * TG + b]); }
+        MARG.u.push(mu); MARG.v.push(mv);
+      }
+      function drawMarg(id, along) {
+        const cv = document.getElementById(id), c = cv.getContext('2d'), cw = cv.width, ch = cv.height, pad = { l: 44, r: 12, t: 10, b: 34 };
+        c.clearRect(0, 0, cw, ch);
+        const vals = MARG[along];
+        const lo = 0, hi = Math.ceil(Math.max(...MARG.u, ...MARG.v) * 10) / 10;
+        const X = t => pad.l + t * (cw - pad.l - pad.r), Y = e => pad.t + (1 - (e - lo) / (hi - lo)) * (ch - pad.t - pad.b);
+        c.font = '12px Inter, system-ui, sans-serif'; c.fillStyle = '#64748b'; c.strokeStyle = '#eef2f7'; c.lineWidth = 1;
+        for (let e = 0; e <= hi + 1e-9; e += 0.1) { c.beginPath(); c.moveTo(pad.l, Y(e)); c.lineTo(cw - pad.r, Y(e)); c.stroke(); c.textAlign = 'right'; c.fillText(e.toFixed(1), pad.l - 6, Y(e) + 4); }
+        c.textAlign = 'center';
+        if (along === 'u') { [0.01, 0.1, 1].forEach(l => c.fillText(l, X(fromL(l)), ch - pad.b + 15)); c.fillText('width ℓ', (pad.l + cw - pad.r) / 2, ch - 3); }
+        else { [-6, -4, -2, 0].forEach(p => c.fillText(pow10(p), X((p + 6) / 7), ch - pad.b + 15)); c.fillText('regularization λ', (pad.l + cw - pad.r) / 2, ch - 3); }
+        c.save(); c.translate(11, (pad.t + ch - pad.b) / 2); c.rotate(-Math.PI / 2); c.fillText('validation error', 0, 0); c.restore();
+        c.textAlign = 'left';
+        c.strokeStyle = along === 'u' ? '#2563eb' : '#7c3aed'; c.lineWidth = 3; c.beginPath();
+        vals.forEach((e, a) => { const t = (a + 0.5) / TG; a ? c.lineTo(X(t), Y(e)) : c.moveTo(X(t), Y(e)); }); c.stroke();
+      }
+
+      // ---------- Repeat 200 times ----------
+      const RUNS = 200;
+      function drawHist() {
+        const cv = document.getElementById('hist'), c = cv.getContext('2d'), cw = cv.width, ch = cv.height, pad = { l: 40, r: 14, t: 12, b: 34 };
+        c.clearRect(0, 0, cw, ch);
+        c.font = '12px Inter, system-ui, sans-serif'; c.fillStyle = '#64748b';
+        if (!repeatResult) { c.textAlign = 'center'; c.fillText(repeating ? 'Running…' : 'No results yet', cw / 2, ch / 2); c.textAlign = 'left'; return; }
+        const { bests, grid } = repeatResult;
+        const lo = trueBest.err * 0.98, hi = Math.max(grid, ...bests) * 1.04, BINS = 28, bw = (hi - lo) / BINS;
+        const counts = Array(BINS).fill(0);
+        bests.forEach(b => counts[Math.min(BINS - 1, Math.floor((b - lo) / bw))]++);
+        const top = Math.max(...counts) * 1.15;
+        const X = e => pad.l + (e - lo) / (hi - lo) * (cw - pad.l - pad.r), Y = n => pad.t + (1 - n / top) * (ch - pad.t - pad.b);
+        counts.forEach((n, k) => { const x0 = X(lo + k * bw) + 1, x1 = X(lo + (k + 1) * bw) - 1; c.fillStyle = '#93c5fd'; c.fillRect(x0, Y(n), x1 - x0, Y(0) - Y(n)); });
+        c.strokeStyle = '#e2e8f0'; c.beginPath(); c.moveTo(pad.l, Y(0)); c.lineTo(cw - pad.r, Y(0)); c.stroke();
+        c.fillStyle = '#64748b'; c.textAlign = 'center';
+        for (let q = 0; q <= 4; q++) { const e = lo + (hi - lo) * q / 4; c.fillText(e.toFixed(3), X(e), ch - pad.b + 15); }
+        c.fillText('best validation error found (lower is better)', (pad.l + cw - pad.r) / 2, ch - 3);
+        c.strokeStyle = '#dc2626'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(X(grid), pad.t); c.lineTo(X(grid), Y(0)); c.stroke();
+        c.fillStyle = '#dc2626'; c.textAlign = X(grid) > cw - 80 ? 'right' : 'left';
+        c.fillText('grid', X(grid) + (c.textAlign === 'left' ? 5 : -5), pad.t + 12);
+        c.textAlign = 'left';
+      }
+      function repeat() {
+        if (repeating) return;
+        repeating = true; repeatResult = null; drawHist();
+        const btn = document.getElementById('repeat'), N = +budgetIn.value, grid = bestOf(gridPts).err, bests = [];
+        let run = 0;
+        (function chunk() {
+          const until = Math.min(RUNS, run + 10);
+          for (; run < until; run++) {
+            const r = rng(100000 + run * 31 + N * 7); let b = Infinity;
+            for (let t = 0; t < N; t++) b = Math.min(b, errAt(r(), r()));
+            bests.push(b);
+          }
+          btn.textContent = `Running… ${run} / ${RUNS}`;
+          if (run < RUNS) { setTimeout(chunk, 0); return; }
+          repeating = false; btn.textContent = 'Repeat 200 times';
+          const sorted = bests.slice().sort((a, b) => a - b), wins = bests.filter(b => b < grid).length;
+          repeatResult = { bests, grid };
+          drawHist();
+          document.getElementById('repeatNote').innerHTML =
+            `With a budget of <b>${N}</b> and <b>${extra || 'no'}</b> extra setting${extra === 1 ? '' : 's'}, random search found a better setting than the grid in <b>${wins} of ${RUNS}</b> runs. ` +
+            `The grid's best error is ${fmtE(grid)}; random search's median is ${fmtE(sorted[RUNS / 2])}, and the true best is ${fmtE(trueBest.err)}.`;
+        })();
+      }
+
+      function update() { build(); draw(); stats(); }
+      function clearRepeat() {
+        repeatResult = null; drawHist();
+        document.getElementById('repeatNote').textContent = 'Press the button to run the experiment for the current budget and number of extra settings.';
+      }
+
+      budgetIn.addEventListener('input', () => { update(); clearRepeat(); });
+      showTrue.addEventListener('change', draw);
+      document.getElementById('redraw').addEventListener('click', () => { seed++; update(); });
+      document.getElementById('repeat').addEventListener('click', repeat);
+      document.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => {
+        extra = +b.dataset.d;
+        document.querySelectorAll('[data-d]').forEach(o => o.setAttribute('aria-pressed', o === b));
+        update(); clearRepeat();
+      }));
+      map.addEventListener('pointerdown', e => {
+        const r = map.getBoundingClientRect();
+        const px = (e.clientX - r.left) * W / r.width, py = (e.clientY - r.top) * H / r.height;
+        const box = BOXES.find(b => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h);
+        if (!box) return;
+        const pts = box === BOXES[0] ? gridPts : randPts;
+        let u = (px - box.x) / box.w, v = (box.y + box.h - py) / box.h;
+        // snap to the nearest tried combination if the click is close to one
+        const near = pts.reduce((b, p) => { const d = Math.hypot((p.u - u) * box.w, (p.v - v) * box.h); return d < b.d ? { d, p } : b; }, { d: 14, p: null });
+        if (near.p) { u = near.p.u; v = near.p.v; }
+        sel = { u, v, box };
+        renderSel(sel); draw();
+      });
+
+      layout();
+      window.addEventListener('resize', () => { const w = map.width; layout(); if (map.width !== w) draw(); });
+      update();
+      const rb = bestOf(randPts); sel = { u: rb.u, v: rb.v, box: BOXES[1] };
+      draw(); drawMarg('margL', 'u'); drawMarg('margM', 'v'); drawHist(); renderSel(sel);
+    })();
+  </script>
+</body>
+</html>

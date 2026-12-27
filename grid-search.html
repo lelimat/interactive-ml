@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+    // When you add a page to a homepage category, add its file name (without .html) here too.
+    (function () {
+      var groups = {
+        'Regression': ['linear-regression', 'regularization', 'polynomial'],
+        'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+        'Clustering': ['k-means', 'hclustering', 'dbscan'],
+        'Generalization & Trade-offs': ['bias-variance-trade-off'],
+        'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+        'Regression Metrics': ['error-metrics', 'residual-analysis'],
+        'Hyperparameter Tuning': ['grid-search', 'random-search'],
+        'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+        'Gradient Descent': ['gradient-descent', 'advanced-optimizers', 'loss-functions'],
+        'Deep Learning': ['backpropagation'],
+        'Getting Started': ['start-here'],
+        'Exercises': ['exercises']
+      };
+      var path = location.pathname;
+      var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+      var group = 'Other';
+      if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+      else if (page === '' || page === 'index') group = 'Homepage';
+      else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+      gtag('config', 'G-51FDLQBX48', { content_group: group });
+    })();
+  </script>
+  <title>Grid Search: Tuning Hyperparameters Exhaustively | Interactive ML</title>
+  <meta name="description" content="Run a real grid search over two hyperparameters, watch the validation-error map fill in, zoom in coarse-to-fine, and see why the cost explodes with more hyperparameters." />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --path: #db2777;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    a.eyebrow:hover { color: var(--ink); border-color: #cbd5e1; }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap { padding: 18px; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    #plot { cursor: crosshair; touch-action: none; }
+    #plot.is3d { cursor: grab; }
+    #plot.dragging { cursor: grabbing; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #f1f5f9;
+    }
+    .seg button {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+    .seg button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .canvas-hint {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    select { padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .presets button {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+    .status .dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status b { display: block; }
+    .status span { color: var(--muted); font-size: 14px; }
+    .status.good .dot { background: var(--good); }
+    .status.warn .dot { background: var(--warn); }
+    .status.bad .dot { background: var(--bad); }
+    .status.run .dot { background: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .chart-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .chart-title small { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0 18px 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .params { margin-top: 22px; padding: 22px; }
+    .params-head h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+    .params-head p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 900px; }
+    .params-head p.aside-note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .aside-note a { color: var(--accent); font-weight: 700; }
+    .formula-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .params-grid figure {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+    .params-grid figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .params-grid figcaption small { color: var(--muted); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .formula {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p, .callout li {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 900px;
+    }
+    .callout ol { margin: 8px 0 0; padding-left: 22px; }
+    .callout li b { color: var(--ink); }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .footer-note a { color: var(--accent); }
+
+    @media (max-width: 920px) {
+      .app, .explain, .params-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    #plot { cursor: crosshair; }
+    .seg-wide { display: flex; }
+    .seg-wide button { flex: 1; }
+    .fits { display: grid; gap: 8px; }
+    .fit-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f8fafc;
+      font-size: 14px;
+    }
+    .fit-row.on { border-color: rgba(37, 99, 235, 0.4); background: #eff6ff; }
+    .fit-row b { display: block; }
+    .fit-row span:not(.swatch) { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .fit-row em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #deltaControl.dim { opacity: 0.55; }
+    .race-note { margin: 0; color: var(--muted); font-size: 12px; }
+    .params + .params { margin-top: 22px; }
+    .params-grid.two { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+    .side-notes { display: grid; gap: 12px; }
+    .side-notes p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .side-notes p b { color: var(--ink); }
+    .side-notes p.aside-note {
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .params-head a { color: var(--accent); font-weight: 700; }
+    @media (max-width: 920px) { .params-grid.two { grid-template-columns: 1fr; } }
+
+    .control-head.mt { margin-top: 12px; margin-bottom: 4px; }
+    .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--ink); cursor: pointer; }
+    .check input { accent-color: var(--accent); margin: 0; }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .metric { padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: #f8fafc; min-width: 0; }
+    .metric span { font-weight: 800; color: var(--accent); font-size: 13px; letter-spacing: 0.02em; }
+    .metric b { display: block; font-size: 24px; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; }
+    .metric small { color: var(--muted); font-size: 12px; line-height: 1.3; display: block; }
+    .metric.neg { border-color: rgba(220, 38, 38, 0.4); background: #fef2f2; }
+    .metric.neg b { color: var(--bad); }
+    .params-grid.two.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bars { display: grid; gap: 12px; margin: 8px 0 4px; }
+    .bar-row { display: grid; grid-template-columns: 116px 1fr 62px; gap: 10px; align-items: center; font-size: 14px; }
+    .bar-label { font-weight: 700; color: var(--ink); }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 22px; border-radius: 8px; background: #f1f5f9; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 8px; transition: width 0.15s; }
+    .bar-fill.grey { background: #94a3b8; }
+    .bar-fill.blue { background: #2563eb; }
+    .bar-fill.red { background: #dc2626; }
+    .stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: #f1f5f9; }
+    .stack i { display: block; height: 100%; background: #fca5a5; border-right: 1px solid #fff; transition: width 0.15s; }
+    .stack i.big { background: #ea580c; }
+    .fig-note { margin: 12px 0 0; color: var(--muted); line-height: 1.5; font-size: 14px; }
+    .fig-note b { color: var(--ink); }
+    .explain.four { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 1100px) { .explain.four { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 920px) { .explain.four, .params-grid.two.even { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .bar-row { grid-template-columns: 78px 1fr 48px; gap: 8px; font-size: 13px; } }
+
+    .check.inline { margin: 0; align-self: center; }
+    .sel-row { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sel-row b { color: var(--ink); }
+    .verdict { margin-top: 8px; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; color: #334155; border: 1px solid var(--line); background: #f8fafc; }
+    .verdict.good { background: #f0fdf4; border-color: rgba(22, 163, 74, 0.35); }
+    .verdict.warn { background: #fefce8; border-color: rgba(202, 138, 4, 0.35); }
+    .verdict.bad { background: #fef2f2; border-color: rgba(220, 38, 38, 0.35); }
+    .race-banner { padding: 11px 14px; border-radius: 14px; font-weight: 700; font-size: 14px; border: 1px solid var(--line); background: #f8fafc; }
+    .race-banner.rand { background: #eff6ff; border-color: rgba(37, 99, 235, 0.35); color: #1e3a8a; }
+    .race-banner.grid { background: #fff7ed; border-color: rgba(234, 88, 12, 0.35); color: #9a3412; }
+    .table-wrap { overflow-x: auto; margin-top: 14px; }
+    table.cost { border-collapse: collapse; width: 100%; max-width: 760px; font-size: 15px; font-variant-numeric: tabular-nums; }
+    table.cost th, table.cost td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    table.cost th { color: var(--muted); font-size: 13px; font-weight: 700; }
+    table.cost tr:last-child td { color: var(--bad); font-weight: 700; }
+    .fig-note a, .footer-note a, .mini-card a { color: var(--accent); }
+    .side-notes button { justify-self: start; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="eyebrow" href="index.html#optimization">← Interactive ML · Hyperparameter tuning</a>
+    <h1>Grid search: try every combination</h1>
+    <p class="hero-copy">
+      Some settings, called <b>hyperparameters</b>, aren't learned from the data: you choose them before
+      training. Grid search picks a few values for each one, trains a model for every combination, and
+      keeps the one that scores best on held-out data. Run it, watch the map fill in, and count the cost.
+    </p>
+  </header>
+
+  <main>
+    <section class="app">
+      <div class="card">
+        <div class="canvas-wrap">
+          <canvas id="map" width="760" height="520" aria-label="Map of validation error over width and regularization"></canvas>
+          <p class="canvas-hint">Each square is one combination the search tried, coloured by its validation error (darker is worse). Click anywhere to see the curve that setting produces.</p>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><span class="swatch" style="background:#facc15"></span> Best combination found</div>
+          <div class="legend-item"><span class="swatch" style="background:#db2777"></span> Setting shown in the fit chart</div>
+          <div class="legend-item"><span class="swatch" style="background:linear-gradient(135deg,#f8faff,#4338ca)"></span> Low → high validation error</div>
+        </div>
+        <div class="toolbar">
+          <button id="run" class="primary">▶ Run grid search</button>
+          <button id="zoom" disabled>Zoom in around the best</button>
+          <button id="reset">Reset</button>
+          <label class="check inline"><input type="checkbox" id="showTrue" /> Show the true landscape</label>
+        </div>
+      </div>
+
+      <aside class="card controls">
+        <div class="control">
+          <div class="control-head"><label for="n">Values per hyperparameter</label><span class="value" id="nVal"></span></div>
+          <input id="n" type="range" min="2" max="12" step="1" value="5" />
+          <div class="control-head mt"><label>Spacing</label></div>
+          <div class="seg seg-wide" role="group" aria-label="Spacing">
+            <button data-sp="log" aria-pressed="true">Log scale</button>
+            <button data-sp="lin" aria-pressed="false">Even (linear)</button>
+          </div>
+          <p class="hint">Log spacing tries 0.001, 0.01, 0.1, …: equal steps in powers of ten, which suits settings whose useful values span several orders of magnitude.</p>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric"><span>Combinations</span><b id="combos">–</b><small id="combosSub">values × values</small></div>
+          <div class="metric"><span>Models trained</span><b id="fits">0</b><small>so far, 5 per combination (5-fold)</small></div>
+          <div class="metric"><span>Best error found</span><b id="bestErr">–</b><small id="bestSub">run the search</small></div>
+          <div class="metric"><span>If one fit took 10 min</span><b id="hours">–</b><small>time this search would take</small></div>
+        </div>
+
+        <div class="control">
+          <div class="chart-title">The fit for the selected setting <small>dashed: the true pattern behind the data</small></div>
+          <canvas id="fit" width="320" height="190" aria-label="Data with the fitted curve"></canvas>
+          <div id="selInfo"></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>Why grids get expensive fast</h2>
+        <p>Every extra hyperparameter multiplies the number of combinations. With 5 values each and 5-fold cross-validation:</p>
+      </div>
+      <div class="table-wrap">
+        <table class="cost">
+          <thead><tr><th>Hyperparameters</th><th>Combinations</th><th>Models trained</th><th>At 10 minutes per model</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>5</td><td>25</td><td>4 hours</td></tr>
+            <tr><td>2</td><td>25</td><td>125</td><td>21 hours</td></tr>
+            <tr><td>3</td><td>125</td><td>625</td><td>4.3 days</td></tr>
+            <tr><td>4</td><td>625</td><td>3,125</td><td>22 days</td></tr>
+            <tr><td>5</td><td>3,125</td><td>15,625</td><td>3.6 months</td></tr>
+            <tr><td>6</td><td>15,625</td><td>78,125</td><td>1.5 years</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="fig-note">This growth is often called the <b>curse of dimensionality</b>. It's the main reason people switch to <a href="random-search.html">random search</a> once there are more than two or three settings to tune.</p>
+    </section>
+
+    <section class="explain">
+      <article class="mini-card">
+        <h2>The model being tuned</h2>
+        <p>A flexible curve-fitter (kernel ridge regression) with two settings. <b>Width ℓ</b> is how far each data point's influence reaches: small widths make wiggly curves. <b>Regularization λ</b> pulls the curve toward smoothness.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Scored on held-out data</h2>
+        <p>Each combination is trained 5 times, each time holding out a different fifth of the data and measuring the error there (<a href="k-fold-cross-validation.html">5-fold cross-validation</a>). Scoring on the training data would always reward the wiggliest curve.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Coarse, then fine</h2>
+        <p>A practical recipe: run a coarse grid over a wide range, then a finer grid around the best result. <b>Zoom in around the best</b> runs a new grid that spans the best square, and the models-trained counter keeps the running total.</p>
+      </article>
+    </section>
+
+    <section class="callout">
+      <h2>Try these experiments</h2>
+      <ol>
+        <li><b>Run the default 5 × 5 grid,</b> then click a square in the top-left corner and one in the far right. Small widths overfit; huge widths underfit.</li>
+        <li><b>Switch to even (linear) spacing.</b> Almost every value bunches up at the large widths, and the good region on the left is skipped.</li>
+        <li><b>Run a 3 × 3 grid, then zoom in twice.</b> Compare the best error and the models trained with a single 12 × 12 grid.</li>
+        <li><b>Tick “Show the true landscape”.</b> Along the light band of good widths, the error barely changes from bottom to top until λ gets large, while moving left or right changes it a lot. Width matters far more here; keep that in mind for random search.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">Simple and thorough</span>
+        <span class="pill">Easy to run in parallel</span>
+        <span class="pill">Cost multiplies per hyperparameter</span>
+        <span class="pill">Use log spacing for scale settings</span>
+        <span class="pill">Coarse to fine</span>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: every score on this page is real. The model is trained and cross-validated in your browser on the
+      40 points in the fit chart, and the true landscape is the same calculation on a 40 × 40 grid. In practice, keep a
+      separate test set that the search never sees, because picking the best of many combinations makes the winning
+      validation score a little optimistic. Next: <a href="random-search.html">random search</a>. Related:
+      <a href="regularization.html">regularization</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      // ---------- The model: kernel ridge regression, scored by 5-fold cross-validation ----------
+      // Two hyperparameters: width ℓ (how far each point's influence reaches) and regularization λ.
+      const LR = [0.005, 3], MR = [1e-6, 10];
+      const toL = u => LR[0] * Math.pow(LR[1] / LR[0], u), toM = v => MR[0] * Math.pow(MR[1] / MR[0], v);
+      const fromL = l => Math.log(l / LR[0]) / Math.log(LR[1] / LR[0]);
+      function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+      function gauss(r) { const u = Math.max(r(), 1e-12), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+      const TRUEF = x => Math.sin(2 * Math.PI * 1.3 * x) + 0.5 * x;
+      const DX = [], DY = [];
+      (function () { const r = rng(42); for (let i = 0; i < 40; i++) { const x = r(); DX.push(x); DY.push(TRUEF(x) + gauss(r) * 0.3); } })();
+      const NF = 5, FOLD = DX.map((_, i) => i % NF);
+
+      function cholSolve(A, b, n) {
+        const L = new Float64Array(n * n);
+        for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {
+          let s = A[i * n + j]; for (let k = 0; k < j; k++) s -= L[i * n + k] * L[j * n + k];
+          if (i === j) L[i * n + i] = Math.sqrt(Math.max(s, 1e-14)); else L[i * n + j] = s / L[j * n + j];
+        }
+        const y = new Float64Array(n);
+        for (let i = 0; i < n; i++) { let s = b[i]; for (let k = 0; k < i; k++) s -= L[i * n + k] * y[k]; y[i] = s / L[i * n + i]; }
+        const x = new Float64Array(n);
+        for (let i = n - 1; i >= 0; i--) { let s = y[i]; for (let k = i + 1; k < n; k++) s -= L[k * n + i] * x[k]; x[i] = s / L[i * n + i]; }
+        return x;
+      }
+      const kern = (a, b, ell) => Math.exp(-((a - b) * (a - b)) / (2 * ell * ell));
+      function train(idx, ell, lam) {
+        const n = idx.length, mu = idx.reduce((s, i) => s + DY[i], 0) / n;
+        const A = new Float64Array(n * n), b = new Float64Array(n);
+        for (let a = 0; a < n; a++) { b[a] = DY[idx[a]] - mu; for (let c = 0; c < n; c++) A[a * n + c] = kern(DX[idx[a]], DX[idx[c]], ell) + (a === c ? lam : 0); }
+        const al = cholSolve(A, b, n);
+        return x => { let p = mu; for (let a = 0; a < n; a++) p += al[a] * kern(x, DX[idx[a]], ell); return p; };
+      }
+      // validation error = mean squared error on the held-out fold, averaged over the 5 folds
+      function cvError(ell, lam) {
+        let se = 0;
+        for (let f = 0; f < NF; f++) {
+          const tr = [], te = [];
+          DX.forEach((_, i) => (FOLD[i] === f ? te : tr).push(i));
+          const model = train(tr, ell, lam);
+          te.forEach(i => { const d = DY[i] - model(DX[i]); se += d * d; });
+        }
+        return se / DX.length;
+      }
+      const errAt = (u, v) => cvError(toL(u), toM(v));
+
+      // ---------- The true landscape, computed once on a fine grid ----------
+      const TG = 40, TRUE = new Float64Array(TG * TG);
+      let trueBest = { err: Infinity, u: 0, v: 0 }, eLo = Infinity, eHi = -Infinity;
+      for (let j = 0; j < TG; j++) for (let i = 0; i < TG; i++) {
+        const u = (i + 0.5) / TG, v = (j + 0.5) / TG, e = errAt(u, v);
+        TRUE[j * TG + i] = e;
+        if (e < trueBest.err) trueBest = { err: e, u, v };
+        eLo = Math.min(eLo, e); eHi = Math.max(eHi, e);
+      }
+      const C0 = [248, 250, 255], C1 = [67, 56, 202];
+      function errColor(e, alpha = 1) {
+        const t = Math.max(0, Math.min(1, (Math.log(e) - Math.log(eLo)) / (Math.log(eHi) - Math.log(eLo))));
+        const k = Math.pow(t, 0.8), c = C0.map((c0, q) => Math.round(c0 + (C1[q] - c0) * k));
+        return `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
+      }
+      const trueImg = document.createElement('canvas');
+      trueImg.width = TG; trueImg.height = TG;
+      (function () {
+        const g = trueImg.getContext('2d');
+        for (let j = 0; j < TG; j++) for (let i = 0; i < TG; i++) { g.fillStyle = errColor(TRUE[j * TG + i]); g.fillRect(i, TG - 1 - j, 1, 1); }
+      })();
+
+      const fmtE = e => e.toFixed(3);
+      const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+      const pow10 = p => '10' + (p < 0 ? '⁻' : '') + String(Math.abs(p)).split('').map(d => SUP[+d]).join('');
+      // values ≥ 0.01 as plain numbers, smaller ones as m × 10⁻ᵏ
+      const fmtV = v => {
+        if (v >= 0.01) return +v.toPrecision(2) + '';
+        const p = Math.floor(Math.log10(v)), m = v / Math.pow(10, p);
+        return (Math.abs(m - 1) < 0.05 ? '' : m.toFixed(1) + '×') + pow10(p);
+      };
+
+      // ---------- Hyperparameter map ----------
+      // box: {x, y, w, h} in canvas pixels (plot area), u → right, v → up
+      function mapAxes(c, box, opts = {}) {
+        const { x, y, w, h } = box;
+        c.fillStyle = '#f8fafc'; c.fillRect(x, y, w, h);
+        if (opts.showTrue) { c.imageSmoothingEnabled = true; c.drawImage(trueImg, x, y, w, h); }
+        c.strokeStyle = '#cbd5e1'; c.lineWidth = 1; c.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+        c.font = '12px Inter, system-ui, sans-serif'; c.fillStyle = '#64748b'; c.textAlign = 'center';
+        [0.01, 0.1, 1].forEach(l => { const px = x + fromL(l) * w; c.fillText(l, px, y + h + 16); c.beginPath(); c.moveTo(px, y + h); c.lineTo(px, y + h + 4); c.stroke(); });
+        if (!opts.noXTitle) c.fillText('width ℓ  (log scale)', x + w / 2, y + h + 32);
+        c.textAlign = 'right';
+        [-6, -4, -2, 0].forEach(p => { const py = y + h - (p + 6) / 7 * h; c.fillText(pow10(p), x - 6, py + 4); });
+        c.save(); c.translate(x - 38, y + h / 2); c.rotate(-Math.PI / 2); c.textAlign = 'center'; c.fillText('regularization λ  (log scale)', 0, 0); c.restore();
+        c.textAlign = 'left';
+      }
+      const mapXY = (box, u, v) => [box.x + u * box.w, box.y + box.h - v * box.h];
+      function drawStar(c, cx, cy, r) {
+        c.beginPath();
+        for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? r * 0.45 : r; c.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); }
+        c.closePath(); c.fillStyle = '#facc15'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.5; c.fill(); c.stroke();
+      }
+      function drawSel(c, box, sel) {
+        if (!sel) return;
+        const [sx, sy] = mapXY(box, sel.u, sel.v);
+        c.strokeStyle = '#db2777'; c.lineWidth = 2.5;
+        c.beginPath(); c.arc(sx, sy, 9, 0, 7); c.stroke();
+        c.beginPath(); c.moveTo(sx - 14, sy); c.lineTo(sx - 5, sy); c.moveTo(sx + 5, sy); c.lineTo(sx + 14, sy);
+        c.moveTo(sx, sy - 14); c.lineTo(sx, sy - 5); c.moveTo(sx, sy + 5); c.lineTo(sx, sy + 14); c.stroke();
+      }
+
+      // ---------- Fit chart: the data and the curve one setting produces ----------
+      const ALL = DX.map((_, i) => i);
+      function drawFit(cv, sel) {
+        const c = cv.getContext('2d'), cw = cv.width, ch = cv.height, pad = { l: 30, r: 10, t: 10, b: 24 };
+        c.clearRect(0, 0, cw, ch);
+        const X = x => pad.l + x * (cw - pad.l - pad.r), Y = y => pad.t + (1 - (y + 1.6) / 3.8) * (ch - pad.t - pad.b);
+        c.font = '12px Inter, system-ui, sans-serif'; c.fillStyle = '#64748b'; c.strokeStyle = '#eef2f7'; c.lineWidth = 1;
+        [-1, 0, 1, 2].forEach(v => { c.beginPath(); c.moveTo(pad.l, Y(v)); c.lineTo(cw - pad.r, Y(v)); c.stroke(); c.textAlign = 'right'; c.fillText(v, pad.l - 5, Y(v) + 4); });
+        c.textAlign = 'center'; c.fillText('x', (pad.l + cw - pad.r) / 2, ch - 4); c.textAlign = 'left';
+        c.save(); c.beginPath(); c.rect(pad.l, pad.t, cw - pad.l - pad.r, ch - pad.t - pad.b); c.clip();
+        c.setLineDash([4, 4]); c.strokeStyle = '#94a3b8'; c.lineWidth = 1.5; c.beginPath();
+        for (let i = 0; i <= 120; i++) { const x = i / 120; i ? c.lineTo(X(x), Y(TRUEF(x))) : c.moveTo(X(x), Y(TRUEF(x))); }
+        c.stroke(); c.setLineDash([]);
+        DX.forEach((x, i) => { c.beginPath(); c.arc(X(x), Y(DY[i]), 3.2, 0, 7); c.fillStyle = '#0f172a'; c.fill(); });
+        if (sel) {
+          const m = train(ALL, toL(sel.u), toM(sel.v));
+          c.strokeStyle = '#db2777'; c.lineWidth = 2.6; c.beginPath();
+          for (let i = 0; i <= 200; i++) { const x = i / 200; i ? c.lineTo(X(x), Y(m(x))) : c.moveTo(X(x), Y(m(x))); }
+          c.stroke();
+        }
+        c.restore();
+      }
+      function verdict(sel) {
+        const e = errAt(sel.u, sel.v);
+        if (e < trueBest.err * 1.12) return ['good', 'Good fit', 'The curve follows the pattern without chasing the noise.'];
+        if (sel.u < trueBest.u && sel.v < 0.75) return ['bad', 'Overfitting', 'The width is too small, so the curve wiggles through individual points and fails on new ones.'];
+        return ['warn', 'Underfitting', sel.u > trueBest.u ? 'The width is too large, so the curve is too stiff to follow the pattern.' : 'The regularization is so strong that it flattens the curve.'];
+      }
+      function renderSel(sel) {
+        const e = errAt(sel.u, sel.v), [k, t, d] = verdict(sel);
+        document.getElementById('selInfo').innerHTML =
+          `<div class="sel-row"><span>ℓ = <b>${fmtV(toL(sel.u))}</b></span><span>λ = <b>${fmtV(toM(sel.v))}</b></span><span>validation error <b>${fmtE(e)}</b></span></div>
+           <div class="verdict ${k}"><b>${t}.</b> ${d}</div>`;
+        drawFit(document.getElementById('fit'), sel);
+      }
+
+      // ---------- Grid search ----------
+      const map = document.getElementById('map'), ctx = map.getContext('2d');
+      let W = map.width, H = map.height, BOX = { x: 70, y: 16, w: W - 90, h: H - 66 };
+      // narrow screens: a squarer canvas so the labels stay readable
+      function layout() {
+        const narrow = map.clientWidth > 0 && map.clientWidth < 560;
+        const w = narrow ? 400 : 760, h = narrow ? 420 : 520;
+        if (map.width !== w || map.height !== h) { map.width = w; map.height = h; }   // assigning clears the canvas
+        W = map.width; H = map.height; BOX = { x: 70, y: 16, w: W - 86, h: H - 66 };
+      }
+      layout();
+      window.addEventListener('resize', () => { const w = map.width; layout(); if (map.width !== w) draw(); });
+      const nIn = document.getElementById('n'), runBtn = document.getElementById('run'), zoomBtn = document.getElementById('zoom');
+      const showTrue = document.getElementById('showTrue');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      let spacing = 'log', evals = [], queue = [], fits = 0, timer = null, range = null, round = 0;
+      let sel = { u: 0.33, v: 0.3 };   // starts on a mildly overfitting setting
+
+      // positions along one axis, in map units (0..1), for n values between a and b
+      function axisPositions(a, b, n, lin, toVal, fromVal) {
+        const out = [];
+        for (let i = 0; i < n; i++) {
+          const t = n > 1 ? i / (n - 1) : 0.5;
+          out.push(lin ? fromVal(toVal(a) + (toVal(b) - toVal(a)) * t) : a + (b - a) * t);
+        }
+        return out;
+      }
+      // the half-way points between neighbours give each square its edges
+      function edges(pos) {
+        return pos.map((p, i) => [i ? (pos[i - 1] + p) / 2 : p - (pos[1] !== undefined ? (pos[1] - p) / 2 : 0.05),
+          i < pos.length - 1 ? (p + pos[i + 1]) / 2 : p + (i ? (p - pos[i - 1]) / 2 : 0.05)]);
+      }
+      const fromM = m => Math.log(m / MR[0]) / Math.log(MR[1] / MR[0]);
+
+      function buildQueue() {
+        const n = +nIn.value, r = range || { u0: 0, u1: 1, v0: 0, v1: 1 }, lin = spacing === 'lin';
+        const us = axisPositions(r.u0, r.u1, n, lin, toL, fromL), vs = axisPositions(r.v0, r.v1, n, lin, toM, fromM);
+        const ue = edges(us), ve = edges(vs);
+        queue = [];
+        vs.forEach((v, j) => us.forEach((u, i) => queue.push({ u, v, ue: ue[i], ve: ve[j], round })));
+      }
+
+      function best() { return evals.reduce((b, e) => (!b || e.err < b.err ? e : b), null); }
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+        mapAxes(ctx, BOX, { showTrue: showTrue.checked });
+        ctx.save(); ctx.beginPath(); ctx.rect(BOX.x, BOX.y, BOX.w, BOX.h); ctx.clip();
+        evals.forEach(e => {
+          const [x0, y1] = mapXY(BOX, e.ue[0], e.ve[0]), [x1, y0] = mapXY(BOX, e.ue[1], e.ve[1]);
+          ctx.fillStyle = errColor(e.err); ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+          ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, x1 - x0 - 1, y1 - y0 - 1);
+        });
+        // grid points still waiting
+        queue.forEach(q => { const [x, y] = mapXY(BOX, q.u, q.v); ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fillStyle = '#94a3b8'; ctx.fill(); });
+        evals.forEach(e => { const [x, y] = mapXY(BOX, e.u, e.v); ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fillStyle = 'rgba(15,23,42,0.55)'; ctx.fill(); });
+        if (range) {
+          const [x0, y1] = mapXY(BOX, range.u0, range.v0), [x1, y0] = mapXY(BOX, range.u1, range.v1);
+          ctx.setLineDash([5, 4]); ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5; ctx.strokeRect(x0, y0, x1 - x0, y1 - y0); ctx.setLineDash([]);
+        }
+        const b = best();
+        if (b) { const [bx, by] = mapXY(BOX, b.u, b.v); drawStar(ctx, bx, by, 11); }
+        drawSel(ctx, BOX, sel);
+        ctx.restore();
+      }
+
+      function stats() {
+        const n = +nIn.value, b = best();
+        document.getElementById('nVal').textContent = n;
+        document.getElementById('combos').textContent = n * n;
+        document.getElementById('combosSub').textContent = `${n} × ${n}, this round`;
+        document.getElementById('fits').textContent = fits.toLocaleString();
+        const hrs = fits * 10 / 60;
+        document.getElementById('hours').textContent = !fits ? '–' : hrs < 48 ? `${+hrs.toFixed(1)} h` : `${+(hrs / 24).toFixed(1)} days`;
+        document.getElementById('bestErr').textContent = b ? fmtE(b.err) : '–';
+        document.getElementById('bestSub').textContent = b
+          ? `the true best is ${fmtE(trueBest.err)} (${b.err <= trueBest.err * 1.001 ? 'matched' : '+' + Math.round((b.err / trueBest.err - 1) * 100) + '%'})`
+          : 'run the search';
+        zoomBtn.disabled = !b || !!timer || queue.length > 0;
+      }
+
+      function stepEval() {
+        const q = queue.shift();
+        if (!q) return false;
+        evals.push({ ...q, err: errAt(q.u, q.v) });
+        fits += NF;
+        return queue.length > 0;
+      }
+      function stop() { if (timer) { clearInterval(timer); timer = null; } runBtn.textContent = '▶ Run grid search'; }
+      function run() {
+        if (timer) { stop(); stats(); return; }
+        if (!queue.length) { if (evals.length) resetAll(false); buildQueue(); }
+        runBtn.textContent = '❚❚ Pause';
+        if (reduceMotion) { while (stepEval()) {} finish(); return; }
+        const total = queue.length, burst = Math.max(1, Math.ceil(total / 45));
+        timer = setInterval(() => {
+          let more = true;
+          for (let i = 0; i < burst && more; i++) more = stepEval();
+          draw(); stats();
+          if (!more) finish();
+        }, 40);
+      }
+      function finish() {
+        stop();
+        const b = best();
+        if (b) { sel = { u: b.u, v: b.v }; renderSel(sel); }
+        draw(); stats();
+      }
+      function zoom() {
+        const b = best(); if (!b) return;
+        // a finer grid that spans the best square
+        range = { u0: Math.max(0, b.ue[0]), u1: Math.min(1, b.ue[1]), v0: Math.max(0, b.ve[0]), v1: Math.min(1, b.ve[1]) };
+        round++; buildQueue(); run();
+      }
+      function resetAll(redraw = true) {
+        stop(); evals = []; queue = []; fits = 0; range = null; round = 0;
+        if (redraw) { draw(); stats(); }
+      }
+
+      runBtn.addEventListener('click', run);
+      zoomBtn.addEventListener('click', zoom);
+      document.getElementById('reset').addEventListener('click', () => resetAll());
+      showTrue.addEventListener('change', draw);
+      nIn.addEventListener('input', () => { resetAll(); });
+      document.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => {
+        spacing = b.dataset.sp;
+        document.querySelectorAll('[data-sp]').forEach(o => o.setAttribute('aria-pressed', o === b));
+        resetAll();
+      }));
+      map.addEventListener('pointerdown', e => {
+        const r = map.getBoundingClientRect();
+        const px = (e.clientX - r.left) * W / r.width, py = (e.clientY - r.top) * H / r.height;
+        const u = (px - BOX.x) / BOX.w, v = (BOX.y + BOX.h - py) / BOX.h;
+        if (u < 0 || u > 1 || v < 0 || v > 1) return;
+        // snap to a tried combination when the click lands inside its square
+        const hitE = evals.slice().reverse().find(q => u >= q.ue[0] && u <= q.ue[1] && v >= q.ve[0] && v <= q.ve[1]);
+        sel = hitE ? { u: hitE.u, v: hitE.v } : { u, v };
+        renderSel(sel); draw();
+      });
+
+      renderSel(sel); draw(); stats();
+    })();
+  </script>
+</body>
+</html>
