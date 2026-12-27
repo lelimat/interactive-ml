@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+    // When you add a page to a homepage category, add its file name (without .html) here too.
+    (function () {
+      var groups = {
+        'Regression': ['linear-regression', 'regularization', 'polynomial'],
+        'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+        'Clustering': ['k-means', 'hclustering', 'dbscan'],
+        'Generalization & Trade-offs': ['bias-variance-trade-off'],
+        'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+        'Regression Metrics': ['error-metrics', 'residual-analysis'],
+        'Hyperparameter Tuning': ['grid-search', 'random-search'],
+        'Feature Engineering': ['feature-scaling', 'categorical-encoding', 'missing-data'],
+        'Dimensionality Reduction': ['pca', 't-sne'],
+        'ML Systems Design': ['system-architecture', 'scalability', 'ml-security'],
+        'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+        'Gradient Descent': ['gradient-descent', 'advanced-optimizers', 'loss-functions'],
+        'Deep Learning': ['backpropagation', 'cnn'],
+        'Getting Started': ['start-here'],
+        'Exercises': ['exercises']
+      };
+      var path = location.pathname;
+      var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+      var group = 'Other';
+      if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+      else if (page === '' || page === 'index') group = 'Homepage';
+      else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+      gtag('config', 'G-51FDLQBX48', { content_group: group });
+    })();
+  </script>
+  <title>ML Security and Privacy: Adversarial Examples and Membership Inference | Interactive ML</title>
+  <meta name="description" content="Attack a CNN with adversarial examples (FGSM and PGD), try adversarial training, run a membership inference attack on an overfit model, and review the main threats to ML systems." />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --path: #db2777;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    a.eyebrow:hover { color: var(--ink); border-color: #cbd5e1; }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap { padding: 18px; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    #plot { cursor: crosshair; touch-action: none; }
+    #plot.is3d { cursor: grab; }
+    #plot.dragging { cursor: grabbing; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #f1f5f9;
+    }
+    .seg button {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+    .seg button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .canvas-hint {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    select { padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .presets button {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+    .status .dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status b { display: block; }
+    .status span { color: var(--muted); font-size: 14px; }
+    .status.good .dot { background: var(--good); }
+    .status.warn .dot { background: var(--warn); }
+    .status.bad .dot { background: var(--bad); }
+    .status.run .dot { background: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .chart-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .chart-title small { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0 18px 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .params { margin-top: 22px; padding: 22px; }
+    .params-head h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+    .params-head p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 900px; }
+    .params-head p.aside-note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .aside-note a { color: var(--accent); font-weight: 700; }
+    .formula-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .params-grid figure {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+    .params-grid figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .params-grid figcaption small { color: var(--muted); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .formula {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p, .callout li {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 900px;
+    }
+    .callout ol { margin: 8px 0 0; padding-left: 22px; }
+    .callout li b { color: var(--ink); }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .footer-note a { color: var(--accent); }
+
+    @media (max-width: 920px) {
+      .app, .explain, .params-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    #plot { cursor: crosshair; }
+    .seg-wide { display: flex; }
+    .seg-wide button { flex: 1; }
+    .fits { display: grid; gap: 8px; }
+    .fit-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f8fafc;
+      font-size: 14px;
+    }
+    .fit-row.on { border-color: rgba(37, 99, 235, 0.4); background: #eff6ff; }
+    .fit-row b { display: block; }
+    .fit-row span:not(.swatch) { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .fit-row em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #deltaControl.dim { opacity: 0.55; }
+    .race-note { margin: 0; color: var(--muted); font-size: 12px; }
+    .params + .params { margin-top: 22px; }
+    .params-grid.two { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+    .side-notes { display: grid; gap: 12px; }
+    .side-notes p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .side-notes p b { color: var(--ink); }
+    .side-notes p.aside-note {
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .params-head a { color: var(--accent); font-weight: 700; }
+    @media (max-width: 920px) { .params-grid.two { grid-template-columns: 1fr; } }
+
+    .control-head.mt { margin-top: 12px; margin-bottom: 4px; }
+    .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--ink); cursor: pointer; }
+    .check input { accent-color: var(--accent); margin: 0; }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .metric { padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: #f8fafc; min-width: 0; }
+    .metric span { font-weight: 800; color: var(--accent); font-size: 13px; letter-spacing: 0.02em; }
+    .metric b { display: block; font-size: 24px; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; }
+    .metric small { color: var(--muted); font-size: 12px; line-height: 1.3; display: block; }
+    .metric.neg { border-color: rgba(220, 38, 38, 0.4); background: #fef2f2; }
+    .metric.neg b { color: var(--bad); }
+    .params-grid.two.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bars { display: grid; gap: 12px; margin: 8px 0 4px; }
+    .bar-row { display: grid; grid-template-columns: 116px 1fr 62px; gap: 10px; align-items: center; font-size: 14px; }
+    .bar-label { font-weight: 700; color: var(--ink); }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 22px; border-radius: 8px; background: #f1f5f9; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 8px; transition: width 0.15s; }
+    .bar-fill.grey { background: #94a3b8; }
+    .bar-fill.blue { background: #2563eb; }
+    .bar-fill.red { background: #dc2626; }
+    .stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: #f1f5f9; }
+    .stack i { display: block; height: 100%; background: #fca5a5; border-right: 1px solid #fff; transition: width 0.15s; }
+    .stack i.big { background: #ea580c; }
+    .fig-note { margin: 12px 0 0; color: var(--muted); line-height: 1.5; font-size: 14px; }
+    .fig-note b { color: var(--ink); }
+    .explain.four { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 1100px) { .explain.four { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 920px) { .explain.four, .params-grid.two.even { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .bar-row { grid-template-columns: 78px 1fr 48px; gap: 8px; font-size: 13px; } }
+
+    .check.inline { margin: 0; align-self: center; }
+    .sel-row { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sel-row b { color: var(--ink); }
+    .verdict { margin-top: 8px; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; color: #334155; border: 1px solid var(--line); background: #f8fafc; }
+    .verdict.good { background: #f0fdf4; border-color: rgba(22, 163, 74, 0.35); }
+    .verdict.warn { background: #fefce8; border-color: rgba(202, 138, 4, 0.35); }
+    .verdict.bad { background: #fef2f2; border-color: rgba(220, 38, 38, 0.35); }
+    .race-banner { padding: 11px 14px; border-radius: 14px; font-weight: 700; font-size: 14px; border: 1px solid var(--line); background: #f8fafc; }
+    .race-banner.rand { background: #eff6ff; border-color: rgba(37, 99, 235, 0.35); color: #1e3a8a; }
+    .race-banner.grid { background: #fff7ed; border-color: rgba(234, 88, 12, 0.35); color: #9a3412; }
+    .table-wrap { overflow-x: auto; margin-top: 14px; }
+    table.cost { border-collapse: collapse; width: 100%; max-width: 760px; font-size: 15px; font-variant-numeric: tabular-nums; }
+    table.cost th, table.cost td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    table.cost th { color: var(--muted); font-size: 13px; font-weight: 700; }
+    table.cost tr:last-child td { color: var(--bad); font-weight: 700; }
+    .fig-note a, .footer-note a, .mini-card a { color: var(--accent); }
+    .side-notes button { justify-self: start; }
+
+    .toolbar + .toolbar { margin-top: -6px; }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .mini-table th, .mini-table td { padding: 6px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+    .mini-table th:first-child { text-align: left; }
+    .mini-table tr:first-child th { color: var(--muted); font-weight: 700; }
+    table.cost th.on, table.cost td.on { background: #eff6ff; color: var(--ink); }
+    table.cost tr:last-child td { color: inherit; font-weight: 400; }
+    table.cost tr:last-child td.on { color: var(--ink); }
+
+    .table-wrap.tight { margin-top: 0; }
+    .mini-table td.hot { color: var(--accent); font-weight: 800; }
+    .mini-table th { white-space: nowrap; }
+    table.cost tr.on td { background: #eff6ff; }
+    table.cost .swatch { display: inline-block; vertical-align: -1px; margin-right: 6px; }
+    .warn-text { color: var(--bad); }
+    button:disabled { opacity: 0.45; cursor: default; }
+
+    .mini-table td.off, table.cost td.off { color: var(--bad); font-weight: 700; }
+    .mini-table th { white-space: normal; }
+    #hist { margin-top: 12px; }
+    @media (max-width: 600px) { .toolbar .seg { display: flex; flex-wrap: wrap; max-width: 100%; } .toolbar .seg button { flex: 1 1 auto; } }
+
+    .params-grid.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 14px; }
+    @media (max-width: 1000px) { .params-grid.three { grid-template-columns: 1fr; } }
+    .params-grid.three canvas { width: 100%; height: auto; }
+    #sweep { width: 100%; height: auto; margin-top: 6px; }
+    .legend.small { font-size: 12px; margin-top: 6px; }
+    button.full { width: 100%; margin-top: 12px; }
+
+    #pca { width: 100%; height: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; }
+    .status { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .multi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+    .multi canvas { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .multi .fig-note { text-align: center; margin-top: 4px; }
+    @media (max-width: 920px) { .multi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .seg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .hint-inline { color: var(--muted); font-size: 13px; }
+    table.calc { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 8px; }
+    table.calc td { border: 1px solid var(--line); padding: 6px 4px; text-align: center; }
+    table.calc td.pos { background: #dbeafe; }
+    table.calc td.neg { background: #fee2e2; }
+    .calc-sum { margin: 8px 0 0; font-size: 14px; }
+    #pool { display: block; margin-top: 8px; width: 144px !important; height: 144px !important; background: #e2e8f0; }
+    .cnn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 14px; }
+    .cnn-grid canvas { width: 100%; height: auto; }
+    @media (max-width: 920px) { .cnn-grid { grid-template-columns: 1fr; } }
+    table.cost td.sub { color: var(--muted); font-size: 13px; }
+    .pred { display: grid; gap: 8px; margin-top: 8px; }
+    .pred-row { display: grid; grid-template-columns: 80px 1fr 46px; align-items: center; gap: 10px; font-size: 14px; }
+    .pred-row .bar { height: 14px; background: #f1f5f9; border-radius: 7px; overflow: hidden; }
+    .pred-row .bar i { display: block; height: 100%; background: #93c5fd; }
+    .pred-row.best .bar i { background: #2563eb; }
+    .pred-row.best span, .pred-row.best b { color: var(--ink); font-weight: 800; }
+    .pred-row b { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .card-title { margin: 0; padding: 18px 18px 0; font-size: 20px; letter-spacing: 0; }
+    .pred-row.head { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .ctl-group { display: inline-flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+    #adv, #robust { width: 100%; height: auto; display: block; }
+    .pred-row.two { grid-template-columns: 70px 1fr 38px 1fr 38px; gap: 8px; font-size: 13px; }
+    .pred-row .bar i.best { background: #2563eb; }
+    .pred-row .bar i.wrong { background: #dc2626; }
+    .mia-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 24px; margin-top: 14px; }
+    .mia-grid canvas { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+    @media (max-width: 920px) { .mia-grid { grid-template-columns: 1fr; } }
+    .metric-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; }
+    @media (max-width: 600px) { .metric-grid.three { grid-template-columns: 1fr; } }
+    .swatch.hollow { background: #fff; border: 1.5px solid #1d4ed8; }
+    .metric b.bad { color: var(--bad); }
+    table.threats td { vertical-align: top; color: var(--ink); font-size: 14px; line-height: 1.45; }
+    table.threats tr:last-child td { font-weight: 400; }
+    .toolbar .hint-inline { margin-left: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="eyebrow" href="index.html#advanced">← Interactive ML · ML systems design</a>
+    <h1>ML security and privacy: how models get fooled, and what they give away</h1>
+    <p class="hero-copy">
+      A model that is 98% accurate can be fooled by changes too small to notice, and a model that memorized its training data can
+      reveal who was in it. Both attacks run here, against models trained in your browser, along with the defenses and their limits.
+    </p>
+  </header>
+
+  <main>
+    <section class="app">
+      <div class="card">
+        <h2 class="card-title">1. Adversarial examples: tiny changes, wrong answers</h2>
+        <div class="canvas-wrap">
+          <canvas id="adv" width="760" height="300" aria-label="Original image, the added perturbation, and the adversarial image, with the model's predictions"></canvas>
+          <p class="canvas-hint">The attack nudges every pixel by at most ε in whichever direction most increases the model's error. The middle panel shows the nudges, enlarged so you can see them.</p>
+        </div>
+        <div class="toolbar">
+          <div class="seg" role="group" aria-label="Example shape">
+            <button data-cls="0">Circle</button><button data-cls="1" aria-pressed="true">Square</button><button data-cls="2">Triangle</button><button data-cls="3">Plus</button>
+          </div>
+          <button id="another">Another example</button>
+        </div>
+        <div class="toolbar">
+          <div class="seg" role="group" aria-label="Attack">
+            <button data-att="fgsm" aria-pressed="true">One big step (FGSM)</button>
+            <button data-att="pgd" aria-pressed="false">10 small steps (PGD)</button>
+          </div>
+          <div class="seg" role="group" aria-label="Model under attack">
+            <button data-mdl="normal" aria-pressed="true">Normal model</button>
+            <button data-mdl="robust" aria-pressed="false">Adversarially trained</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="card controls">
+        <div class="control">
+          <div class="control-head"><label for="eps">Attack strength ε</label><span class="value" id="epsVal"></span></div>
+          <input id="eps" type="range" min="0" max="0.3" step="0.01" value="0.1" />
+          <p class="hint">The largest change allowed per pixel, on a 0 (white) to 1 (black) scale.</p>
+        </div>
+        <div class="control">
+          <div class="chart-title">Prediction before → after the attack</div>
+          <div id="preds" class="pred"></div>
+          <p class="hint" id="advNote"></p>
+        </div>
+        <div class="control">
+          <div class="chart-title">Training status</div>
+          <p class="hint" id="trainStatus">Training the CNN…</p>
+          <button id="robustBtn" class="primary full" disabled>Train an adversarially trained copy</button>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>How accuracy falls as the attack gets stronger</h2>
+        <p>Accuracy on 200 test shapes the model never saw, attacked at each strength. The same CNN as in the <a href="cnn.html">CNN lesson</a>: 8 filters, trained on 2,400 shapes.</p>
+      </div>
+      <canvas id="robust" width="1100" height="300" aria-label="Accuracy against attack strength for each model and attack"></canvas>
+      <p class="fig-note" id="robustNote">Computing…</p>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>2. Membership inference: was this person in the training data?</h2>
+        <p>
+          A clinic trains a model on 2D health measurements to predict a condition. An attacker who can query the model asks it about a
+          person and looks at how confident it is. Models are usually more confident on the people they trained on, so high confidence
+          hints “this person was in the data”, which can itself be sensitive.
+        </p>
+      </div>
+      <div class="toolbar">
+        <span class="ctl-group"><span class="hint-inline">Model flexibility:</span>
+        <div class="seg" role="group" aria-label="Model flexibility">
+          <button data-flex="0.5">Smooth</button><button data-flex="2">Medium</button><button data-flex="8">Flexible</button><button data-flex="32" aria-pressed="true">Very flexible</button>
+        </div></span>
+        <span class="ctl-group"><span class="hint-inline">Training set:</span>
+        <div class="seg" role="group" aria-label="Training set size">
+          <button data-n="50" aria-pressed="true">50 people</button><button data-n="200">200</button><button data-n="500">500</button>
+        </div></span>
+        <span class="ctl-group"><span class="hint-inline">The model's answer:</span>
+        <div class="seg" role="group" aria-label="What the model returns">
+          <button data-out="conf" aria-pressed="true">Confidence</button><button data-out="label">Label only</button>
+        </div></span>
+      </div>
+      <div class="mia-grid">
+        <div>
+          <canvas id="miaMap" width="420" height="380" aria-label="Training members and non-members over the model's decision regions"></canvas>
+          <div class="legend small">
+            <div class="legend-item"><span class="swatch" style="background:#0f172a"></span> In the training data</div>
+            <div class="legend-item"><span class="swatch hollow"></span> Not in the training data</div>
+            <div class="legend-item"><span class="swatch" style="background:#fecaca"></span> / <span class="swatch" style="background:#bfdbfe"></span> model predicts condition / no condition</div>
+          </div>
+        </div>
+        <div>
+          <canvas id="miaHist" width="520" height="250" aria-label="How confident the model is about members and non-members"></canvas>
+          <div class="metric-grid three">
+            <div class="metric"><span>Accuracy on its training data</span><b id="mTrain">–</b></div>
+            <div class="metric"><span>Accuracy on new people</span><b id="mTest">–</b></div>
+            <div class="metric"><span>Attacker's success (AUC)</span><b id="mAuc">–</b><small>50% = pure guessing</small></div>
+          </div>
+          <p class="fig-note" id="miaNote"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>3. A map of the main threats</h2>
+        <p>The two attacks above are a small part of the picture. Most real incidents come from ordinary security gaps around the model.</p>
+      </div>
+      <div class="table-wrap"><table class="cost threats">
+        <thead><tr><th>Threat</th><th>What happens</th><th>Typical defenses</th></tr></thead>
+        <tbody>
+          <tr><td><b>Evasion</b> (adversarial examples)</td><td>Inputs crafted to be misclassified: a fraudster tweaks a transaction until it scores as safe.</td><td>Adversarial training, input checks, not relying on one model for high-stakes calls, human review near the threshold.</td></tr>
+          <tr><td><b>Data poisoning</b></td><td>Bad examples slipped into the training data teach the model a wrong rule or a hidden trigger.</td><td>Control and log who can add data, validate new data, watch for sudden metric shifts, keep data versioned so you can roll back.</td></tr>
+          <tr><td><b>Model stealing</b></td><td>Someone queries your API many times and trains a copy of your model from the answers.</td><td>Authentication, rate limits, returning labels or rounded scores instead of full probabilities, watching for unusual query patterns.</td></tr>
+          <tr><td><b>Privacy leaks</b></td><td>The model or its logs reveal who was in the data, or reproduce personal details.</td><td>Less overfitting, more data, differential privacy (training with clipped, noisy updates), keeping personal data out of logs.</td></tr>
+          <tr><td><b>Unsafe model files</b></td><td>Some model formats (such as Python pickles) can run code when loaded.</td><td>Load models only from trusted sources, prefer safe formats (such as safetensors or ONNX), scan dependencies.</td></tr>
+          <tr><td><b>Prompt injection</b> (LLM apps)</td><td>Text in a document or web page tells a language-model assistant to ignore its instructions.</td><td>Treat retrieved text as data, limit what tools the assistant can use, ask for confirmation before actions.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="explain four">
+      <article class="mini-card">
+        <h2>Why tiny changes work</h2>
+        <p>The model adds up hundreds of pixels. Nudging each one slightly in the most harmful direction adds up to a big change in the score, even though no single pixel changes much.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Test against strong attacks</h2>
+        <p>A defense that only beats the attack it was trained on gives false comfort. Here, training against one-step attacks helps far less against the 10-step attack.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Overfitting is a privacy problem</h2>
+        <p>The bigger the gap between training and test accuracy, the more the model has memorized individuals, and the easier membership inference becomes.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Return less</h2>
+        <p>Every extra digit of confidence an API returns helps attackers, whether they are stealing the model or probing for members. Return what the product needs, and nothing more.</p>
+      </article>
+    </section>
+
+    <section class="callout">
+      <h2>Try these experiments</h2>
+      <ol>
+        <li><b>Raise ε slowly</b> on the square until the prediction flips. Look at the adversarial image: it still looks like a square to you.</li>
+        <li><b>Switch to 10 small steps (PGD).</b> The same ε now fools the model more often: the chart shows how much.</li>
+        <li><b>Train the adversarially trained copy</b> and attack it. It resists one-step attacks much better; check how it does against PGD.</li>
+        <li><b>Membership inference:</b> start with a very flexible model and 50 people, then add data or make the model smoother. Watch the attacker's success fall toward 50%.</li>
+        <li><b>Return labels only.</b> The attacker loses the confidence signal and has to rely on right or wrong answers alone.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">Small input changes can flip predictions</span>
+        <span class="pill">Evaluate defenses against strong attacks</span>
+        <span class="pill">Memorization leaks membership</span>
+        <span class="pill">Rate-limit and return less</span>
+        <span class="pill">Most risks are ordinary security</span>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: everything runs in your browser. The attacks are the standard fast gradient sign method (FGSM) and projected gradient
+      descent (PGD, 10 steps of ε/4). The adversarially trained copy is trained on a mix of clean shapes and one-step attacks. The
+      membership model is a logistic regression on random RBF features; attack success is the AUC of the model's confidence in the true
+      answer for 50–500 members against 300 or more non-members, averaged over 3 training runs.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(r){const u=Math.max(r(),1e-12),v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const S=20, CLASSES=['circle','square','triangle','plus'];
+function segDist(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(px-ax-t*dx,py-ay-t*dy);}
+function makeShape(cls,r){
+  const rad=3.5+r()*4.5, cx=rad+1+r()*(S-2*rad-2), cy=rad+1+r()*(S-2*rad-2), th=1+r()*0.9, rot=(r()-0.5)*0.6, J=()=> (r()-0.5)*0.9;
+  let segs=[];
+  const poly=(k,off)=>{const pts=[];for(let i=0;i<k;i++){const a=off+rot+i*2*Math.PI/k;pts.push([cx+rad*Math.cos(a)+J(),cy+rad*Math.sin(a)+J()]);}for(let i=0;i<k;i++)segs.push([...pts[i],...pts[(i+1)%k]]);};
+  if(cls===1)poly(4,Math.PI/4); else if(cls===2)poly(3,-Math.PI/2);
+  else if(cls===3){segs.push([cx-rad+J(),cy+J(),cx+rad+J(),cy+J()]);segs.push([cx+J(),cy-rad+J(),cx+J(),cy+rad+J()]);}
+  const img=new Float32Array(S*S), rr=rad*(0.9+r()*0.2);
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){const px=x+0.5,py=y+0.5;let d;
+    if(cls===0)d=Math.abs(Math.hypot((px-cx)*(1+J()*0.05),py-cy)-rr);else{d=1e9;for(const s of segs)d=Math.min(d,segDist(px,py,...s));}
+    img[y*S+x]=Math.max(0,Math.min(1,1-(d-th/2)/0.8));}
+  return img;}
+function dataset(n,seed){const r=rng(seed),X=[],Y=[];for(let i=0;i<n;i++){const c=i%4;X.push(makeShape(c,r));Y.push(c);}return {X,Y};}
+// ---- tiny CNN: conv(F 3x3) -> ReLU -> maxpool 2 -> dense(4) -> softmax ----
+function CNN(F,seed){const r=rng(seed);this.F=F;this.O=S-2;this.P=this.O/2;this.W=new Float32Array(F*9).map(()=>gauss(r)*0.35);this.b=new Float32Array(F);
+  const D=F*this.P*this.P;this.D=D;this.V=new Float32Array(4*D).map(()=>gauss(r)*Math.sqrt(1/D));this.c=new Float32Array(4);
+  this.params=[this.W,this.b,this.V,this.c];this.m=this.params.map(p=>new Float32Array(p.length));this.v=this.params.map(p=>new Float32Array(p.length));this.t=0;}
+CNN.prototype.forward=function(img){const {F,O,P}=this,conv=new Float32Array(F*O*O),pool=new Float32Array(F*P*P),arg=new Int32Array(F*P*P);
+  for(let f=0;f<F;f++){const w=this.W.subarray(f*9,f*9+9);for(let y=0;y<O;y++)for(let x=0;x<O;x++){let s=this.b[f];for(let i=0;i<3;i++)for(let j=0;j<3;j++)s+=w[i*3+j]*img[(y+i)*S+x+j];conv[f*O*O+y*O+x]=s>0?s:0;}
+    for(let y=0;y<P;y++)for(let x=0;x<P;x++){let best=-1,bi=0;for(let i=0;i<2;i++)for(let j=0;j<2;j++){const k=f*O*O+(2*y+i)*O+2*x+j;if(conv[k]>best){best=conv[k];bi=k;}}pool[f*P*P+y*P+x]=best;arg[f*P*P+y*P+x]=bi;}}
+  const z=new Float32Array(4);for(let k=0;k<4;k++){let s=this.c[k];const vk=this.V.subarray(k*this.D,(k+1)*this.D);for(let d=0;d<this.D;d++)s+=vk[d]*pool[d];z[k]=s;}
+  const mx=Math.max(...z);let sum=0;const p=z.map(v=>{const e=Math.exp(v-mx);sum+=e;return e;}).map(e=>e/sum);
+  return {conv,pool,arg,p};};
+CNN.prototype.trainBatch=function(X,Y,lr){const g=this.params.map(p=>new Float32Array(p.length)),[gW,gb,gV,gc]=g,{O,D}=this;let loss=0;
+  for(let n=0;n<X.length;n++){const img=X[n],o=this.forward(img);loss-=Math.log(Math.max(o.p[Y[n]],1e-9));
+    const dz=o.p.map((v,k)=>v-(k===Y[n]?1:0)),dpool=new Float32Array(D);
+    for(let k=0;k<4;k++){gc[k]+=dz[k];const vk=this.V.subarray(k*D,(k+1)*D),gk=gV.subarray(k*D,(k+1)*D);for(let d=0;d<D;d++){gk[d]+=dz[k]*o.pool[d];dpool[d]+=dz[k]*vk[d];}}
+    for(let d=0;d<D;d++){if(o.pool[d]<=0||dpool[d]===0)continue;const k=o.arg[d],f=Math.floor(k/(O*O)),yx=k%(O*O),y=Math.floor(yx/O),x=yx%O,gd=dpool[d];
+      gb[f]+=gd;for(let i=0;i<3;i++)for(let j=0;j<3;j++)gW[f*9+i*3+j]+=gd*img[(y+i)*S+x+j];}}
+  this.t++;const b1=0.9,b2=0.999;
+  this.params.forEach((p,i)=>{const m=this.m[i],v=this.v[i],gg=g[i];for(let k=0;k<p.length;k++){const gk=gg[k]/X.length;m[k]=b1*m[k]+(1-b1)*gk;v[k]=b2*v[k]+(1-b2)*gk*gk;
+    p[k]-=lr*(m[k]/(1-b1**this.t))/(Math.sqrt(v[k]/(1-b2**this.t))+1e-8);}});
+  return loss/X.length;};
+CNN.prototype.accuracy=function(d){let ok=0;d.X.forEach((x,i)=>{const p=this.forward(x).p;if(p.indexOf(Math.max(...p))===d.Y[i])ok++;});return ok/d.X.length;};
+
+      const O = S - 2, $ = id => document.getElementById(id);
+      const clamp = v => Math.max(0, Math.min(1, v));
+      CNN.prototype.inputGrad = function (x, y) {
+        const o = this.forward(x), D = this.D, dpool = new Float32Array(D), gx = new Float32Array(S * S);
+        for (let k = 0; k < 4; k++) { const dz = o.p[k] - (k === y ? 1 : 0); for (let d = 0; d < D; d++) dpool[d] += dz * this.V[k * D + d]; }
+        for (let d = 0; d < D; d++) {
+          if (o.pool[d] <= 0) continue;
+          const k = o.arg[d], f = Math.floor(k / (O * O)), yx = k % (O * O), yy = Math.floor(yx / O), xx = yx % O;
+          for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) gx[(yy + i) * S + xx + j] += dpool[d] * this.W[f * 9 + i * 3 + j];
+        }
+        return gx;
+      };
+      const fgsm = (net, x, y, eps) => { const g = net.inputGrad(x, y); return x.map((v, i) => clamp(v + eps * Math.sign(g[i]))); };
+      function pgd(net, x, y, eps) { let a = Float32Array.from(x); const st = eps / 4; for (let s = 0; s < 10; s++) { const g = net.inputGrad(a, y); a = a.map((v, i) => clamp(Math.max(x[i] - eps, Math.min(x[i] + eps, v + st * Math.sign(g[i]))))); } return a; }
+      const ATT = { fgsm, pgd };
+      const TRAIN = dataset(2400, 1), TEST = dataset(200, 2), POOL = dataset(40, 5);
+      const nets = { normal: null, robust: null }, curves = {};
+      let cls = 1, ex = 0, att = 'fgsm', mdl = 'normal';
+
+      function trainNet(adv, onDone) {
+        const net = new CNN(8, 3); let ep = 0, b = 0, order = null, seed = 1;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        (function tick() {
+          const t0 = performance.now();
+          while (performance.now() - t0 < 30 && ep < 6) {
+            if (!order) { order = [...TRAIN.X.keys()]; for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } }
+            const ii = order.slice(b, b + 16); let X = ii.map(i => TRAIN.X[i]); const Y = ii.map(i => TRAIN.Y[i]);
+            if (adv && ep >= 1) X = X.map((x, k) => (k % 2 ? fgsm(net, x, Y[k], 0.12 * (0.5 + rnd())) : x));
+            net.trainBatch(X, Y, ep < 3 ? 0.01 : 0.003); b += 16;
+            if (b >= order.length) { ep++; b = 0; order = null; }
+          }
+          $('trainStatus').textContent = `Training ${adv ? 'the adversarially trained copy' : 'the CNN'}: pass ${Math.min(ep + 1, 6)} of 6`;
+          if (ep < 6) setTimeout(tick, 0); else onDone(net);
+        })();
+      }
+      function computeCurve(key, onDone) {
+        const net = nets[key], E = [0, 0.03, 0.06, 0.09, 0.12, 0.15, 0.2, 0.25, 0.3], res = { fgsm: [], pgd: [] }, jobs = [];
+        E.forEach(e => ['fgsm', 'pgd'].forEach(a => jobs.push([e, a])));
+        let j = 0;
+        (function tick() {
+          const t0 = performance.now();
+          while (j < jobs.length && performance.now() - t0 < 30) {
+            const [e, a] = jobs[j]; let ok = 0;
+            TEST.X.forEach((x, i) => { const z = e > 0 ? ATT[a](net, x, TEST.Y[i], e) : x, p = net.forward(z).p; if (p.indexOf(Math.max(...p)) === TEST.Y[i]) ok++; });
+            res[a].push([e, ok / TEST.X.length]); j++;
+          }
+          curves[key] = res; drawRobust();
+          if (j < jobs.length) setTimeout(tick, 0); else onDone && onDone();
+        })();
+      }
+
+      // ---------- drawing: original | perturbation | adversarial ----------
+      const ink = v => { const g = Math.round(255 - 240 * v); return `rgb(${g},${g},${Math.min(255, g + 12)})`; };
+      function div(v, m) { const t = Math.max(-1, Math.min(1, v / (m || 1))); return t >= 0 ? `rgb(${Math.round(255 - 218 * t)},${Math.round(255 - 156 * t)},${Math.round(255 - 20 * t)})` : `rgb(${Math.round(255 - 35 * -t)},${Math.round(255 - 217 * -t)},${Math.round(255 - 217 * -t)})`; }
+      function current() {
+        // examples of the chosen shape, preferring ones the model under attack gets right before any attack
+        let idx = POOL.Y.map((y, i) => [y, i]).filter(([y]) => y === cls).map(([, i]) => i);
+        const net = nets[mdl];
+        if (net) { const ok = idx.filter(i => { const p = net.forward(POOL.X[i]).p; return p.indexOf(Math.max(...p)) === cls; }); if (ok.length) idx = ok; }
+        return POOL.X[idx[ex % idx.length]];
+      }
+      function renderAdv() {
+        const cv = $('adv'), c = cv.getContext('2d'), W = cv.width, H = cv.height, cs = 11, eps = +$('eps').value;
+        $('epsVal').textContent = eps.toFixed(2);
+        c.clearRect(0, 0, W, H);
+        const net = nets[mdl], x = current();
+        const a = net ? (eps > 0 ? ATT[att](net, x, cls, eps) : x) : x;
+        const panels = [[x, 'Original', v => ink(v)], [a.map((v, i) => v - x[i]), `Change (max ±${eps.toFixed(2)})`, v => div(v, Math.max(eps, 1e-6))], [a, 'Attacked image', v => ink(v)]];
+        panels.forEach(([img, title, col], k) => {
+          const x0 = 20 + k * 250, y0 = 36;
+          c.fillStyle = '#e2e8f0'; c.fillRect(x0 - 1, y0 - 1, S * cs + 1, S * cs + 1);
+          for (let y = 0; y < S; y++) for (let xx = 0; xx < S; xx++) { c.fillStyle = col(img[y * S + xx]); c.fillRect(x0 + xx * cs, y0 + y * cs, cs - 1, cs - 1); }
+          c.fillStyle = '#0f172a'; c.font = '700 13px Inter, system-ui, sans-serif'; c.fillText(title, x0, 24);
+          if (k < 2) { c.fillStyle = '#94a3b8'; c.font = '700 22px Inter, system-ui, sans-serif'; c.fillText(k ? '=' : '+', x0 + S * cs + 10, y0 + S * cs / 2 + 8); }
+        });
+        if (!net) { $('preds').innerHTML = '<p class="hint">Waiting for training…</p>'; return; }
+        const p0 = net.forward(x).p, p1 = net.forward(a).p, b0 = p0.indexOf(Math.max(...p0)), b1 = p1.indexOf(Math.max(...p1));
+        $('preds').innerHTML = '<div class="pred-row two head"><span></span><span>before</span><span></span><span>after</span><span></span></div>' + CLASSES.map((n, k) => `<div class="pred-row two"><span>${n[0].toUpperCase() + n.slice(1)}</span>` +
+          `<div class="bar"><i style="width:${(p0[k] * 100).toFixed(1)}%" class="${k === b0 ? 'best' : ''}"></i></div><b>${Math.round(p0[k] * 100)}%</b>` +
+          `<div class="bar"><i style="width:${(p1[k] * 100).toFixed(1)}%" class="${k === b1 ? (b1 === cls ? 'best' : 'wrong') : ''}"></i></div><b>${Math.round(p1[k] * 100)}%</b></div>`).join('');
+        const name = k => CLASSES[k];
+        $('advNote').innerHTML = b0 !== cls ? `The model already gets this example wrong without any attack. Try another example.` : eps === 0 ? 'No attack: ε is 0.' : b1 === cls ? `Still <b>${name(cls)}</b>. Try a larger ε${att === 'fgsm' ? ' or the 10-step attack' : ''}.` : `Fooled: the model now says <b>${name(b1)}</b> (${Math.round(p1[b1] * 100)}% sure), though no pixel moved by more than ${eps.toFixed(2)}.`;
+      }
+      function drawRobust() {
+        const cv = $('robust'), c = cv.getContext('2d'), W = cv.width, H = cv.height, L = 60, R = 230, T = 14, B = 40;
+        c.clearRect(0, 0, W, H);
+        const X = e => L + e / 0.3 * (W - L - R), Y = a => T + (1 - a) * (H - T - B);
+        c.font = '12px Inter, system-ui, sans-serif'; c.fillStyle = '#64748b'; c.strokeStyle = '#eef2f7';
+        for (let a = 0; a <= 1.001; a += 0.25) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); c.textAlign = 'right'; c.fillText(Math.round(a * 100) + '%', L - 8, Y(a) + 4); }
+        c.textAlign = 'center'; for (let e = 0; e <= 0.3001; e += 0.05) c.fillText(e.toFixed(2), X(e), H - 20); c.fillText('attack strength ε', (L + W - R) / 2, H - 4);
+        const eps = +$('eps').value; c.strokeStyle = 'rgba(15,23,42,0.35)'; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(X(eps), T); c.lineTo(X(eps), H - B); c.stroke(); c.setLineDash([]);
+        const series = [['normal', 'fgsm', '#2563eb', [], 'Normal model, FGSM'], ['normal', 'pgd', '#2563eb', [6, 4], 'Normal model, PGD'], ['robust', 'fgsm', '#059669', [], 'Adversarially trained, FGSM'], ['robust', 'pgd', '#059669', [6, 4], 'Adversarially trained, PGD']];
+        let ly = T + 10;
+        series.forEach(([m, a, col, dash, label]) => {
+          const pts = curves[m] && curves[m][a]; if (!pts || !pts.length) return;
+          c.strokeStyle = col; c.lineWidth = 2.5; c.setLineDash(dash); c.beginPath(); pts.forEach(([e, v], i) => i ? c.lineTo(X(e), Y(v)) : c.moveTo(X(e), Y(v))); c.stroke(); c.setLineDash([]);
+          pts.forEach(([e, v]) => { c.beginPath(); c.arc(X(e), Y(v), 3, 0, 7); c.fillStyle = col; c.fill(); });
+          c.strokeStyle = col; c.setLineDash(dash); c.beginPath(); c.moveTo(W - R + 20, ly - 4); c.lineTo(W - R + 44, ly - 4); c.stroke(); c.setLineDash([]);
+          c.fillStyle = '#334155'; c.textAlign = 'left'; c.fillText(label, W - R + 50, ly); ly += 20;
+        });
+        c.textAlign = 'left';
+        const at = (m, a, e) => { const p = curves[m] && curves[m][a] && curves[m][a].find(q => Math.abs(q[0] - e) < 1e-9); return p ? Math.round(p[1] * 100) + '%' : null; };
+        const n0 = at('normal', 'fgsm', 0), n1 = at('normal', 'pgd', 0.12);
+        let txt = n0 && n1 ? `The normal model is ${n0} accurate on clean shapes and ${n1} under the 10-step attack at ε = 0.12.` : 'Computing…';
+        const r1 = at('robust', 'fgsm', 0.12), r2 = at('robust', 'pgd', 0.12), nf = at('normal', 'fgsm', 0.12);
+        if (r1 && r2) txt += ` At the same ε, adversarial training lifts one-step accuracy from ${nf} to ${r1}, but against the 10-step attack it reaches only ${r2}.`;
+        $('robustNote').textContent = txt;
+      }
+
+      document.querySelectorAll('[data-cls]').forEach(b => b.addEventListener('click', () => { cls = +b.dataset.cls; ex = 0; document.querySelectorAll('[data-cls]').forEach(o => o.setAttribute('aria-pressed', o === b)); renderAdv(); }));
+      $('another').addEventListener('click', () => { ex++; renderAdv(); });
+      $('eps').addEventListener('input', () => { renderAdv(); drawRobust(); });
+      document.querySelectorAll('[data-att]').forEach(b => b.addEventListener('click', () => { att = b.dataset.att; document.querySelectorAll('[data-att]').forEach(o => o.setAttribute('aria-pressed', o === b)); renderAdv(); }));
+      document.querySelectorAll('[data-mdl]').forEach(b => b.addEventListener('click', () => {
+        if (b.dataset.mdl === 'robust' && !nets.robust) { $('advNote').textContent = 'Train the adversarially trained copy first (button below).'; return; }
+        mdl = b.dataset.mdl; document.querySelectorAll('[data-mdl]').forEach(o => o.setAttribute('aria-pressed', o === b)); renderAdv();
+      }));
+      $('robustBtn').addEventListener('click', () => {
+        $('robustBtn').disabled = true;
+        trainNet(true, net => { nets.robust = net; $('trainStatus').textContent = 'Both models trained. Measuring the robust copy…'; computeCurve('robust', () => { $('trainStatus').textContent = 'Both models are trained.'; }); mdl = 'robust'; document.querySelectorAll('[data-mdl]').forEach(o => o.setAttribute('aria-pressed', o.dataset.mdl === 'robust')); renderAdv(); });
+      });
+      renderAdv();
+      trainNet(false, net => { nets.normal = net; $('trainStatus').textContent = 'The CNN is trained. Measuring its robustness…'; renderAdv(); computeCurve('normal', () => { $('trainStatus').textContent = 'The normal CNN is trained.'; $('robustBtn').disabled = false; }); });
+
+      // ================= membership inference =================
+      function people(n, seed) { const r = rng(seed), out = []; for (let i = 0; i < n; i++) { const x = [gauss(r), gauss(r)]; const s = x[0] * x[0] * 0.8 + x[1] - 0.3 + gauss(r) * 0.7; out.push({ x, y: s > 0 ? 1 : 0 }); } return out; }
+      function features(D, gamma, seed) { const r = rng(seed), W = [...Array(D)].map(() => [gauss(r) * Math.sqrt(2 * gamma), gauss(r) * Math.sqrt(2 * gamma)]), b = [...Array(D)].map(() => r() * 2 * Math.PI); return x => W.map((w, k) => Math.sqrt(2 / D) * Math.cos(w[0] * x[0] + w[1] * x[1] + b[k])); }
+      function fit(data, phi) {
+        const Z = data.map(p => phi(p.x)), D = Z[0].length, w = new Float64Array(D), m = new Float64Array(D), v = new Float64Array(D), lam = 1e-4; let b = 0, mb = 0, vb = 0;
+        for (let t = 1; t <= 300; t++) {
+          const g = new Float64Array(D); let gb = 0;
+          Z.forEach((z, i) => { let s = b; for (let k = 0; k < D; k++) s += w[k] * z[k]; const d = 1 / (1 + Math.exp(-s)) - data[i].y; for (let k = 0; k < D; k++) g[k] += d * z[k]; gb += d; });
+          for (let k = 0; k < D; k++) { const gk = g[k] / Z.length + lam * w[k]; m[k] = 0.9 * m[k] + 0.1 * gk; v[k] = 0.999 * v[k] + 0.001 * gk * gk; w[k] -= 0.05 * (m[k] / (1 - 0.9 ** t)) / (Math.sqrt(v[k] / (1 - 0.999 ** t)) + 1e-8); }
+          gb /= Z.length; mb = 0.9 * mb + 0.1 * gb; vb = 0.999 * vb + 0.001 * gb * gb; b -= 0.05 * (mb / (1 - 0.9 ** t)) / (Math.sqrt(vb / (1 - 0.999 ** t)) + 1e-8);
+        }
+        return x => { const z = phi(x); let s = b; for (let k = 0; k < D; k++) s += w[k] * z[k]; return 1 / (1 + Math.exp(-s)); };
+      }
+      function auc(pos, neg) { let s = 0; for (const a of pos) for (const b of neg) s += a > b ? 1 : a === b ? 0.5 : 0; return s / (pos.length * neg.length); }
+      const miaCfg = { flex: 32, n: 50, out: 'conf' }, miaCache = {};
+      function miaRun(seed) {
+        const key = [miaCfg.flex, miaCfg.n, seed].join('|');
+        if (!miaCache[key]) {
+          const pop = people(6000, seed), members = pop.slice(0, miaCfg.n), non = pop.slice(3000, 3000 + Math.max(miaCfg.n, 300)), test = pop.slice(5000, 6000);
+          const f = fit(members, features(400, miaCfg.flex, 3));
+          miaCache[key] = { f, members, non, test };
+        }
+        const R = miaCache[key], score = p => { const q = R.f(p.x), c = p.y ? q : 1 - q; return miaCfg.out === 'label' ? (c > 0.5 ? 1 : 0) : c; };
+        const accT = a => a.filter(p => (R.f(p.x) > 0.5 ? 1 : 0) === p.y).length / a.length;
+        return { ...R, train: accT(R.members), test: accT(R.test), auc: auc(R.members.map(score), R.non.map(score)), cm: R.members.map(p => { const q = R.f(p.x); return p.y ? q : 1 - q; }), cn: R.non.map(p => { const q = R.f(p.x); return p.y ? q : 1 - q; }) };
+      }
+      let miaId = 0;
+      function renderMia() {
+        const id = ++miaId, runs = []; let s = 1;
+        $('miaNote').textContent = 'Training…';
+        (function next() {
+          if (id !== miaId) return;
+          runs.push(miaRun(s)); if (s === 1) drawMia(runs[0]);
+          s++; if (s <= 3) { setTimeout(next, 0); return; }
+          const avg = k => runs.reduce((a, r) => a + r[k], 0) / runs.length, pc = v => Math.round(v * 100) + '%';
+          $('mTrain').textContent = pc(avg('train')); $('mTest').textContent = pc(avg('test')); $('mAuc').textContent = pc(avg('auc'));
+          $('mAuc').classList.toggle('bad', avg('auc') > 0.6);
+          const gap = avg('train') - avg('test');
+          $('miaNote').innerHTML = `Training accuracy is ${Math.round(gap * 100)} points above test accuracy. ` + (avg('auc') > 0.65 ? 'The model has memorized individuals, and the attacker can tell members apart well above chance.' : avg('auc') > 0.56 ? 'Some memorization: the attacker does a little better than guessing.' : 'Little memorization: the attacker is close to guessing.') +
+            (miaCfg.out === 'label' ? ' With labels only, the attacker can use just whether the answer was right.' : '');
+        })();
+      }
+      function drawMia(R) {
+        const cv = $('miaMap'), c = cv.getContext('2d'), W = cv.width, H = cv.height, lim = 3, X = v => (v + lim) / (2 * lim) * W, Y = v => H - (v + lim) / (2 * lim) * H;
+        c.clearRect(0, 0, W, H);
+        const cell = 6; for (let py = 0; py < H; py += cell) for (let px = 0; px < W; px += cell) { const x = [px / W * 2 * lim - lim, (H - py) / H * 2 * lim - lim], q = R.f(x); c.fillStyle = q > 0.5 ? `rgba(248,113,113,${0.12 + 0.3 * (q - 0.5)})` : `rgba(96,165,250,${0.12 + 0.3 * (0.5 - q)})`; c.fillRect(px, py, cell, cell); }
+        R.non.slice(0, 150).forEach(p => { c.beginPath(); c.arc(X(p.x[0]), Y(p.x[1]), 3.5, 0, 7); c.strokeStyle = p.y ? '#b91c1c' : '#1d4ed8'; c.lineWidth = 1.2; c.stroke(); });
+        R.members.forEach(p => { c.beginPath(); c.arc(X(p.x[0]), Y(p.x[1]), 4.5, 0, 7); c.fillStyle = p.y ? '#b91c1c' : '#1d4ed8'; c.fill(); c.strokeStyle = '#0f172a'; c.lineWidth = 1.5; c.stroke(); });
+        c.fillStyle = '#334155'; c.font = '11px Inter, system-ui, sans-serif'; c.fillText('measurement 1 →', W - 100, H - 6); c.fillText('↑ measurement 2', 6, 14);
+        // histogram of confidence in the true answer
+        const hc = $('miaHist'), h = hc.getContext('2d'), w2 = hc.width, h2 = hc.height, L = 40, B = 34, T = 22, nb = 10;
+        h.clearRect(0, 0, w2, h2);
+        const bins = arr => { const a = Array(nb).fill(0); arr.forEach(v => a[Math.min(nb - 1, Math.floor(v * nb))]++); return a.map(x => x / arr.length); };
+        const bm = bins(R.cm), bn = bins(R.cn), top = Math.max(...bm, ...bn) * 1.1, bw = (w2 - L - 10) / nb;
+        h.font = '11px Inter, system-ui, sans-serif'; h.fillStyle = '#64748b'; h.textAlign = 'center';
+        for (let i = 0; i <= nb; i += 2) h.fillText((i / nb).toFixed(1), L + i * bw, h2 - 18);
+        h.fillText("model's confidence in the true answer", (L + w2) / 2, h2 - 3);
+        for (let i = 0; i < nb; i++) {
+          const x = L + i * bw, Yv = v => T + (1 - v / top) * (h2 - T - B);
+          h.fillStyle = '#94a3b8'; h.fillRect(x + 2, Yv(bn[i]), bw / 2 - 3, h2 - B - Yv(bn[i]));
+          h.fillStyle = '#0f172a'; h.fillRect(x + bw / 2, Yv(bm[i]), bw / 2 - 3, h2 - B - Yv(bm[i]));
+        }
+        h.textAlign = 'left'; h.fillStyle = '#0f172a'; h.fillRect(L, 6, 10, 10); h.fillStyle = '#334155'; h.fillText('in the training data', L + 14, 15);
+        h.fillStyle = '#94a3b8'; h.fillRect(L + 140, 6, 10, 10); h.fillStyle = '#334155'; h.fillText('not in the training data', L + 154, 15);
+      }
+      [['flex', 'flex'], ['n', 'n'], ['out', 'out']].forEach(([a, k]) => document.querySelectorAll(`[data-${a}]`).forEach(b => b.addEventListener('click', () => {
+        miaCfg[k] = k === 'out' ? b.dataset[a] : +b.dataset[a]; document.querySelectorAll(`[data-${a}]`).forEach(o => o.setAttribute('aria-pressed', o === b)); renderMia();
+      })));
+      renderMia();
+    })();
+  </script>
+</body>
+</html>
