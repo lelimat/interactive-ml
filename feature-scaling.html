@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+    // When you add a page to a homepage category, add its file name (without .html) here too.
+    (function () {
+      var groups = {
+        'Regression': ['linear-regression', 'regularization', 'polynomial'],
+        'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+        'Clustering': ['k-means', 'hclustering', 'dbscan'],
+        'Generalization & Trade-offs': ['bias-variance-trade-off'],
+        'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+        'Regression Metrics': ['error-metrics', 'residual-analysis'],
+        'Hyperparameter Tuning': ['grid-search', 'random-search'],
+        'Feature Engineering': ['feature-scaling', 'categorical-encoding', 'missing-data'],
+        'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+        'Gradient Descent': ['gradient-descent', 'advanced-optimizers', 'loss-functions'],
+        'Deep Learning': ['backpropagation'],
+        'Getting Started': ['start-here'],
+        'Exercises': ['exercises']
+      };
+      var path = location.pathname;
+      var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+      var group = 'Other';
+      if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+      else if (page === '' || page === 'index') group = 'Homepage';
+      else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+      gtag('config', 'G-51FDLQBX48', { content_group: group });
+    })();
+  </script>
+  <title>Feature Scaling: Normalization vs Standardization | Interactive ML</title>
+  <meta name="description" content="See why feature scaling matters: compare no scaling, min-max normalization, standardization and robust scaling on k-nearest neighbours, logistic regression and a decision tree, with an outlier toggle." />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --path: #db2777;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    a.eyebrow:hover { color: var(--ink); border-color: #cbd5e1; }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap { padding: 18px; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    #plot { cursor: crosshair; touch-action: none; }
+    #plot.is3d { cursor: grab; }
+    #plot.dragging { cursor: grabbing; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #f1f5f9;
+    }
+    .seg button {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+    .seg button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .canvas-hint {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    select { padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .presets button {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+    .status .dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status b { display: block; }
+    .status span { color: var(--muted); font-size: 14px; }
+    .status.good .dot { background: var(--good); }
+    .status.warn .dot { background: var(--warn); }
+    .status.bad .dot { background: var(--bad); }
+    .status.run .dot { background: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .chart-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .chart-title small { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0 18px 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .params { margin-top: 22px; padding: 22px; }
+    .params-head h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+    .params-head p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 900px; }
+    .params-head p.aside-note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .aside-note a { color: var(--accent); font-weight: 700; }
+    .formula-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .params-grid figure {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+    .params-grid figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .params-grid figcaption small { color: var(--muted); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .formula {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p, .callout li {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 900px;
+    }
+    .callout ol { margin: 8px 0 0; padding-left: 22px; }
+    .callout li b { color: var(--ink); }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .footer-note a { color: var(--accent); }
+
+    @media (max-width: 920px) {
+      .app, .explain, .params-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    #plot { cursor: crosshair; }
+    .seg-wide { display: flex; }
+    .seg-wide button { flex: 1; }
+    .fits { display: grid; gap: 8px; }
+    .fit-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f8fafc;
+      font-size: 14px;
+    }
+    .fit-row.on { border-color: rgba(37, 99, 235, 0.4); background: #eff6ff; }
+    .fit-row b { display: block; }
+    .fit-row span:not(.swatch) { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .fit-row em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #deltaControl.dim { opacity: 0.55; }
+    .race-note { margin: 0; color: var(--muted); font-size: 12px; }
+    .params + .params { margin-top: 22px; }
+    .params-grid.two { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+    .side-notes { display: grid; gap: 12px; }
+    .side-notes p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .side-notes p b { color: var(--ink); }
+    .side-notes p.aside-note {
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .params-head a { color: var(--accent); font-weight: 700; }
+    @media (max-width: 920px) { .params-grid.two { grid-template-columns: 1fr; } }
+
+    .control-head.mt { margin-top: 12px; margin-bottom: 4px; }
+    .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--ink); cursor: pointer; }
+    .check input { accent-color: var(--accent); margin: 0; }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .metric { padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: #f8fafc; min-width: 0; }
+    .metric span { font-weight: 800; color: var(--accent); font-size: 13px; letter-spacing: 0.02em; }
+    .metric b { display: block; font-size: 24px; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; }
+    .metric small { color: var(--muted); font-size: 12px; line-height: 1.3; display: block; }
+    .metric.neg { border-color: rgba(220, 38, 38, 0.4); background: #fef2f2; }
+    .metric.neg b { color: var(--bad); }
+    .params-grid.two.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bars { display: grid; gap: 12px; margin: 8px 0 4px; }
+    .bar-row { display: grid; grid-template-columns: 116px 1fr 62px; gap: 10px; align-items: center; font-size: 14px; }
+    .bar-label { font-weight: 700; color: var(--ink); }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 22px; border-radius: 8px; background: #f1f5f9; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 8px; transition: width 0.15s; }
+    .bar-fill.grey { background: #94a3b8; }
+    .bar-fill.blue { background: #2563eb; }
+    .bar-fill.red { background: #dc2626; }
+    .stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: #f1f5f9; }
+    .stack i { display: block; height: 100%; background: #fca5a5; border-right: 1px solid #fff; transition: width 0.15s; }
+    .stack i.big { background: #ea580c; }
+    .fig-note { margin: 12px 0 0; color: var(--muted); line-height: 1.5; font-size: 14px; }
+    .fig-note b { color: var(--ink); }
+    .explain.four { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 1100px) { .explain.four { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 920px) { .explain.four, .params-grid.two.even { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .bar-row { grid-template-columns: 78px 1fr 48px; gap: 8px; font-size: 13px; } }
+
+    .check.inline { margin: 0; align-self: center; }
+    .sel-row { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sel-row b { color: var(--ink); }
+    .verdict { margin-top: 8px; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; color: #334155; border: 1px solid var(--line); background: #f8fafc; }
+    .verdict.good { background: #f0fdf4; border-color: rgba(22, 163, 74, 0.35); }
+    .verdict.warn { background: #fefce8; border-color: rgba(202, 138, 4, 0.35); }
+    .verdict.bad { background: #fef2f2; border-color: rgba(220, 38, 38, 0.35); }
+    .race-banner { padding: 11px 14px; border-radius: 14px; font-weight: 700; font-size: 14px; border: 1px solid var(--line); background: #f8fafc; }
+    .race-banner.rand { background: #eff6ff; border-color: rgba(37, 99, 235, 0.35); color: #1e3a8a; }
+    .race-banner.grid { background: #fff7ed; border-color: rgba(234, 88, 12, 0.35); color: #9a3412; }
+    .table-wrap { overflow-x: auto; margin-top: 14px; }
+    table.cost { border-collapse: collapse; width: 100%; max-width: 760px; font-size: 15px; font-variant-numeric: tabular-nums; }
+    table.cost th, table.cost td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    table.cost th { color: var(--muted); font-size: 13px; font-weight: 700; }
+    table.cost tr:last-child td { color: var(--bad); font-weight: 700; }
+    .fig-note a, .footer-note a, .mini-card a { color: var(--accent); }
+    .side-notes button { justify-self: start; }
+
+    .toolbar + .toolbar { margin-top: -6px; }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .mini-table th, .mini-table td { padding: 6px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+    .mini-table th:first-child { text-align: left; }
+    .mini-table tr:first-child th { color: var(--muted); font-weight: 700; }
+    table.cost th.on, table.cost td.on { background: #eff6ff; color: var(--ink); }
+    table.cost tr:last-child td { color: inherit; font-weight: 400; }
+    table.cost tr:last-child td.on { color: var(--ink); }
+    @media (max-width: 600px) { .toolbar .seg { display: flex; flex-wrap: wrap; max-width: 100%; } .toolbar .seg button { flex: 1 1 auto; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="eyebrow" href="index.html#preprocessing">← Interactive ML · Feature engineering</a>
+    <h1>Feature scaling: put features on the same footing</h1>
+    <p class="hero-copy">
+      Income is measured in tens of thousands of dollars; age in tens of years. Many models compare
+      features by their raw numbers, so the bigger numbers win. Scale the features and watch a
+      nearest-neighbour classifier, logistic regression and a decision tree react.
+    </p>
+  </header>
+
+  <main>
+    <section class="app">
+      <div class="card">
+        <div class="canvas-wrap">
+          <canvas id="plot" width="760" height="520" aria-label="Customers by income and age, with the k-nearest-neighbour decision regions"></canvas>
+          <p class="canvas-hint">Click a point to see its 5 nearest neighbours under the current scaling. Shading shows what a 5-nearest-neighbour model predicts.</p>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><span class="swatch" style="background:#2563eb"></span> Bought</div>
+          <div class="legend-item"><span class="swatch" style="background:#ea580c"></span> Didn't buy</div>
+          <div class="legend-item"><span class="swatch" style="background:#db2777"></span> Selected point and its nearest neighbours</div>
+        </div>
+        <div class="toolbar">
+          <div class="seg" role="group" aria-label="Scaling">
+            <button data-sc="none" aria-pressed="true">No scaling</button>
+            <button data-sc="minmax" aria-pressed="false">Min-max</button>
+            <button data-sc="std" aria-pressed="false">Standardize</button>
+            <button data-sc="robust" aria-pressed="false">Robust</button>
+          </div>
+        </div>
+        <div class="toolbar">
+          <label class="check inline"><input type="checkbox" id="sameScale" checked /> Draw both axes to the same scale (how distances see it)</label>
+          <label class="check inline"><input type="checkbox" id="outlier" /> Add one customer earning $2,000,000</label>
+        </div>
+      </div>
+
+      <aside class="card controls">
+        <div class="control">
+          <div class="control-head"><label id="scName">No scaling</label></div>
+          <p class="formula" id="scFormula"></p>
+          <p class="hint" id="scHint"></p>
+        </div>
+
+        <div class="fits" id="acc"></div>
+
+        <div class="control">
+          <div class="chart-title">The two features after scaling <small>computed on the training data</small></div>
+          <table class="mini-table" id="summary"></table>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>Which models care?</h2>
+        <p>Test accuracy for each model under each scaling (200 new customers the models never saw). Models that measure distances or take gradient steps care a lot. A decision tree only asks “is income above this threshold?”, and scaling never changes the order of the values, so it gets exactly the same answer every time.</p>
+      </div>
+      <div class="table-wrap"><table class="cost" id="matrix"></table></div>
+      <p class="fig-note">Logistic regression is trained with plain <a href="gradient-descent.html">gradient descent</a> (learning rate 0.5, 300 steps). With raw dollars, the income weight's gradient is thousands of times bigger than the age weight's, so no single learning rate suits both.</p>
+    </section>
+
+    <section class="explain four">
+      <article class="mini-card">
+        <h2>Min-max (normalization)</h2>
+        <p>Squeeze every feature into the range 0 to 1. Simple and keeps the shape, but one extreme value sets the range for everyone else.</p>
+        <p class="formula">(x − min) / (max − min)</p>
+      </article>
+      <article class="mini-card">
+        <h2>Standardize (z-score)</h2>
+        <p>Shift to mean 0 and divide by the standard deviation. The most common default; values are “how many standard deviations from average”.</p>
+        <p class="formula">(x − mean) / SD</p>
+      </article>
+      <article class="mini-card">
+        <h2>Robust</h2>
+        <p>Use the median and the interquartile range (middle 50%) instead. A few extreme values barely move either, so the rest of the data keeps its spread.</p>
+        <p class="formula">(x − median) / IQR</p>
+      </article>
+      <article class="mini-card">
+        <h2>Fit on training data only</h2>
+        <p>Compute the min, mean or median from the training data, then apply those same numbers to new data. Computing them on the test data leaks information into your evaluation.</p>
+      </article>
+    </section>
+
+    <section class="callout">
+      <h2>Try these experiments</h2>
+      <ol>
+        <li><b>Start with no scaling.</b> On the same scale, age spans 50 units next to income's 130,000, so every customer sits on a line and the neighbours are picked by income alone.</li>
+        <li><b>Switch to Min-max or Standardize.</b> The shading turns into a diagonal boundary that uses both features, and kNN accuracy jumps.</li>
+        <li><b>Add the $2,000,000 customer with Min-max.</b> Everyone else's income is squeezed into the bottom 7% of the range, and accuracy drops. Robust scaling shrugs it off.</li>
+        <li><b>Untick “same scale”.</b> Stretching the axes makes the raw data look fine, which is exactly why the problem is easy to miss.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">Matters for kNN, SVM, PCA, neural nets</span>
+        <span class="pill">Speeds up gradient descent</span>
+        <span class="pill">Trees don't care</span>
+        <span class="pill">Outliers break min-max</span>
+        <span class="pill">Fit the scaler on training data</span>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: the data is simulated: 160 training customers and 200 test customers, where buying depends on both
+      income and age. Every accuracy on this page is computed in your browser. See <a href="knn.html">k-nearest neighbours</a>
+      and <a href="decision-tree.html">decision trees</a> for the models themselves.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      // ---------- Data: buying depends on both income and age ----------
+      function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+      function gauss(r) { const u = Math.max(r(), 1e-12), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+      function makeData(seed, n) {
+        const r = rng(seed), out = [];
+        for (let i = 0; i < n; i++) {
+          const inc = 20000 + 130000 * r(), age = 20 + 50 * r();
+          const s = (age - 44) / 12 - (inc - 85000) / 30000 + gauss(r) * 0.5;
+          out.push({ x: [inc, age], y: s < 0 ? 1 : 0 });
+        }
+        return out;
+      }
+      const TRAIN0 = makeData(1, 160), TEST = makeData(2, 200);
+      const OUTLIER = { x: [2000000, 45], y: 0, outlier: true };
+      const K = 5;
+
+      const plot = document.getElementById('plot'), ctx = plot.getContext('2d');
+      const W = plot.width, H = plot.height, PAD = { l: 64, r: 18, t: 16, b: 46 };
+      const sameScale = document.getElementById('sameScale'), outlierIn = document.getElementById('outlier');
+      let scaling = 'none', selIdx = 7;
+
+      const train = () => outlierIn.checked ? [...TRAIN0, OUTLIER] : TRAIN0;
+
+      // ---------- Scalers (fitted on the training data) ----------
+      function fitScaler(kind, data) {
+        const st = [0, 1].map(j => {
+          const v = data.map(p => p.x[j]), s = v.slice().sort((a, b) => a - b), n = v.length;
+          const mean = v.reduce((a, b) => a + b, 0) / n, sd = Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / n);
+          const q = f => s[Math.floor(f * (n - 1))];
+          return { min: s[0], max: s[n - 1], mean, sd, med: q(0.5), iqr: q(0.75) - q(0.25) };
+        });
+        const f = x => x.map((v, j) => {
+          const s = st[j];
+          if (kind === 'minmax') return (v - s.min) / (s.max - s.min);
+          if (kind === 'std') return (v - s.mean) / s.sd;
+          if (kind === 'robust') return (v - s.med) / s.iqr;
+          return v;
+        });
+        return f;
+      }
+
+      // ---------- Models ----------
+      function knnPredict(tr, q) {
+        const best = [];
+        for (const p of tr) {
+          const d = (p.z[0] - q[0]) ** 2 + (p.z[1] - q[1]) ** 2;
+          if (best.length < K || d < best[best.length - 1].d) {
+            best.push({ d, p }); best.sort((a, b) => a.d - b.d); if (best.length > K) best.pop();
+          }
+        }
+        return { y: best.reduce((a, b) => a + b.p.y, 0) > K / 2 ? 1 : 0, nb: best.map(b => b.p) };
+      }
+      function logreg(tr) {
+        let w0 = 0, w1 = 0, b = 0;
+        const lr = 0.5, n = tr.length;
+        for (let t = 0; t < 300; t++) {
+          let g0 = 0, g1 = 0, gb = 0;
+          for (const p of tr) { const s = 1 / (1 + Math.exp(-(w0 * p.z[0] + w1 * p.z[1] + b))); g0 += (s - p.y) * p.z[0]; g1 += (s - p.y) * p.z[1]; gb += s - p.y; }
+          w0 -= lr * g0 / n; w1 -= lr * g1 / n; b -= lr * gb / n;
+        }
+        return q => (w0 * q[0] + w1 * q[1] + b > 0 ? 1 : 0);
+      }
+      function tree(tr, depth = 3) {
+        const gini = rows => { const n = rows.length; if (!n) return 0; const p = rows.reduce((a, r) => a + r.y, 0) / n; return 2 * p * (1 - p); };
+        const leaf = rows => ({ leaf: true, y: rows.reduce((a, r) => a + r.y, 0) * 2 >= rows.length ? 1 : 0 });
+        function grow(rows, d) {
+          if (d === 0 || rows.length < 6 || gini(rows) === 0) return leaf(rows);
+          let best = null;
+          for (const j of [0, 1]) {
+            const vals = [...new Set(rows.map(r => r.z[j]))].sort((a, b) => a - b);
+            for (let i = 1; i < vals.length; i++) {
+              const th = (vals[i - 1] + vals[i]) / 2, L = rows.filter(r => r.z[j] <= th), R = rows.filter(r => r.z[j] > th);
+              const score = (L.length * gini(L) + R.length * gini(R)) / rows.length;
+              if (!best || score < best.score - 1e-12) best = { score, j, th, L, R };
+            }
+          }
+          if (!best) return leaf(rows);
+          return { j: best.j, th: best.th, l: grow(best.L, d - 1), r: grow(best.R, d - 1) };
+        }
+        const root = grow(tr, depth);
+        return q => { let n = root; while (!n.leaf) n = q[n.j] <= n.th ? n.l : n.r; return n.y; };
+      }
+      function evaluate(kind) {
+        const tr0 = train(), f = fitScaler(kind, tr0);
+        const tr = tr0.map(p => ({ ...p, z: f(p.x) })), te = TEST.map(p => ({ ...p, z: f(p.x) }));
+        const acc = pred => te.filter(p => pred(p.z) === p.y).length / te.length;
+        return { f, tr, knn: acc(q => knnPredict(tr, q).y), lr: acc(logreg(tr)), tree: acc(tree(tr)) };
+      }
+
+      // ---------- Drawing ----------
+      let view = null;
+      function computeView(tr) {
+        const pts = tr.filter(p => !p.outlier);
+        const bx = [Math.min(...pts.map(p => p.z[0])), Math.max(...pts.map(p => p.z[0]))];
+        const by = [Math.min(...pts.map(p => p.z[1])), Math.max(...pts.map(p => p.z[1]))];
+        const pw = W - PAD.l - PAD.r, ph = H - PAD.t - PAD.b;
+        let sx = pw / ((bx[1] - bx[0]) * 1.06), sy = ph / ((by[1] - by[0]) * 1.06);
+        if (sameScale.checked) sx = sy = Math.min(sx, sy);
+        const cx = (bx[0] + bx[1]) / 2, cy = (by[0] + by[1]) / 2;
+        return {
+          sx, sy, X: v => PAD.l + pw / 2 + (v - cx) * sx, Y: v => PAD.t + ph / 2 - (v - cy) * sy,
+          iX: px => cx + (px - PAD.l - pw / 2) / sx, iY: py => cy - (py - PAD.t - ph / 2) / sy
+        };
+      }
+      function ticks(a, b) {
+        const span = b - a, step0 = Math.pow(10, Math.floor(Math.log10(span / 4)));
+        const step = [1, 2, 5, 10].map(m => m * step0).find(s => span / s <= 6);
+        const out = []; for (let t = Math.ceil(a / step) * step; t <= b + 1e-9 * Math.abs(step); t += step) out.push(+t.toPrecision(10));
+        return out;
+      }
+      const fmtTick = v => Math.abs(v) >= 10000 ? (v / 1000).toLocaleString() + 'k' : +v.toPrecision(3) + '';
+
+      function draw(E) {
+        const { tr } = E;
+        view = computeView(tr);
+        const { X, Y, iX, iY } = view;
+        ctx.clearRect(0, 0, W, H);
+        const x0 = PAD.l, x1 = W - PAD.r, y0 = PAD.t, y1 = H - PAD.b;
+        // decision regions of 5-NN
+        const cell = 6;
+        for (let py = y0; py < y1; py += cell) for (let px = x0; px < x1; px += cell) {
+          const y = knnPredict(tr, [iX(px + cell / 2), iY(py + cell / 2)]).y;
+          ctx.fillStyle = y ? 'rgba(37, 99, 235, 0.12)' : 'rgba(234, 88, 12, 0.12)';
+          ctx.fillRect(px, py, cell, cell);
+        }
+        // axes
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, x1 - x0 - 1, y1 - y0 - 1);
+        ctx.font = '12px Inter, system-ui, sans-serif'; ctx.fillStyle = '#64748b';
+        ctx.textAlign = 'center';
+        ticks(iX(x0), iX(x1)).forEach(t => { const px = X(t); if (px < x0 || px > x1) return; ctx.fillText(fmtTick(t), px, y1 + 16); });
+        ctx.fillText(scaling === 'none' ? 'income ($)' : 'income (scaled)', (x0 + x1) / 2, H - 8);
+        ctx.textAlign = 'right';
+        const yt = ticks(iY(y1), iY(y0)).filter(t => Y(t) >= y0 && Y(t) <= y1);
+        (yt.length > 8 ? yt.filter((_, i) => i % Math.ceil(yt.length / 8) === 0) : yt).forEach(t => ctx.fillText(fmtTick(t), x0 - 8, Y(t) + 4));
+        ctx.save(); ctx.translate(16, (y0 + y1) / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center';
+        ctx.fillText(scaling === 'none' ? 'age (years)' : 'age (scaled)', 0, 0); ctx.restore();
+        ctx.textAlign = 'left';
+
+        ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip();
+        // selected point's neighbours
+        const sel = tr[Math.min(selIdx, tr.length - 1)];
+        const nb = knnPredict(tr.filter(p => p !== sel), sel.z).nb;
+        ctx.strokeStyle = 'rgba(219, 39, 119, 0.7)'; ctx.lineWidth = 2;
+        nb.forEach(p => { ctx.beginPath(); ctx.moveTo(X(sel.z[0]), Y(sel.z[1])); ctx.lineTo(X(p.z[0]), Y(p.z[1])); ctx.stroke(); });
+        tr.forEach(p => {
+          if (p.outlier) return;
+          ctx.beginPath(); ctx.arc(X(p.z[0]), Y(p.z[1]), 4.5, 0, 7);
+          ctx.fillStyle = p.y ? '#2563eb' : '#ea580c'; ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke();
+        });
+        nb.forEach(p => { ctx.beginPath(); ctx.arc(X(p.z[0]), Y(p.z[1]), 7.5, 0, 7); ctx.strokeStyle = '#db2777'; ctx.lineWidth = 2; ctx.stroke(); });
+        ctx.beginPath(); ctx.arc(X(sel.z[0]), Y(sel.z[1]), 8, 0, 7); ctx.fillStyle = '#db2777'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.restore();
+
+        // the outlier sits far off to the right: mark it at the edge
+        if (outlierIn.checked) {
+          const o = tr.find(p => p.outlier);
+          ctx.fillStyle = '#dc2626'; ctx.font = '700 12px Inter, system-ui, sans-serif'; ctx.textAlign = 'right';
+          const yy = Math.max(y0 + 14, Math.min(y1 - 6, Y(o.z[1])));
+          ctx.fillText(`$2,000,000 customer is off the chart at ${fmtTick(o.z[0])} →`, x1 - 8, yy - 6);
+          ctx.textAlign = 'left';
+        }
+        if (sameScale.checked && view.sy * (Math.max(...tr.map(p => p.z[1])) - Math.min(...tr.map(p => p.z[1]))) < 20) {
+          ctx.fillStyle = '#0f172a'; ctx.font = '600 14px Inter, system-ui, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('On the same scale, age (≈50 years) is tiny next to income (≈130,000 dollars).', (x0 + x1) / 2, y0 + 40);
+          ctx.fillText('Every customer sits on one line, and distances depend on income alone.', (x0 + x1) / 2, y0 + 62);
+          ctx.textAlign = 'left';
+        }
+      }
+
+      // ---------- Panels ----------
+      const INFO = {
+        none: ['No scaling', 'x', 'Features keep their original units: dollars and years.'],
+        minmax: ['Min-max scaling', '(x − min) / (max − min)', 'Every feature runs from 0 to 1 on the training data.'],
+        std: ['Standardization', '(x − mean) / SD', 'Every feature has mean 0 and standard deviation 1 on the training data.'],
+        robust: ['Robust scaling', '(x − median) / IQR', 'Centred on the median and divided by the spread of the middle 50%.']
+      };
+      const pct = v => Math.round(v * 1000) / 10 + '%';
+      let cache = {};
+      function all() {
+        const key = outlierIn.checked ? 'o' : 'n';
+        if (!cache[key]) cache[key] = Object.fromEntries(['none', 'minmax', 'std', 'robust'].map(k => [k, evaluate(k)]));
+        return cache[key];
+      }
+      function render() {
+        const A = all(), E = A[scaling];
+        draw(E);
+        const [name, formula, hint] = INFO[scaling];
+        document.getElementById('scName').textContent = name;
+        document.getElementById('scFormula').textContent = formula;
+        document.getElementById('scHint').textContent = hint;
+        const rows = [['k-nearest neighbours (k = 5)', E.knn, '#2563eb'], ['Logistic regression', E.lr, '#7c3aed'], ['Decision tree (depth 3)', E.tree, '#059669']];
+        document.getElementById('acc').innerHTML = rows.map(([n, a, c]) => `<div class="fit-row"><span class="swatch" style="background:${c}"></span><div><b>${n}</b><span>test accuracy</span></div><em>${pct(a)}</em></div>`).join('');
+        const st = [0, 1].map(j => { const v = E.tr.map(p => p.z[j]), n = v.length, m = v.reduce((a, b) => a + b, 0) / n; return [Math.min(...v), Math.max(...v), m, Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / n)]; });
+        const f = v => Math.abs(v) >= 1000 ? Math.round(v).toLocaleString() : +v.toFixed(2) + '';
+        document.getElementById('summary').innerHTML = '<tr><th></th><th>min</th><th>max</th><th>mean</th><th>SD</th></tr>' +
+          ['Income', 'Age'].map((n, j) => `<tr><th>${n}</th>${st[j].map(v => `<td>${f(v)}</td>`).join('')}</tr>`).join('');
+        const cols = ['none', 'minmax', 'std', 'robust'], label = { none: 'No scaling', minmax: 'Min-max', std: 'Standardize', robust: 'Robust' };
+        document.getElementById('matrix').innerHTML = `<thead><tr><th>Model</th>${cols.map(c => `<th class="${c === scaling ? 'on' : ''}">${label[c]}</th>`).join('')}</tr></thead><tbody>` +
+          [['k-nearest neighbours', 'knn'], ['Logistic regression', 'lr'], ['Decision tree', 'tree']].map(([n, k]) =>
+            `<tr><td>${n}</td>${cols.map(c => `<td class="${c === scaling ? 'on' : ''}">${pct(A[c][k])}</td>`).join('')}</tr>`).join('') + '</tbody>';
+      }
+
+      document.querySelectorAll('[data-sc]').forEach(b => b.addEventListener('click', () => {
+        scaling = b.dataset.sc;
+        document.querySelectorAll('[data-sc]').forEach(o => o.setAttribute('aria-pressed', o === b));
+        render();
+      }));
+      sameScale.addEventListener('change', render);
+      outlierIn.addEventListener('change', render);
+      plot.addEventListener('pointerdown', e => {
+        const r = plot.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width, py = (e.clientY - r.top) * H / r.height;
+        const tr = all()[scaling].tr;
+        let best = -1, bd = 400;
+        tr.forEach((p, i) => { if (p.outlier) return; const d = (view.X(p.z[0]) - px) ** 2 + (view.Y(p.z[1]) - py) ** 2; if (d < bd) { bd = d; best = i; } });
+        if (best >= 0) { selIdx = best; render(); }
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="https://lelima.ai/wp-content/uploads/2024/03/cropped-favicon-ll-32x32.png" sizes="32x32">
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-51FDLQBX48"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    // content_group lets GA4 compare the homepage categories; each page is still reported by its own path.
+    // When you add a page to a homepage category, add its file name (without .html) here too.
+    (function () {
+      var groups = {
+        'Regression': ['linear-regression', 'regularization', 'polynomial'],
+        'Classification': ['logistic-regression', 'knn', 'neural-network', 'decision-tree', 'svm', 'naive-bayes'],
+        'Clustering': ['k-means', 'hclustering', 'dbscan'],
+        'Generalization & Trade-offs': ['bias-variance-trade-off'],
+        'Classification Metrics': ['metrics', 'roc-curve', 'precision-recall-curve'],
+        'Regression Metrics': ['error-metrics', 'residual-analysis'],
+        'Hyperparameter Tuning': ['grid-search', 'random-search'],
+        'Feature Engineering': ['feature-scaling', 'categorical-encoding', 'missing-data'],
+        'Cross-Validation': ['k-fold-cross-validation', 'learning-curves'],
+        'Gradient Descent': ['gradient-descent', 'advanced-optimizers', 'loss-functions'],
+        'Deep Learning': ['backpropagation'],
+        'Getting Started': ['start-here'],
+        'Exercises': ['exercises']
+      };
+      var path = location.pathname;
+      var page = path.replace(/^.*\//, '').replace(/\.html$/, '');
+      var group = 'Other';
+      if (/\/realtime-ml\//.test(path)) group = 'From Offline to Real-Time ML';
+      else if (page === '' || page === 'index') group = 'Homepage';
+      else for (var g in groups) if (groups[g].indexOf(page) !== -1) { group = g; break; }
+      gtag('config', 'G-51FDLQBX48', { content_group: group });
+    })();
+  </script>
+  <title>Encoding Categorical Data: Label, One-Hot and Target Encoding | Interactive ML</title>
+  <meta name="description" content="Compare label, one-hot and target encoding on a real regression. See why label encoding imposes a false order, how one-hot grows with categories, and how naive target encoding leaks." />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --path: #db2777;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    a.eyebrow:hover { color: var(--ink); border-color: #cbd5e1; }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap { padding: 18px; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    #plot { cursor: crosshair; touch-action: none; }
+    #plot.is3d { cursor: grab; }
+    #plot.dragging { cursor: grabbing; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #f1f5f9;
+    }
+    .seg button {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+    .seg button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .canvas-hint {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    select { padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .presets button {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+    .status .dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status b { display: block; }
+    .status span { color: var(--muted); font-size: 14px; }
+    .status.good .dot { background: var(--good); }
+    .status.warn .dot { background: var(--warn); }
+    .status.bad .dot { background: var(--bad); }
+    .status.run .dot { background: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .chart-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .chart-title small { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0 18px 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .params { margin-top: 22px; padding: 22px; }
+    .params-head h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+    .params-head p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 900px; }
+    .params-head p.aside-note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .aside-note a { color: var(--accent); font-weight: 700; }
+    .formula-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .params-grid figure {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+    .params-grid figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .params-grid figcaption small { color: var(--muted); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .formula {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p, .callout li {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 900px;
+    }
+    .callout ol { margin: 8px 0 0; padding-left: 22px; }
+    .callout li b { color: var(--ink); }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .footer-note a { color: var(--accent); }
+
+    @media (max-width: 920px) {
+      .app, .explain, .params-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    #plot { cursor: crosshair; }
+    .seg-wide { display: flex; }
+    .seg-wide button { flex: 1; }
+    .fits { display: grid; gap: 8px; }
+    .fit-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f8fafc;
+      font-size: 14px;
+    }
+    .fit-row.on { border-color: rgba(37, 99, 235, 0.4); background: #eff6ff; }
+    .fit-row b { display: block; }
+    .fit-row span:not(.swatch) { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .fit-row em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #deltaControl.dim { opacity: 0.55; }
+    .race-note { margin: 0; color: var(--muted); font-size: 12px; }
+    .params + .params { margin-top: 22px; }
+    .params-grid.two { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+    .side-notes { display: grid; gap: 12px; }
+    .side-notes p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .side-notes p b { color: var(--ink); }
+    .side-notes p.aside-note {
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .params-head a { color: var(--accent); font-weight: 700; }
+    @media (max-width: 920px) { .params-grid.two { grid-template-columns: 1fr; } }
+
+    .control-head.mt { margin-top: 12px; margin-bottom: 4px; }
+    .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--ink); cursor: pointer; }
+    .check input { accent-color: var(--accent); margin: 0; }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .metric { padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: #f8fafc; min-width: 0; }
+    .metric span { font-weight: 800; color: var(--accent); font-size: 13px; letter-spacing: 0.02em; }
+    .metric b { display: block; font-size: 24px; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; }
+    .metric small { color: var(--muted); font-size: 12px; line-height: 1.3; display: block; }
+    .metric.neg { border-color: rgba(220, 38, 38, 0.4); background: #fef2f2; }
+    .metric.neg b { color: var(--bad); }
+    .params-grid.two.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bars { display: grid; gap: 12px; margin: 8px 0 4px; }
+    .bar-row { display: grid; grid-template-columns: 116px 1fr 62px; gap: 10px; align-items: center; font-size: 14px; }
+    .bar-label { font-weight: 700; color: var(--ink); }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 22px; border-radius: 8px; background: #f1f5f9; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 8px; transition: width 0.15s; }
+    .bar-fill.grey { background: #94a3b8; }
+    .bar-fill.blue { background: #2563eb; }
+    .bar-fill.red { background: #dc2626; }
+    .stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: #f1f5f9; }
+    .stack i { display: block; height: 100%; background: #fca5a5; border-right: 1px solid #fff; transition: width 0.15s; }
+    .stack i.big { background: #ea580c; }
+    .fig-note { margin: 12px 0 0; color: var(--muted); line-height: 1.5; font-size: 14px; }
+    .fig-note b { color: var(--ink); }
+    .explain.four { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 1100px) { .explain.four { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 920px) { .explain.four, .params-grid.two.even { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .bar-row { grid-template-columns: 78px 1fr 48px; gap: 8px; font-size: 13px; } }
+
+    .check.inline { margin: 0; align-self: center; }
+    .sel-row { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sel-row b { color: var(--ink); }
+    .verdict { margin-top: 8px; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; color: #334155; border: 1px solid var(--line); background: #f8fafc; }
+    .verdict.good { background: #f0fdf4; border-color: rgba(22, 163, 74, 0.35); }
+    .verdict.warn { background: #fefce8; border-color: rgba(202, 138, 4, 0.35); }
+    .verdict.bad { background: #fef2f2; border-color: rgba(220, 38, 38, 0.35); }
+    .race-banner { padding: 11px 14px; border-radius: 14px; font-weight: 700; font-size: 14px; border: 1px solid var(--line); background: #f8fafc; }
+    .race-banner.rand { background: #eff6ff; border-color: rgba(37, 99, 235, 0.35); color: #1e3a8a; }
+    .race-banner.grid { background: #fff7ed; border-color: rgba(234, 88, 12, 0.35); color: #9a3412; }
+    .table-wrap { overflow-x: auto; margin-top: 14px; }
+    table.cost { border-collapse: collapse; width: 100%; max-width: 760px; font-size: 15px; font-variant-numeric: tabular-nums; }
+    table.cost th, table.cost td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    table.cost th { color: var(--muted); font-size: 13px; font-weight: 700; }
+    table.cost tr:last-child td { color: var(--bad); font-weight: 700; }
+    .fig-note a, .footer-note a, .mini-card a { color: var(--accent); }
+    .side-notes button { justify-self: start; }
+
+    .toolbar + .toolbar { margin-top: -6px; }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .mini-table th, .mini-table td { padding: 6px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+    .mini-table th:first-child { text-align: left; }
+    .mini-table tr:first-child th { color: var(--muted); font-weight: 700; }
+    table.cost th.on, table.cost td.on { background: #eff6ff; color: var(--ink); }
+    table.cost tr:last-child td { color: inherit; font-weight: 400; }
+    table.cost tr:last-child td.on { color: var(--ink); }
+
+    .table-wrap.tight { margin-top: 0; }
+    .mini-table td.hot { color: var(--accent); font-weight: 800; }
+    .mini-table th { white-space: nowrap; }
+    table.cost tr.on td { background: #eff6ff; }
+    table.cost .swatch { display: inline-block; vertical-align: -1px; margin-right: 6px; }
+    .warn-text { color: var(--bad); }
+    button:disabled { opacity: 0.45; cursor: default; }
+    @media (max-width: 600px) { .toolbar .seg { display: flex; flex-wrap: wrap; max-width: 100%; } .toolbar .seg button { flex: 1 1 auto; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="eyebrow" href="index.html#preprocessing">← Interactive ML · Feature engineering</a>
+    <h1>Encoding categorical data: turning words into numbers</h1>
+    <p class="hero-copy">
+      Models need numbers, but many features are categories: a neighbourhood, a colour, a product type.
+      How you turn them into numbers changes what the model can learn. Predict flat rents from the
+      neighbourhood and the size, and compare <b>label</b>, <b>one-hot</b> and <b>target</b> encoding.
+    </p>
+  </header>
+
+  <main>
+    <section class="app">
+      <div class="card">
+        <div class="canvas-wrap">
+          <canvas id="plot" width="760" height="460" aria-label="True and predicted rent for each neighbourhood"></canvas>
+          <p class="canvas-hint">Rent for a 75 m² flat in each neighbourhood: the true value (grey ring) and what the model predicts (coloured dot). The grey bars at the bottom show how many training flats each neighbourhood has.</p>
+        </div>
+        <div class="toolbar">
+          <div class="seg" role="group" aria-label="Encoding">
+            <button data-enc="label" aria-pressed="true">Label</button>
+            <button data-enc="onehot" aria-pressed="false">One-hot</button>
+            <button data-enc="tnaive" aria-pressed="false">Target (naive)</button>
+            <button data-enc="toof" aria-pressed="false">Target (out-of-fold)</button>
+          </div>
+          <button id="shuffle">Shuffle the label order</button>
+        </div>
+      </div>
+
+      <aside class="card controls">
+        <div class="control">
+          <div class="control-head"><label for="k">Number of neighbourhoods</label><span class="value" id="kVal"></span></div>
+          <input id="k" type="range" min="3" max="60" step="1" value="6" />
+          <p class="hint">200 training flats are shared among them, so more neighbourhoods means fewer flats each. Some neighbourhoods are much rarer than others.</p>
+        </div>
+
+        <div class="control">
+          <div class="control-head"><label id="encName"></label></div>
+          <p class="hint" id="encHint"></p>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric"><span>Columns</span><b id="cols">–</b><small>numbers the model gets for the neighbourhood</small></div>
+          <div class="metric"><span>Test error</span><b id="testE">–</b><small id="trainE">RMSE in €</small></div>
+        </div>
+
+        <div class="control">
+          <div class="chart-title">What the model sees <small>the first rows of the training data, encoded</small></div>
+          <div class="table-wrap tight"><table class="mini-table" id="preview"></table></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>All four encodings on the same data</h2>
+        <p>Each one feeds the same linear regression (rent from size plus the encoded neighbourhood). Error is the root mean squared error in euros, on 200 training flats and on 2,000 new ones. The noise in the data alone gives about €120, so nothing can do better than that.</p>
+      </div>
+      <div class="table-wrap"><table class="cost" id="matrix"></table></div>
+      <p class="fig-note" id="matrixNote"></p>
+    </section>
+
+    <section class="explain four">
+      <article class="mini-card">
+        <h2>Label encoding</h2>
+        <p>Number the categories 1, 2, 3 … A linear model then treats them as a ruler: neighbourhood 4 must sit between 3 and 5. Fine for ordered categories like small / medium / large, wrong for names.</p>
+      </article>
+      <article class="mini-card">
+        <h2>One-hot encoding</h2>
+        <p>One 0-or-1 column per category (minus one, which becomes the baseline). Each neighbourhood gets its own weight, but the number of columns grows with the number of categories.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Target encoding</h2>
+        <p>Replace each category with the average target for that category, here the average rent. One column, however many categories. Rare categories are pulled toward the overall average (smoothing).</p>
+      </article>
+      <article class="mini-card">
+        <h2>The leak in target encoding</h2>
+        <p>If a flat's own rent is part of its neighbourhood's average, the feature quietly contains the answer. Computing each average from the other folds only (<a href="k-fold-cross-validation.html">out-of-fold</a>) removes the leak.</p>
+      </article>
+    </section>
+
+    <section class="callout">
+      <h2>Try these experiments</h2>
+      <ol>
+        <li><b>Label encoding:</b> the predictions fall on a straight line through the neighbourhoods. Press <b>Shuffle the label order</b>: same data, new numbers, different predictions.</li>
+        <li><b>One-hot:</b> each neighbourhood gets its own prediction, close to the truth, and the error drops toward the €120 floor.</li>
+        <li><b>Slide to 60 neighbourhoods</b> and compare the target encodings. The naive one looks great on the training data but much worse on new flats: that gap is the leak. The out-of-fold version's training error is honest.</li>
+        <li><b>Watch the columns count.</b> At 60 neighbourhoods one-hot needs 59 columns; target encoding still needs one. That matters for very large category sets, such as postcodes or product IDs.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">Label: only for ordered categories</span>
+        <span class="pill">One-hot: the safe default</span>
+        <span class="pill">Target: compact, but leaks if done naively</span>
+        <span class="pill">Rare categories need care</span>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: the data is simulated. Rent = €600 + €12 per m² + a neighbourhood effect + noise, with 200 training and
+      2,000 test flats; all errors are computed in your browser. One-hot uses a tiny ridge penalty so rare neighbourhoods
+      don't make the regression unstable. Tree-based models handle label-encoded categories better than linear ones, because
+      they can split the numbers anywhere; see <a href="decision-tree.html">decision trees</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+      function gauss(r) { const u = Math.max(r(), 1e-12), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+      function solve(A, b) {
+        const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+        for (let c = 0; c < n; c++) {
+          let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+          [M[c], M[p]] = [M[p], M[c]];
+          for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let q = c; q <= n; q++) M[r][q] -= f * M[c][q]; }
+        }
+        return M.map((r, i) => r[n] / r[i]);
+      }
+      function ols(X, y, ridge) {
+        const d = X[0].length, A = [...Array(d)].map(() => Array(d).fill(0)), b = Array(d).fill(0);
+        X.forEach((x, i) => { for (let a = 0; a < d; a++) { b[a] += x[a] * y[i]; for (let c = 0; c < d; c++) A[a][c] += x[a] * x[c]; } });
+        for (let a = 2; a < d; a++) A[a][a] += ridge;
+        return solve(A, b);
+      }
+      const dot = (x, w) => x.reduce((a, v, i) => a + v * w[i], 0);
+
+      const NAMES = ['Riverside', 'Old Town', 'Harbour', 'Hillcrest', 'Midtown', 'Parkview', 'Lakeside', 'Westend', 'Northgate', 'Southfield', 'Eastbrook', 'Greenway',
+        'Ashford', 'Bayview', 'Cedar Hill', 'Docklands', 'Elmwood', 'Fairview', 'Glenwood', 'Highbury', 'Ironbridge', 'Juniper', 'Kingsway', 'Linden'];
+      const nameOf = c => NAMES[c] || 'District ' + (c + 1);
+      const EFF = (function () { const r = rng(5); return [...Array(60)].map(() => gauss(r) * 250); })();
+      const truth = (c, area) => 600 + 12 * area + EFF[c];
+
+      function sample(k, n, seed) {
+        const r = rng(seed), out = [];
+        for (let i = 0; i < n; i++) { const c = Math.floor(Math.pow(r(), 1.6) * k), area = 30 + 90 * r(); out.push({ c, area, y: truth(c, area) + gauss(r) * 120 }); }
+        return out;
+      }
+
+      const plot = document.getElementById('plot'), ctx = plot.getContext('2d');
+      const W = plot.width, H = plot.height, PAD = { l: 64, r: 16, t: 16, b: 96 };
+      const kIn = document.getElementById('k');
+      let enc = 'label', order = null, shuffleSeed = 0;
+      const COL = { label: '#dc2626', onehot: '#2563eb', tnaive: '#ea580c', toof: '#059669' };
+      const NAME = { label: 'Label encoding', onehot: 'One-hot encoding', tnaive: 'Target encoding (naive)', toof: 'Target encoding (out-of-fold, smoothed)' };
+      const HINT = {
+        label: 'Each neighbourhood becomes one number: its position in alphabetical order (or a shuffled order). The model fits one weight to that number.',
+        onehot: 'One column per neighbourhood except the first. Each column is 1 for flats in that neighbourhood and 0 otherwise.',
+        tnaive: 'Each neighbourhood becomes the average rent of its training flats, including the flat being encoded.',
+        toof: 'Each training flat gets the average rent of its neighbourhood computed from the other 4 folds, pulled toward the overall average when there are few flats (smoothing m = 10).'
+      };
+
+      function fitAll(k) {
+        const tr = sample(k, 200, 6), te = sample(k, 2000, 7);
+        const rank = order;                                   // rank[c] = position used by label encoding
+        const gm = tr.reduce((a, r) => a + r.y, 0) / tr.length;
+        const stats = rows => { const s = Array(k).fill(0), n = Array(k).fill(0); rows.forEach(r => { s[r.c] += r.y; n[r.c]++; }); return [s, n]; };
+        const [S, N] = stats(tr), m = 10;
+        const smooth = (s, n) => (s + m * gm) / (n + m);
+        const oof = tr.map((r, i) => { const [s, n] = stats(tr.filter((_, j) => j % 5 !== i % 5)); return smooth(s[r.c], n[r.c]); });
+        const rmse = (p, d) => Math.sqrt(d.reduce((a, r, i) => a + (r.y - p[i]) ** 2, 0) / d.length);
+        const out = {};
+        const fitWith = (key, fTrain, fNew, ridge, cols) => {
+          const X = tr.map(fTrain), w = ols(X, tr.map(r => r.y), ridge);
+          const pred = (c, area) => dot(fNew({ c, area }), w);
+          out[key] = { w, pred, cols, train: rmse(X.map(x => dot(x, w)), tr), test: rmse(te.map(r => pred(r.c, r.area)), te), rows: tr.slice(0, 6).map(fTrain) };
+        };
+        const lab = r => [1, r.area, rank[r.c] + 1];
+        fitWith('label', lab, lab, 0, 1);
+        const oh = r => [1, r.area, ...[...Array(k - 1)].map((_, j) => (r.c === j + 1 ? 1 : 0))];
+        fitWith('onehot', oh, oh, 1e-3, k - 1);
+        const tn = r => [1, r.area, N[r.c] ? S[r.c] / N[r.c] : gm];
+        fitWith('tnaive', tn, tn, 0, 1);
+        fitWith('toof', (r) => [1, r.area, oof[tr.indexOf(r)]], r => [1, r.area, smooth(S[r.c], N[r.c])], 0, 1);
+        return { tr, N, out, k };
+      }
+
+      function draw(F) {
+        const { k, N, out } = F, fit = out[enc];
+        ctx.clearRect(0, 0, W, H);
+        const cats = [...Array(k).keys()].sort((a, b) => order[a] - order[b]);   // left to right in label order
+        const vals = cats.flatMap(c => [truth(c, 75), fit.pred(c, 75)]);
+        const lo = Math.floor((Math.min(...vals) - 60) / 100) * 100, hi = Math.ceil((Math.max(...vals) + 60) / 100) * 100;
+        const x0 = PAD.l, x1 = W - PAD.r, y0 = PAD.t, y1 = H - PAD.b;
+        const X = i => x0 + (i + 0.5) / k * (x1 - x0), Y = v => y0 + (1 - (v - lo) / (hi - lo)) * (y1 - y0);
+        ctx.font = '12px Inter, system-ui, sans-serif'; ctx.fillStyle = '#64748b'; ctx.strokeStyle = '#eef2f7'; ctx.lineWidth = 1;
+        const step = (hi - lo) > 1600 ? 400 : 200;
+        for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) { ctx.beginPath(); ctx.moveTo(x0, Y(v)); ctx.lineTo(x1, Y(v)); ctx.stroke(); ctx.textAlign = 'right'; ctx.fillText('€' + v.toLocaleString(), x0 - 8, Y(v) + 4); }
+        ctx.save(); ctx.translate(14, (y0 + y1) / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText('monthly rent, 75 m² flat', 0, 0); ctx.restore();
+        // neighbourhood names (rotated) and training counts
+        const maxN = Math.max(...N);
+        cats.forEach((c, i) => {
+          const x = X(i), bw = Math.max(2, Math.min(18, (x1 - x0) / k * 0.6)), bh = N[c] / maxN * 22;
+          ctx.fillStyle = '#cbd5e1'; ctx.fillRect(x - bw / 2, H - 8 - bh, bw, bh);
+          if (k <= 30 || i % 2 === 0) {
+            ctx.save(); ctx.translate(x + 4, y1 + 8); ctx.rotate(-Math.PI / 4); ctx.fillStyle = '#475569'; ctx.textAlign = 'right';
+            ctx.fillText((enc === 'label' ? (order[c] + 1) + ' · ' : '') + nameOf(c), 0, 0); ctx.restore();
+          }
+        });
+        ctx.textAlign = 'left';
+        // label encoding: the predictions lie on one straight line in label order
+        if (enc === 'label') {
+          ctx.strokeStyle = 'rgba(220, 38, 38, 0.35)'; ctx.lineWidth = 2; ctx.beginPath();
+          cats.forEach((c, i) => { const y = Y(fit.pred(c, 75)); i ? ctx.lineTo(X(i), y) : ctx.moveTo(X(i), y); }); ctx.stroke();
+        }
+        const r = Math.max(3, Math.min(7, (x1 - x0) / k * 0.3));
+        cats.forEach((c, i) => {
+          const x = X(i), yt = Y(truth(c, 75)), yp = Y(fit.pred(c, 75));
+          ctx.strokeStyle = 'rgba(15,23,42,0.25)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, yt); ctx.lineTo(x, yp); ctx.stroke();
+          ctx.beginPath(); ctx.arc(x, yt, r + 1.5, 0, 7); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.beginPath(); ctx.arc(x, yp, r, 0, 7); ctx.fillStyle = COL[enc]; ctx.fill();
+        });
+      }
+
+      const eur = v => '€' + Math.round(v).toLocaleString();
+      function render() {
+        const k = +kIn.value;
+        if (!order || order.length !== k) order = [...Array(k).keys()].sort((a, b) => nameOf(a).localeCompare(nameOf(b))).reduce((o, c, i) => (o[c] = i, o), []);
+        const F = fitAll(k), fit = F.out[enc];
+        draw(F);
+        document.getElementById('kVal').textContent = k;
+        document.getElementById('encName').textContent = NAME[enc];
+        document.getElementById('encHint').textContent = HINT[enc];
+        document.getElementById('cols').textContent = fit.cols;
+        document.getElementById('testE').textContent = eur(fit.test);
+        document.getElementById('trainE').textContent = `on new flats; training data: ${eur(fit.train)}`;
+        document.getElementById('shuffle').disabled = enc !== 'label';
+        // preview of the encoded training rows
+        const tr6 = F.tr.slice(0, 6);
+        let head = '<tr><th>neighbourhood</th><th>m²</th>';
+        let cols = [];
+        if (enc === 'onehot') { const show = Math.min(k - 1, 4); cols = [...Array(show)].map((_, j) => nameOf(j + 1)); head += cols.map(n => `<th>${n.slice(0, 8)}</th>`).join('') + (k - 1 > show ? `<th>+${k - 1 - show}</th>` : ''); }
+        else head += `<th>${enc === 'label' ? 'code' : 'encoded'}</th>`;
+        head += '<th>rent</th></tr>';
+        const body = tr6.map((r, i) => {
+          const x = fit.rows[i];
+          const encCells = enc === 'onehot' ? x.slice(2, 2 + cols.length).map(v => `<td class="${v ? 'hot' : ''}">${v}</td>`).join('') + (k - 1 > cols.length ? '<td>…</td>' : '')
+            : `<td>${enc === 'label' ? x[2] : eur(x[2])}</td>`;
+          return `<tr><th>${nameOf(r.c)}</th><td>${Math.round(r.area)}</td>${encCells}<td>${eur(r.y)}</td></tr>`;
+        }).join('');
+        document.getElementById('preview').innerHTML = head + body;
+        // comparison table
+        const keys = ['label', 'onehot', 'tnaive', 'toof'];
+        document.getElementById('matrix').innerHTML = '<thead><tr><th>Encoding</th><th>Columns</th><th>Error on training data</th><th>Error on new flats</th><th>Gap</th></tr></thead><tbody>' +
+          keys.map(key => { const f = F.out[key]; return `<tr class="${key === enc ? 'on' : ''}"><td><span class="swatch" style="background:${COL[key]}"></span> ${NAME[key]}</td><td>${f.cols}</td><td>${eur(f.train)}</td><td>${eur(f.test)}</td><td>${f.test - f.train > 25 ? '<b class="warn-text">' + eur(f.test - f.train) + '</b>' : Math.abs(f.test - f.train) < 5 ? '≈ €0' : (f.test < f.train ? '−' : '') + eur(Math.abs(f.test - f.train))}</td></tr>`; }).join('') + '</tbody>';
+        const best = keys.reduce((b, key) => F.out[key].test < F.out[b].test ? key : b, keys[0]);
+        document.getElementById('matrixNote').innerHTML = `With ${k} neighbourhoods, <b>${NAME[best].toLowerCase()}</b> does best on new flats. ` +
+          (F.out.tnaive.test - F.out.tnaive.train > 25 ? `Naive target encoding's training error is <b>${eur(F.out.tnaive.test - F.out.tnaive.train)} lower</b> than its error on new flats: the leak makes it look better than it is.` : 'With few neighbourhoods and many flats in each, the leak in naive target encoding is small.');
+      }
+
+      document.querySelectorAll('[data-enc]').forEach(b => b.addEventListener('click', () => {
+        enc = b.dataset.enc;
+        document.querySelectorAll('[data-enc]').forEach(o => o.setAttribute('aria-pressed', o === b));
+        render();
+      }));
+      kIn.addEventListener('input', () => { order = null; render(); });
+      document.getElementById('shuffle').addEventListener('click', () => {
+        const k = +kIn.value, r = rng(++shuffleSeed * 101), perm = [...Array(k).keys()];
+        for (let i = k - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [perm[i], perm[j]] = [perm[j], perm[i]]; }
+        order = perm; render();
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>
