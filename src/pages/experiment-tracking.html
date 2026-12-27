@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- INCLUDE: head.html -->
+  <title>Experiment Tracking: MLflow, Weights &amp; Biases and DVC, Interactively | Interactive ML</title>
+  <meta name="description" content="Train and log real experiments in your browser, compare runs, check whether the best run was luck across seeds, and try to reproduce a run months later. With working MLflow, Weights &amp; Biases, Optuna and DVC code." />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --path: #db2777;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    a.eyebrow:hover { color: var(--ink); border-color: #cbd5e1; }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap { padding: 18px; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    #plot { cursor: crosshair; touch-action: none; }
+    #plot.is3d { cursor: grab; }
+    #plot.dragging { cursor: grabbing; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #f1f5f9;
+    }
+    .seg button {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+    .seg button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .canvas-hint {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    select { padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .presets button {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+    .status .dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status b { display: block; }
+    .status span { color: var(--muted); font-size: 14px; }
+    .status.good .dot { background: var(--good); }
+    .status.warn .dot { background: var(--warn); }
+    .status.bad .dot { background: var(--bad); }
+    .status.run .dot { background: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .chart-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .chart-title small { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0 18px 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .params { margin-top: 22px; padding: 22px; }
+    .params-head h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+    .params-head p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 900px; }
+    .params-head p.aside-note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .aside-note a { color: var(--accent); font-weight: 700; }
+    .formula-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .params-grid figure {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+    .params-grid figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .params-grid figcaption small { color: var(--muted); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .formula {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p, .callout li {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 900px;
+    }
+    .callout ol { margin: 8px 0 0; padding-left: 22px; }
+    .callout li b { color: var(--ink); }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .footer-note a { color: var(--accent); }
+
+    @media (max-width: 920px) {
+      .app, .explain, .params-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    #plot { cursor: crosshair; }
+    .seg-wide { display: flex; }
+    .seg-wide button { flex: 1; }
+    .fits { display: grid; gap: 8px; }
+    .fit-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f8fafc;
+      font-size: 14px;
+    }
+    .fit-row.on { border-color: rgba(37, 99, 235, 0.4); background: #eff6ff; }
+    .fit-row b { display: block; }
+    .fit-row span:not(.swatch) { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .fit-row em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #deltaControl.dim { opacity: 0.55; }
+    .race-note { margin: 0; color: var(--muted); font-size: 12px; }
+    .params + .params { margin-top: 22px; }
+    .params-grid.two { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+    .side-notes { display: grid; gap: 12px; }
+    .side-notes p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .side-notes p b { color: var(--ink); }
+    .side-notes p.aside-note {
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .params-head a { color: var(--accent); font-weight: 700; }
+    @media (max-width: 920px) { .params-grid.two { grid-template-columns: 1fr; } }
+
+    .control-head.mt { margin-top: 12px; margin-bottom: 4px; }
+    .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--ink); cursor: pointer; }
+    .check input { accent-color: var(--accent); margin: 0; }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .metric { padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: #f8fafc; min-width: 0; }
+    .metric span { font-weight: 800; color: var(--accent); font-size: 13px; letter-spacing: 0.02em; }
+    .metric b { display: block; font-size: 24px; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; }
+    .metric small { color: var(--muted); font-size: 12px; line-height: 1.3; display: block; }
+    .metric.neg { border-color: rgba(220, 38, 38, 0.4); background: #fef2f2; }
+    .metric.neg b { color: var(--bad); }
+    .params-grid.two.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bars { display: grid; gap: 12px; margin: 8px 0 4px; }
+    .bar-row { display: grid; grid-template-columns: 116px 1fr 62px; gap: 10px; align-items: center; font-size: 14px; }
+    .bar-label { font-weight: 700; color: var(--ink); }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 22px; border-radius: 8px; background: #f1f5f9; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 8px; transition: width 0.15s; }
+    .bar-fill.grey { background: #94a3b8; }
+    .bar-fill.blue { background: #2563eb; }
+    .bar-fill.red { background: #dc2626; }
+    .stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: #f1f5f9; }
+    .stack i { display: block; height: 100%; background: #fca5a5; border-right: 1px solid #fff; transition: width 0.15s; }
+    .stack i.big { background: #ea580c; }
+    .fig-note { margin: 12px 0 0; color: var(--muted); line-height: 1.5; font-size: 14px; }
+    .fig-note b { color: var(--ink); }
+    .explain.four { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 1100px) { .explain.four { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 920px) { .explain.four, .params-grid.two.even { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .bar-row { grid-template-columns: 78px 1fr 48px; gap: 8px; font-size: 13px; } }
+
+    .check.inline { margin: 0; align-self: center; }
+    .sel-row { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sel-row b { color: var(--ink); }
+    .verdict { margin-top: 8px; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; color: #334155; border: 1px solid var(--line); background: #f8fafc; }
+    .verdict.good { background: #f0fdf4; border-color: rgba(22, 163, 74, 0.35); }
+    .verdict.warn { background: #fefce8; border-color: rgba(202, 138, 4, 0.35); }
+    .verdict.bad { background: #fef2f2; border-color: rgba(220, 38, 38, 0.35); }
+    .race-banner { padding: 11px 14px; border-radius: 14px; font-weight: 700; font-size: 14px; border: 1px solid var(--line); background: #f8fafc; }
+    .race-banner.rand { background: #eff6ff; border-color: rgba(37, 99, 235, 0.35); color: #1e3a8a; }
+    .race-banner.grid { background: #fff7ed; border-color: rgba(234, 88, 12, 0.35); color: #9a3412; }
+    .table-wrap { overflow-x: auto; margin-top: 14px; }
+    table.cost { border-collapse: collapse; width: 100%; max-width: 760px; font-size: 15px; font-variant-numeric: tabular-nums; }
+    table.cost th, table.cost td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    table.cost th { color: var(--muted); font-size: 13px; font-weight: 700; }
+    table.cost tr:last-child td { color: var(--bad); font-weight: 700; }
+    .fig-note a, .footer-note a, .mini-card a { color: var(--accent); }
+    .side-notes button { justify-self: start; }
+
+    .toolbar + .toolbar { margin-top: -6px; }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .mini-table th, .mini-table td { padding: 6px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+    .mini-table th:first-child { text-align: left; }
+    .mini-table tr:first-child th { color: var(--muted); font-weight: 700; }
+    table.cost th.on, table.cost td.on { background: #eff6ff; color: var(--ink); }
+    table.cost tr:last-child td { color: inherit; font-weight: 400; }
+    table.cost tr:last-child td.on { color: var(--ink); }
+
+    .table-wrap.tight { margin-top: 0; }
+    .mini-table td.hot { color: var(--accent); font-weight: 800; }
+    .mini-table th { white-space: nowrap; }
+    table.cost tr.on td { background: #eff6ff; }
+    table.cost .swatch { display: inline-block; vertical-align: -1px; margin-right: 6px; }
+    .warn-text { color: var(--bad); }
+    button:disabled { opacity: 0.45; cursor: default; }
+
+    .mini-table td.off, table.cost td.off { color: var(--bad); font-weight: 700; }
+    .mini-table th { white-space: normal; }
+    #hist { margin-top: 12px; }
+    @media (max-width: 600px) { .toolbar .seg { display: flex; flex-wrap: wrap; max-width: 100%; } .toolbar .seg button { flex: 1 1 auto; } }
+
+    .params-grid.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 14px; }
+    @media (max-width: 1000px) { .params-grid.three { grid-template-columns: 1fr; } }
+    .params-grid.three canvas { width: 100%; height: auto; }
+    #sweep { width: 100%; height: auto; margin-top: 6px; }
+    .legend.small { font-size: 12px; margin-top: 6px; }
+    button.full { width: 100%; margin-top: 12px; }
+
+    #pca { width: 100%; height: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; }
+    .status { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .multi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+    .multi canvas { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .multi .fig-note { text-align: center; margin-top: 4px; }
+    @media (max-width: 920px) { .multi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .seg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .hint-inline { color: var(--muted); font-size: 13px; }
+    table.calc { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 8px; }
+    table.calc td { border: 1px solid var(--line); padding: 6px 4px; text-align: center; }
+    table.calc td.pos { background: #dbeafe; }
+    table.calc td.neg { background: #fee2e2; }
+    .calc-sum { margin: 8px 0 0; font-size: 14px; }
+    #pool { display: block; margin-top: 8px; width: 144px !important; height: 144px !important; background: #e2e8f0; }
+    .cnn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 14px; }
+    .cnn-grid canvas { width: 100%; height: auto; }
+    @media (max-width: 920px) { .cnn-grid { grid-template-columns: 1fr; } }
+    table.cost td.sub { color: var(--muted); font-size: 13px; }
+    .pred { display: grid; gap: 8px; margin-top: 8px; }
+    .pred-row { display: grid; grid-template-columns: 80px 1fr 46px; align-items: center; gap: 10px; font-size: 14px; }
+    .pred-row .bar { height: 14px; background: #f1f5f9; border-radius: 7px; overflow: hidden; }
+    .pred-row .bar i { display: block; height: 100%; background: #93c5fd; }
+    .pred-row.best .bar i { background: #2563eb; }
+    .pred-row.best span, .pred-row.best b { color: var(--ink); font-weight: 800; }
+    .pred-row b { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .sc-desc { margin: 10px 0 0; font-size: 15px; color: var(--ink); line-height: 1.5; min-height: 46px; }
+    .mon-controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+    @media (max-width: 1000px) { .mon-controls { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px) { .mon-controls { grid-template-columns: 1fr; } }
+    .control-head.today { margin-top: 4px; } .control-head.today label { font-size: 14px; }
+    .canvas-scroll { overflow-x: auto; margin-top: 10px; border: 1px solid var(--line); border-radius: 14px; background: #f8fafc; }
+    .canvas-scroll canvas { width: 100%; min-width: 760px; height: auto; display: block; }
+    table.monitors td, table.tests td { color: var(--ink); font-size: 14px; }
+    table.monitors .good, table.monitors .bad, table.monitors .warn, table.monitors .muted { font-weight: 700; }
+    .good { color: #047857; } .bad { color: var(--bad); } .warn { color: #b45309; } .muted { color: var(--muted); font-weight: 500 !important; }
+    table.tests th { text-align: center; } table.tests th small { font-weight: 500; color: var(--muted); }
+    table.tests td { text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+    table.tests td.good { background: #ecfdf5; } table.tests td.warn { background: #fffbeb; } table.tests td.bad { background: #fef2f2; }
+    table.tests td:first-child { text-align: left; }
+    .scroll-hint { display: none; font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+    @media (max-width: 800px) { .scroll-hint { display: block; } }
+    .ctl-group { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .toolbar .hint-inline { margin-left: 4px; }
+    table.threats td { vertical-align: top; color: var(--ink); font-size: 14px; line-height: 1.45; }
+    .tools { margin: 14px 0 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: #f8fafc; font-size: 14px; line-height: 1.6; color: var(--ink); }
+    .tools > b:first-child { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .tools dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+    .tools dt { font-weight: 700; } .tools dd { margin: 0; color: #334155; }
+    @media (max-width: 600px) { .tools dl { grid-template-columns: 1fr; } .tools dd { margin-bottom: 6px; } }
+    table.cost.deploys, table.cost.threats { width: 100%; max-width: none; }
+    table.deploys td { color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
+    table.deploys td.good, table.deploys td.bad { font-weight: 700; } table.deploys td .good, table.deploys td .bad, table.deploys td .warn { font-weight: 700; }
+    .ab-grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 20px; margin-top: 12px; }
+    .ab-controls { display: grid; gap: 10px; }
+    #abChart { width: 100%; height: auto; display: block; margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; }
+    .metric-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .metric b.warn { color: #b45309; } .metric b.good { color: #047857; } .metric b.bad { color: var(--bad); }
+    @media (max-width: 900px) { .ab-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { .metric-grid.three { grid-template-columns: 1fr; } }
+    .pit-grid, .skew-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin-top: 12px; align-items: start; }
+    .fresh-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 20px; margin-top: 12px; align-items: start; }
+    #aucBars, #freshBars, #skewHist { width: 100%; height: auto; display: block; }
+    #freshBars, #skewHist { border: 1px solid var(--line); border-radius: 12px; }
+    @media (max-width: 900px) { .pit-grid, .skew-grid, .fresh-grid { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 600px) { .arch-row { flex-wrap: wrap; } .arch-row > span { display: none; } .arch .box, .arch .box.use { flex: 1 1 40%; } }
+    table.rows td { color: var(--ink); font-size: 14px; } table.rows td.leak { color: var(--bad); font-weight: 700; } table.rows tr:last-child td { font-weight: 400; color: var(--ink); } table.rows tr:last-child td.leak { color: var(--bad); font-weight: 700; }
+    .arch { display: grid; gap: 10px; font-size: 12px; }
+    .arch-row { display: flex; align-items: center; gap: 6px; } .arch-row > span { color: #94a3b8; font-weight: 700; }
+    .arch .box { flex: 1; padding: 8px; border-radius: 10px; border: 1.5px solid #cbd5e1; background: #fff; font-weight: 700; color: var(--ink); text-align: center; line-height: 1.3; }
+    .arch .box small { display: block; font-weight: 500; color: var(--muted); font-size: 11px; }
+    .arch .box.on { border-color: #2563eb; background: #eff6ff; } .arch .box.off { border-color: #7c3aed; background: #f5f3ff; } .arch .box.use { border-color: #059669; background: #ecfdf5; flex: 0.7; }
+    .skew-checks { display: grid; gap: 6px; margin-top: 10px; }
+    .card-title { margin: 0; padding: 18px 18px 0; font-size: 20px; letter-spacing: 0; }
+    .exp-canvases { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 16px; padding: 14px 18px 18px; }
+    .exp-canvases figure { margin: 0; } .exp-canvases canvas { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; display: block; }
+    .exp-canvases figcaption { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    @media (max-width: 600px) { .exp-canvases { grid-template-columns: 1fr; } }
+    table.runs { font-size: 13px; min-width: 980px; max-width: none; width: 100%; } table.runs th, table.runs td { padding: 7px 8px; white-space: nowrap; }
+    table.runs td { color: var(--ink); } table.runs tr:last-child td { color: var(--ink); font-weight: 400; }
+    table.runs tbody tr { cursor: pointer; } table.runs tr.sel td { background: #eff6ff; }
+    table.runs .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-left: 6px; }
+    table.runs .pill.best { font-size: 11px; padding: 2px 8px; background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .linkish { border: 0; background: none; padding: 0; font: inherit; color: var(--accent, #2563eb); cursor: pointer; }
+    #scatter, #seedPlot { width: 100%; height: auto; display: block; margin-top: 12px; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px; } .tabs button { padding: 6px 12px; font-size: 13px; }
+    .tabs button[aria-pressed="true"] { background: #0f172a; color: #fff; border-color: #0f172a; }
+    pre.code { margin: 0; padding: 14px 16px; background: #0f172a; color: #e2e8f0; border-radius: 12px; overflow-x: auto; font-size: 12.5px; line-height: 1.55; }
+    pre.code .cm { color: #94a3b8; } pre.code .st { color: #86efac; }
+    .repro-grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 20px; margin-top: 12px; align-items: start; }
+    .repro-grid select { width: 100%; margin: 6px 0 10px; }
+    .repro-checks { display: grid; gap: 6px; margin-bottom: 12px; }
+    .repro-log { margin: 12px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.5; color: var(--ink); } .repro-log li.ok { color: #047857; font-weight: 700; }
+    @media (max-width: 900px) { .repro-grid { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="eyebrow" href="index.html#advanced">← Interactive ML · MLOps and production</a>
+    <h1>Experiment tracking: which settings made that model, and can you make it again?</h1>
+    <p class="hero-copy">
+      Building a model means dozens or hundreds of training runs. Without a record of each one, you can't tell which settings were best,
+      whether “best” was luck, or how to rebuild the model later. Run real experiments in your browser, log them, and see how teams do the
+      same with MLflow, Weights &amp; Biases and DVC.
+    </p>
+  </header>
+
+  <main>
+    <section class="app">
+      <div class="card">
+        <h2 class="card-title">1. Run experiments</h2>
+        <div class="exp-canvases">
+          <figure><canvas id="boundary" width="340" height="340" aria-label="Decision boundary of the selected run"></canvas><figcaption id="bCap">Decision boundary of the selected run</figcaption></figure>
+          <figure><canvas id="curves" width="420" height="340" aria-label="Training loss curves of the runs ticked for comparison"></canvas><figcaption>Training loss of the runs ticked in the table</figcaption></figure>
+        </div>
+      </div>
+      <aside class="card controls">
+        <div class="control">
+          <p class="hint">A classifier on two interleaving half-moons (400 points, half used for training, half for validation). Logistic regression on polynomial features, trained by gradient descent.</p>
+          <div class="control-head"><label for="deg">Polynomial degree</label><span class="value" id="degV"></span></div>
+          <input id="deg" type="range" min="1" max="8" step="1" value="3" />
+          <div class="control-head mt"><label for="l2">L2 regularization</label><span class="value" id="l2V"></span></div>
+          <input id="l2" type="range" min="-5" max="0" step="0.5" value="-3" />
+          <div class="control-head mt"><label>Learning rate</label></div>
+          <div class="seg" role="group" aria-label="Learning rate"><button data-lr="0.05">0.05</button><button data-lr="0.2">0.2</button><button data-lr="0.5" aria-pressed="true">0.5</button><button data-lr="2">2</button></div>
+          <div class="control-head mt"><label>Epochs</label></div>
+          <div class="seg" role="group" aria-label="Epochs"><button data-ep="50">50</button><button data-ep="300" aria-pressed="true">300</button><button data-ep="1000">1,000</button></div>
+          <label class="check"><input type="checkbox" id="scale" checked /> Standardize the features</label>
+          <div class="control-head mt"><label for="seed">Random seed</label><span class="value" id="seedV"></span></div>
+          <input id="seed" type="range" min="1" max="50" step="1" value="1" />
+        </div>
+        <div class="control">
+          <button id="runBtn" class="primary full">▶ Train and log this run</button>
+          <button id="sweepBtn" class="full" style="margin-top:8px">Run a sweep of 12 random settings</button>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>Your experiment log</h2>
+        <p>Every run is recorded with its settings, results and the code and data it used. Click a row to inspect it; tick up to four to compare their loss curves.</p>
+      </div>
+      <div class="table-wrap"><table class="cost runs" id="runsTable"></table></div>
+      <canvas id="scatter" width="1100" height="230" aria-label="Validation accuracy of every run against its polynomial degree"></canvas>
+      <p class="fig-note" id="logNote"></p>
+      <div class="tools"><b>How the tools are used: logging this run</b>
+        <div class="tabs" role="tablist"><button data-tab="mlflow" aria-pressed="true">MLflow</button><button data-tab="wandb">Weights &amp; Biases</button><button data-tab="tb">TensorBoard</button></div>
+        <pre class="code" id="code1"></pre>
+        <p class="hint" id="code1Note"></p>
+      </div>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>2. Is the best run really the best?</h2>
+        <p>Each run used one random seed, which decides the train/validation split and the starting weights. Rerun the top two settings with 10 different seeds and see whether the ranking holds.</p>
+      </div>
+      <div class="toolbar"><button id="seedsBtn" class="primary">Rerun the top two with 10 seeds each</button></div>
+      <canvas id="seedPlot" width="1100" height="200" aria-label="Validation accuracy of the top two settings across 10 seeds"></canvas>
+      <p class="fig-note" id="seedNote">Log a few runs first, then press the button.</p>
+      <div class="tools"><b>How the tools are used: sweeps and repeated seeds</b>
+        <div class="tabs" role="tablist"><button data-tab2="optuna" aria-pressed="true">Optuna + MLflow</button><button data-tab2="query">Querying runs</button><button data-tab2="sweep">W&amp;B sweep</button></div>
+        <pre class="code" id="code2"></pre>
+      </div>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>3. Reproduce a run six months later</h2>
+        <p>
+          Since the run, the training script's defaults changed, a teammate switched the scaling code, new data arrived, and a library update
+          added learning-rate decay by default. Tick what was logged with the run, then try to rebuild it.
+        </p>
+      </div>
+      <div class="repro-grid">
+        <div>
+          <div class="control-head"><label for="reproRun">Run to reproduce</label></div>
+          <select id="reproRun"></select>
+          <div class="repro-checks">
+            <label class="check"><input type="checkbox" data-log="params" checked /> Hyperparameters</label>
+            <label class="check"><input type="checkbox" data-log="seed" /> Random seed</label>
+            <label class="check"><input type="checkbox" data-log="code" /> Code version (git commit)</label>
+            <label class="check"><input type="checkbox" data-log="data" /> Data version</label>
+            <label class="check"><input type="checkbox" data-log="env" /> Library versions</label>
+          </div>
+          <button id="reproBtn" class="primary">Reproduce the run</button>
+        </div>
+        <div>
+          <div class="metric-grid three">
+            <div class="metric"><span>Original validation accuracy</span><b id="rOrig">–</b></div>
+            <div class="metric"><span>Reproduced</span><b id="rNew">–</b></div>
+            <div class="metric"><span>Verdict</span><b id="rVerdict">–</b></div>
+          </div>
+          <ul class="repro-log" id="reproLog"></ul>
+        </div>
+      </div>
+      <div class="tools"><b>How the tools are used: logging what's needed to rebuild a run</b>
+        <div class="tabs" role="tablist"><button data-tab3="mlflow" aria-pressed="true">MLflow</button><button data-tab3="dvc">DVC (data and experiments in git)</button></div>
+        <pre class="code" id="code3"></pre>
+      </div>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>4. The tools at a glance</h2>
+        <p>They all record runs, parameters, metrics and files. They differ in hosting, extras and who they suit.</p>
+      </div>
+      <div class="table-wrap"><table class="cost threats">
+        <thead><tr><th>Tool</th><th>What it is</th><th>Where it runs</th><th>Often chosen for</th></tr></thead>
+        <tbody>
+          <tr><td><b>MLflow</b></td><td>Open-source tracking, model registry and evaluation</td><td>Self-hosted, or managed in Databricks, SageMaker and Azure ML</td><td>A free, widely supported standard; pairs tracking with a model registry</td></tr>
+          <tr><td><b>Weights &amp; Biases</b></td><td>Hosted tracking with dashboards, sweeps, reports and artifact versioning</td><td>Cloud, or self-managed for enterprises</td><td>Deep learning teams who want rich, shareable dashboards</td></tr>
+          <tr><td><b>Comet</b></td><td>Experiment tracking and model monitoring; Opik for LLM evaluation</td><td>Cloud or self-hosted</td><td>Teams tracking both classic models and LLM apps</td></tr>
+          <tr><td><b>ClearML</b></td><td>Open-source tracking plus job orchestration and data management</td><td>Self-hosted or cloud</td><td>Teams who also want to queue and run jobs on their own machines</td></tr>
+          <tr><td><b>Aim</b></td><td>Open-source tracker with a fast local UI</td><td>Self-hosted</td><td>Comparing many runs locally, for free</td></tr>
+          <tr><td><b>TensorBoard</b></td><td>Training curves and visualizations written to log files</td><td>Local</td><td>Quick curves during PyTorch or TensorFlow training</td></tr>
+          <tr><td><b>DVC</b></td><td>Git for data and pipelines, with experiments stored as git references</td><td>Your git repo plus any storage (S3, GCS, Azure, SSH)</td><td>Versioning data and keeping experiments next to the code</td></tr>
+          <tr><td><b>Vertex AI Experiments</b></td><td>Google Cloud's experiment tracking, with TensorBoard built in</td><td>Google Cloud</td><td>Teams already training on Vertex AI</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="explain four">
+      <article class="mini-card"><h2>Log everything that changes the result</h2><p>Parameters, seed, code commit, data version and library versions. Miss one and the run can't be rebuilt exactly.</p></article>
+      <article class="mini-card"><h2>Seeds are a setting too</h2><p>A difference smaller than the spread across seeds isn't a real difference. Repeat promising runs before declaring a winner.</p></article>
+      <article class="mini-card"><h2>Keep the test set for the end</h2><p>Picking the best of many runs on the validation set flatters it. Report the final model on a test set it never influenced.</p></article>
+      <article class="mini-card"><h2>Name and tag runs</h2><p>Experiments, run names and tags (“baseline”, “new-features”) turn hundreds of runs into something a teammate can search.</p></article>
+    </section>
+
+    <section class="callout">
+      <h2>Try these experiments</h2>
+      <ol>
+        <li><b>Untick “Standardize the features”</b> and train degree 8 with learning rate 2. The run fails or stalls, and the log shows exactly why.</li>
+        <li><b>Run a sweep,</b> then sort out the best run. Tick two runs to compare their loss curves.</li>
+        <li><b>Rerun the top two with 10 seeds.</b> Is the gap between them bigger than the spread across seeds?</li>
+        <li><b>Reproduce the best run with only hyperparameters logged,</b> then tick the other items one at a time until it matches exactly.</li>
+        <li><b>Change the sliders</b> and watch the MLflow snippet update with your settings.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">Log params, metrics, code and data</span>
+        <span class="pill">Compare runs side by side</span>
+        <span class="pill">Repeat with several seeds</span>
+        <span class="pill">Version data with the code</span>
+        <span class="pill">Reproducibility is a habit</span>
+      </div>
+      <p class="aside-note">Related: <a href="grid-search.html">grid search</a> and <a href="random-search.html">random search</a> for choosing settings, and <a href="cicd.html">CI/CD for ML</a> for what happens after the best run is chosen.</p>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: every run trains for real in your browser. The data are two noisy half-moons; the model is logistic regression on all
+      polynomial terms up to the chosen degree, trained with full-batch gradient descent. The seed sets the train/validation split and the
+      starting weights. In section 3 the six months of change are fixed: defaults of degree 3, L2 0.001, learning rate 0.5 and 300 epochs;
+      min-max scaling instead of standardization; a second version of the data with more noise and a small shift; and learning-rate decay.
+      The code snippets show the standard APIs; adapt the <code>train</code> call to your own code.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      const $ = id => document.getElementById(id);
+      function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+      function gauss(r) { const u = Math.max(r(), 1e-12), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+      // two interleaving half-moons; dataVersion 2 has more rows and a little drift
+      function moons(n, seed, ver) {
+        const r = rng(seed * 7919 + (ver === 2 ? 17 : 0)), out = [], noise = ver === 2 ? 0.32 : 0.28;
+        for (let i = 0; i < n; i++) { const y = i % 2, a = Math.PI * r(); let x1 = y ? 1 - Math.cos(a) : Math.cos(a), x2 = y ? 0.5 - Math.sin(a) : Math.sin(a); x1 += noise * gauss(r); x2 += noise * gauss(r); if (ver === 2) x1 += 0.15; out.push({ x: [x1 * 3 + 2, x2 * 3 + 1], y }); }
+        return out;
+      }
+      function polyFeat(x, deg) { const f = []; for (let a = 0; a <= deg; a++) for (let b = 0; a + b <= deg; b++) if (a + b > 0) f.push(Math.pow(x[0], a) * Math.pow(x[1], b)); return f; }
+      // cfg: degree, l2, lr, epochs, scale ('std' | 'minmax' | 'none'), seed, data (1|2), schedule ('const' | 'decay')
+      function train(cfg) {
+        const all = moons(400, 100 + (cfg.split ?? cfg.seed), cfg.data || 1), r = rng(cfg.seed);
+        for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+        const trn = all.slice(0, 200), val = all.slice(200);
+        let F = trn.map(p => polyFeat(p.x, cfg.degree)); const D = F[0].length;
+        let mu = new Array(D).fill(0), sd = new Array(D).fill(1);
+        if (cfg.scale === 'std') { mu = mu.map((_, j) => F.reduce((a, f) => a + f[j], 0) / F.length); sd = mu.map((m, j) => Math.sqrt(F.reduce((a, f) => a + (f[j] - m) ** 2, 0) / F.length) || 1); }
+        if (cfg.scale === 'minmax') { const lo = mu.map((_, j) => Math.min(...F.map(f => f[j]))), hi = mu.map((_, j) => Math.max(...F.map(f => f[j]))); mu = lo; sd = hi.map((h, j) => (h - lo[j]) || 1); }
+        const tf = x => polyFeat(x, cfg.degree).map((v, j) => (v - mu[j]) / sd[j]);
+        const Z = trn.map(p => tf(p.x)), Zv = val.map(p => tf(p.x));
+        const w = Array.from({ length: D }, () => 0.01 * gauss(r)); let b = 0; const loss = [];
+        let diverged = false;
+        for (let ep = 0; ep < cfg.epochs; ep++) {
+          const lr = cfg.schedule === 'decay' ? cfg.lr / (1 + ep / 50) : cfg.lr, g = new Array(D).fill(0); let gb = 0, L = 0;
+          Z.forEach((z, i) => { let s = b; for (let j = 0; j < D; j++) s += w[j] * z[j]; const p = 1 / (1 + Math.exp(-s)), y = trn[i].y; L -= y ? Math.log(Math.max(p, 1e-12)) : Math.log(Math.max(1 - p, 1e-12)); const d = p - y; for (let j = 0; j < D; j++) g[j] += d * z[j]; gb += d; });
+          for (let j = 0; j < D; j++) w[j] -= lr * (g[j] / Z.length + cfg.l2 * w[j]); b -= lr * gb / Z.length;
+          L = L / Z.length; if (!isFinite(L) || w.some(v => !isFinite(v) || Math.abs(v) > 1e8)) { diverged = true; loss.push(NaN); break; }
+          if (ep % Math.max(1, Math.floor(cfg.epochs / 100)) === 0 || ep === cfg.epochs - 1) loss.push([ep, L]);
+        }
+        const pred = z => { let s = b; for (let j = 0; j < D; j++) s += w[j] * z[j]; return s > 0 ? 1 : 0; };
+        const acc = (Zs, ps) => diverged ? NaN : Zs.filter((z, i) => pred(z) === ps[i].y).length / Zs.length;
+        return { train: acc(Z, trn), val: acc(Zv, val), loss: loss.filter(Array.isArray), diverged, predict: x => pred(tf(x)) };
+      }
+
+      const COLORS = ['#2563eb', '#dc2626', '#059669', '#d97706'];
+      const runs = []; let sel = null, ticked = [], lr = 0.5, epochs = 300, clock = Date.UTC(2026, 5, 2, 9, 0);
+      const cfgNow = () => ({ degree: +$('deg').value, l2: +$('l2').value <= -5 ? 0 : 10 ** +$('l2').value, lr, epochs, scale: $('scale').checked ? 'std' : 'none', seed: +$('seed').value });
+      const l2s = v => v === 0 ? '0' : v >= 0.01 ? String(+v.toPrecision(2)) : v.toExponential(0).replace('e-', 'e-');
+      const commitOf = i => ['a1f3c9e', 'a1f3c9e', '7d02b4c'][Math.min(2, Math.floor(i / 8))];
+      function addRun(cfg) {
+        const t0 = performance.now(), R = train(cfg), id = runs.length + 1; clock += (3 + Math.random() * 6) * 60000;
+        runs.push({ id, cfg, R, ms: performance.now() - t0, when: new Date(clock), commit: commitOf(id - 1), data: 'customers-v1' });
+        sel = id; if (ticked.length < 4) ticked.push(id); else ticked = [...ticked.slice(1), id];
+      }
+      const pc = v => isNaN(v) ? '—' : (v * 100).toFixed(1) + '%';
+      let sortKey = 'id';
+      function renderRuns() {
+        const best = runs.filter(r => !isNaN(r.R.val)).sort((a, b) => b.R.val - a.R.val)[0];
+        const list = [...runs].sort((a, b) => sortKey === 'val' ? (isNaN(b.R.val) ? -1 : isNaN(a.R.val) ? 1 : b.R.val - a.R.val) : b.id - a.id);
+        $('runsTable').innerHTML = `<thead><tr><th>Compare</th><th>Run</th><th>Started</th><th>Degree</th><th>L2</th><th>LR</th><th>Epochs</th><th>Scaled</th><th>Seed</th><th>Train acc.</th><th><button class="linkish" id="sortVal">Validation acc. ${sortKey === 'val' ? '▼' : '⇅'}</button></th><th>Status</th><th>Commit</th><th>Data</th></tr></thead><tbody>` +
+          (list.length ? list.map(r => { const k = ticked.indexOf(r.id), st = r.R.diverged ? '<span class="bad">diverged</span>' : r.R.train < 0.8 ? '<span class="warn">underfit</span>' : 'finished';
+            return `<tr data-run="${r.id}" class="${r.id === sel ? 'sel' : ''}"><td><input type="checkbox" data-tick="${r.id}" ${k >= 0 ? 'checked' : ''} aria-label="Compare run ${r.id}" />${k >= 0 ? `<i class="dot" style="background:${COLORS[k]}"></i>` : ''}</td><td><b>run-${r.id}</b>${best && r.id === best.id ? ' <span class="pill best">best</span>' : ''}</td><td>${r.when.toISOString().slice(5, 16).replace('T', ' ')}</td><td>${r.cfg.degree}</td><td>${l2s(r.cfg.l2)}</td><td>${r.cfg.lr}</td><td>${r.cfg.epochs}</td><td>${r.cfg.scale === 'std' ? 'yes' : 'no'}</td><td>${r.cfg.seed}</td><td>${pc(r.R.train)}</td><td><b>${pc(r.R.val)}</b></td><td>${st}</td><td><code>${r.commit}</code></td><td>${r.data}</td></tr>`; }).join('')
+            : '<tr><td colspan="14">No runs yet. Press “Train and log this run”.</td></tr>') + '</tbody>';
+        const sv = $('sortVal'); if (sv) sv.addEventListener('click', e => { e.stopPropagation(); sortKey = sortKey === 'val' ? 'id' : 'val'; renderRuns(); });
+        $('runsTable').querySelectorAll('[data-run]').forEach(tr => tr.addEventListener('click', e => { if (e.target.matches('input')) return; sel = +tr.dataset.run; renderAll(); }));
+        $('runsTable').querySelectorAll('[data-tick]').forEach(cb => cb.addEventListener('change', () => { const id = +cb.dataset.tick; if (cb.checked) { if (ticked.length >= 4) ticked.shift(); ticked.push(id); } else ticked = ticked.filter(t => t !== id); renderAll(); }));
+        const n = runs.length, fin = runs.filter(r => !isNaN(r.R.val));
+        $('logNote').textContent = !n ? '' : `${n} run${n > 1 ? 's' : ''} logged. ${best ? `Best so far: run-${best.id} (degree ${best.cfg.degree}, L2 ${l2s(best.cfg.l2)}) at ${pc(best.R.val)} validation accuracy. ` : ''}` +
+          (runs.some(r => r.R.diverged) ? 'Some runs diverged: their loss blew up, usually from a high learning rate on unscaled features. ' : '') +
+          (n >= 8 ? 'Runs from run-9 on used a newer commit: the log shows exactly which code made which result.' : '');
+        // reproduce dropdown
+        $('reproRun').innerHTML = fin.length ? [...fin].sort((a, b) => b.R.val - a.R.val).map(r => `<option value="${r.id}">run-${r.id}: ${pc(r.R.val)} (degree ${r.cfg.degree}, seed ${r.cfg.seed})</option>`).join('') : '<option>No finished runs yet</option>';
+      }
+      function drawBoundary() {
+        const cv = $('boundary'), c = cv.getContext('2d'), W = cv.width, H = cv.height; c.clearRect(0, 0, W, H);
+        const r = runs.find(x => x.id === sel), cfg = r ? r.cfg : cfgNow();
+        const X = v => (v + 2) / 10 * W, Y = v => H - (v + 2.5) / 8 * H;
+        if (r && !r.R.diverged) { const step = 8; for (let py = 0; py < H; py += step) for (let px = 0; px < W; px += step) { const x = [px / W * 10 - 2, (H - py) / H * 8 - 2.5]; c.fillStyle = r.R.predict(x) ? 'rgba(220,38,38,0.13)' : 'rgba(37,99,235,0.13)'; c.fillRect(px, py, step, step); } }
+        moons(400, 100 + cfg.seed, 1).forEach(p => { c.beginPath(); c.arc(X(p.x[0]), Y(p.x[1]), 2.6, 0, 7); c.fillStyle = p.y ? '#dc2626' : '#2563eb'; c.fill(); });
+        $('bCap').textContent = r ? `run-${r.id}: degree ${r.cfg.degree}, validation ${pc(r.R.val)}${r.R.diverged ? ' (diverged: no boundary)' : ''}` : 'The data (no run selected yet)';
+      }
+      function drawCurves() {
+        const cv = $('curves'), c = cv.getContext('2d'), W = cv.width, H = cv.height, L = 48, B = 36, T = 12, R = 10; c.clearRect(0, 0, W, H);
+        const sel4 = ticked.map(id => runs.find(r => r.id === id)).filter(Boolean), maxEp = Math.max(50, ...sel4.map(r => r.cfg.epochs));
+        const X = e => L + Math.log10(1 + e) / Math.log10(1 + maxEp) * (W - L - R), lo = 0.2, hi = 1.0, Y = v => T + (Math.log(hi) - Math.log(Math.max(lo, Math.min(hi, v)))) / (Math.log(hi) - Math.log(lo)) * (H - T - B);
+        c.font = '11px Inter, system-ui, sans-serif'; c.fillStyle = '#64748b'; c.strokeStyle = '#eef2f7';
+        [0.2, 0.3, 0.5, 0.7, 1].forEach(v => { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(W - R, Y(v)); c.stroke(); c.textAlign = 'right'; c.fillText(v.toFixed(1), L - 6, Y(v) + 4); });
+        c.textAlign = 'center'; [1, 10, 100, 1000].filter(e => e <= maxEp).forEach(e => c.fillText(e, X(e), H - 20)); c.fillText('epoch (log scale)', (L + W) / 2, H - 4);
+        sel4.forEach((r, k) => { const col = COLORS[ticked.indexOf(r.id)]; c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); r.R.loss.forEach(([e, v], i) => i ? c.lineTo(X(e), Y(v)) : c.moveTo(X(e), Y(v))); c.stroke(); c.lineWidth = 1;
+          const last = r.R.loss[r.R.loss.length - 1]; if (last) { c.fillStyle = col; c.textAlign = 'right'; c.font = '700 11px Inter, system-ui, sans-serif'; c.fillText('run-' + r.id + (r.R.diverged ? ' ✕' : ''), Math.min(W - R - 2, X(last[0]) + 2), Y(last[1]) - 5); c.font = '11px Inter, system-ui, sans-serif'; } });
+        if (!sel4.length) { c.fillStyle = '#94a3b8'; c.textAlign = 'center'; c.fillText('Tick runs in the table to compare them', W / 2, H / 2); }
+      }
+      function drawScatter() {
+        const cv = $('scatter'), c = cv.getContext('2d'), W = cv.width, H = cv.height, L = 60, B = 36, T = 12, R = 20; c.clearRect(0, 0, W, H);
+        const fin = runs.filter(r => !isNaN(r.R.val)), lo = Math.min(0.7, ...fin.map(r => r.R.val)) - 0.01, hi = Math.max(0.92, ...fin.map(r => r.R.val)) + 0.01;
+        const X = d => L + (d - 0.5) / 8 * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+        c.font = '11px Inter, system-ui, sans-serif'; c.fillStyle = '#64748b'; c.strokeStyle = '#eef2f7';
+        for (let v = Math.ceil(lo * 20) / 20; v <= hi; v += 0.05) { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(W - R, Y(v)); c.stroke(); c.textAlign = 'right'; c.fillText(Math.round(v * 100) + '%', L - 6, Y(v) + 4); }
+        c.textAlign = 'center'; for (let d = 1; d <= 8; d++) c.fillText('degree ' + d, X(d), H - 18); c.fillText('each dot is a logged run: validation accuracy by polynomial degree (darker = more regularization)', (L + W) / 2, H - 2);
+        fin.forEach(r => { const j = ((r.id * 37) % 11 - 5) / 30, t = r.cfg.l2 === 0 ? 0 : (Math.log10(r.cfg.l2) + 5) / 5; c.beginPath(); c.arc(X(r.cfg.degree + j), Y(r.R.val), r.id === sel ? 7 : 5, 0, 7); c.fillStyle = `rgba(${Math.round(147 - 117 * t)},${Math.round(197 - 156 * t)},${Math.round(253 - 115 * t)},0.9)`; c.fill(); if (r.id === sel) { c.strokeStyle = '#0f172a'; c.lineWidth = 2; c.stroke(); c.lineWidth = 1; } });
+      }
+      // ---------- code snippets ----------
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const hl = s => esc(s).replace(/(#[^\n]*)|("[^"\n]*")/g, (m, cm, st) => cm ? `<span class="cm">${cm}</span>` : `<span class="st">${st}</span>`);
+      let tab1 = 'mlflow', tab2 = 'optuna', tab3 = 'mlflow';
+      function code1() {
+        const c = cfgNow(), p = `{"degree": ${c.degree}, "l2": ${l2s(c.l2)}, "lr": ${c.lr}, "epochs": ${c.epochs}, "standardize": ${c.scale === 'std' ? 'True' : 'False'}, "seed": ${c.seed}}`;
+        const S = {
+          mlflow: `import mlflow
+
+mlflow.set_experiment("moons-classifier")
+
+params = ${p}
+with mlflow.start_run(run_name="degree-${c.degree}"):
+    mlflow.log_params(params)
+    model, history = train(X_train, y_train, **params)   # your training code
+
+    for epoch, loss in enumerate(history):
+        mlflow.log_metric("train_loss", loss, step=epoch)
+    mlflow.log_metric("train_accuracy", accuracy(model, X_train, y_train))
+    mlflow.log_metric("val_accuracy", accuracy(model, X_val, y_val))
+
+# Browse and compare runs in the web UI:  mlflow ui   (then open http://localhost:5000)
+# For scikit-learn, mlflow.sklearn.autolog() logs params, metrics and the model for you.`,
+          wandb: `import wandb
+
+run = wandb.init(project="moons-classifier", config=${p})
+cfg = run.config
+
+model = init_model(cfg.degree, seed=cfg.seed)
+for epoch in range(cfg.epochs):
+    loss = train_one_epoch(model, X_train, y_train, lr=cfg.lr, l2=cfg.l2)
+    run.log({"train_loss": loss}, step=epoch)
+
+run.summary["val_accuracy"] = accuracy(model, X_val, y_val)
+run.finish()   # the run, its config and its charts appear in the W&B web app`,
+          tb: `from torch.utils.tensorboard import SummaryWriter
+
+writer = SummaryWriter(log_dir="runs/degree-${c.degree}-seed-${c.seed}")
+for epoch in range(${c.epochs}):
+    loss = train_one_epoch(model, X_train, y_train)
+    writer.add_scalar("train_loss", loss, epoch)
+
+writer.add_hparams(${p.replace('True', 'True').replace('False', 'False')},
+                   {"val_accuracy": accuracy(model, X_val, y_val)})
+writer.close()
+# View with:  tensorboard --logdir runs`,
+        };
+        $('code1').innerHTML = hl(S[tab1]);
+        $('code1Note').textContent = tab1 === 'mlflow' ? 'Run from a git repository, MLflow also records the commit and the script name with each run.' : tab1 === 'wandb' ? 'W&B also records the git commit, the command line, and the machine\'s hardware usage.' : 'TensorBoard is a viewer for log files: good for curves, but it keeps no searchable record of runs on its own.';
+      }
+      const CODE2 = {
+        optuna: `import mlflow, optuna
+import numpy as np
+
+def objective(trial):
+    params = {
+        "degree": trial.suggest_int("degree", 1, 8),
+        "l2": trial.suggest_float("l2", 1e-5, 1.0, log=True),
+    }
+    scores = []
+    with mlflow.start_run(nested=True):            # one child run per trial
+        mlflow.log_params(params)
+        for seed in range(5):                      # repeat with several seeds
+            scores.append(train_and_validate(**params, seed=seed))
+        mlflow.log_metric("val_accuracy_mean", np.mean(scores))
+        mlflow.log_metric("val_accuracy_std", np.std(scores))
+    return np.mean(scores)
+
+with mlflow.start_run(run_name="degree-l2-search"):
+    study = optuna.create_study(direction="maximize")
+    study.optimize(objective, n_trials=40)`,
+        query: `import mlflow
+
+runs = mlflow.search_runs(
+    experiment_names=["moons-classifier"],
+    filter_string="params.degree = '5' and metrics.val_accuracy > 0.85",
+    order_by=["metrics.val_accuracy DESC"],
+)
+# A pandas DataFrame: one row per run, with params.*, metrics.* and tags.* columns
+print(runs[["run_id", "params.l2", "params.seed", "metrics.val_accuracy"]].head())`,
+        sweep: `# sweep.yaml
+program: train.py
+method: bayes
+metric:
+  name: val_accuracy
+  goal: maximize
+parameters:
+  degree: {values: [1, 2, 3, 4, 5, 6, 7, 8]}
+  l2: {distribution: log_uniform_values, min: 0.00001, max: 1.0}
+  seed: {values: [1, 2, 3, 4, 5]}
+
+# then, in a terminal:
+#   wandb sweep sweep.yaml          # prints a sweep ID
+#   wandb agent <sweep-id>          # run this on as many machines as you like`,
+      };
+      const CODE3 = {
+        mlflow: `import mlflow, subprocess
+
+with mlflow.start_run():
+    mlflow.log_params(params)                        # hyperparameters
+    mlflow.log_param("seed", seed)                   # the random seed
+    # The git commit is logged automatically as the tag mlflow.source.git.commit
+    mlflow.set_tag("data_version", "customers-v1")   # or the DVC/S3 version of the file
+    subprocess.run("pip freeze > requirements.txt", shell=True)
+    mlflow.log_artifact("requirements.txt")          # exact library versions
+    ...
+
+# Later: check out the commit, install requirements.txt, fetch the data version,
+# and train with the logged params and seed.`,
+        dvc: `# Track the data file: git stores a small pointer, the data goes to remote storage
+dvc add data/customers.csv
+git add data/customers.csv.dvc data/.gitignore
+git commit -m "Data: customers v1"
+dvc push
+
+# params.yaml holds the settings; dvc.yaml defines the training pipeline
+dvc exp run --set-param train.degree=5 --set-param train.seed=3
+dvc exp show          # table of experiments: params, metrics, data and code versions
+
+# Rebuild an old experiment exactly: same code, same data, same params
+dvc exp apply <experiment-name>
+dvc checkout          # restores the matching data files
+dvc repro`,
+      };
+      function renderCode() { code1(); $('code2').innerHTML = hl(CODE2[tab2]); $('code3').innerHTML = hl(CODE3[tab3]); }
+      [['tab', v => tab1 = v], ['tab2', v => tab2 = v], ['tab3', v => tab3 = v]].forEach(([a, set]) => document.querySelectorAll(`[data-${a}]`).forEach(b => b.addEventListener('click', () => { set(b.dataset[a]); document.querySelectorAll(`[data-${a}]`).forEach(o => o.setAttribute('aria-pressed', o === b)); renderCode(); })));
+
+      // ---------- 2. seeds ----------
+      $('seedsBtn').addEventListener('click', () => {
+        const fin = runs.filter(r => !isNaN(r.R.val)), seen = new Set(), top = [];
+        [...fin].sort((a, b) => b.R.val - a.R.val).forEach(r => { const k = [r.cfg.degree, r.cfg.l2, r.cfg.lr, r.cfg.epochs, r.cfg.scale].join('|'); if (!seen.has(k) && top.length < 2) { seen.add(k); top.push(r); } });
+        if (top.length < 2) { $('seedNote').textContent = 'Log at least two runs with different settings first (the sweep button is quickest).'; return; }
+        const res = top.map(r => ({ r, vals: Array.from({ length: 10 }, (_, s) => train({ ...r.cfg, seed: 1000 + s }).val) }));
+        const cv = $('seedPlot'), c = cv.getContext('2d'), W = cv.width, H = cv.height, L = 260, R = 30; c.clearRect(0, 0, W, H);
+        const all = res.flatMap(x => x.vals.concat([x.r.R.val])), lo = Math.min(...all) - 0.01, hi = Math.max(...all) + 0.01, X = v => L + (v - lo) / (hi - lo) * (W - L - R);
+        c.font = '11px Inter, system-ui, sans-serif'; c.fillStyle = '#64748b'; c.textAlign = 'center';
+        for (let v = Math.ceil(lo * 100) / 100; v <= hi; v += 0.01) { c.strokeStyle = '#eef2f7'; c.beginPath(); c.moveTo(X(v), 10); c.lineTo(X(v), H - 30); c.stroke(); if (Math.round(v * 100) % 2 === 0) c.fillText(Math.round(v * 100) + '%', X(v), H - 14); }
+        c.fillText('validation accuracy', (L + W) / 2, H - 1);
+        res.forEach(({ r, vals }, i) => { const y = 50 + i * 70, m = vals.reduce((a, b) => a + b) / vals.length;
+          c.fillStyle = COLORS[i]; c.textAlign = 'left'; c.font = '700 13px Inter, system-ui, sans-serif'; c.fillText(`run-${r.id}: degree ${r.cfg.degree}, L2 ${l2s(r.cfg.l2)}`, 8, y + 4); c.font = '11px Inter, system-ui, sans-serif';
+          vals.forEach((v, k) => { c.beginPath(); c.arc(X(v), y + ((k % 3) - 1) * 6, 5, 0, 7); c.fillStyle = COLORS[i] + 'aa'; c.fill(); });
+          c.strokeStyle = COLORS[i]; c.lineWidth = 3; c.beginPath(); c.moveTo(X(m), y - 16); c.lineTo(X(m), y + 16); c.stroke(); c.lineWidth = 1;
+          c.fillStyle = '#0f172a'; c.beginPath(); c.moveTo(X(r.R.val), y - 22); c.lineTo(X(r.R.val) - 5, y - 30); c.lineTo(X(r.R.val) + 5, y - 30); c.fill(); });
+        const m = res.map(x => x.vals.reduce((a, b) => a + b) / 10), sd = res.map((x, i) => Math.sqrt(x.vals.reduce((a, v) => a + (v - m[i]) ** 2, 0) / 9));
+        const gapLogged = top[0].R.val - top[1].R.val, gapMean = m[0] - m[1];
+        $('seedNote').innerHTML = `Dots: 10 new seeds; bar: their average; ▼: the original logged run. In the log, run-${top[0].id} led by ${(gapLogged * 100).toFixed(1)} points. Across seeds the averages differ by ${(gapMean * 100).toFixed(1)} points, while single runs vary by about ±${(Math.max(...sd) * 100).toFixed(1)} points. ` +
+          (Math.abs(gapMean) < 2 * Math.sqrt((sd[0] ** 2 + sd[1] ** 2) / 10) ? '<b>The gap is within seed noise: the “best” run was partly luck.</b>' : gapMean > 0 ? '<b>The ranking holds across seeds.</b>' : '<b>Across seeds the order flips: the runner-up is actually better.</b>');
+      });
+
+      // ---------- 3. reproduce ----------
+      $('reproBtn').addEventListener('click', () => {
+        const r = runs.find(x => x.id === +$('reproRun').value); if (!r) return;
+        const log = {}; document.querySelectorAll('[data-log]').forEach(b => log[b.dataset.log] = b.checked);
+        const DEF = { degree: 3, l2: 0.001, lr: 0.5, epochs: 300 };
+        const cfg = { ...(log.params ? { degree: r.cfg.degree, l2: r.cfg.l2, lr: r.cfg.lr, epochs: r.cfg.epochs } : DEF), seed: log.seed ? r.cfg.seed : 77,
+          scale: r.cfg.scale === 'none' ? 'none' : log.code ? 'std' : 'minmax', data: log.data ? 1 : 2, schedule: log.env ? 'const' : 'decay' };
+        const R = train(cfg), diff = [];
+        if (!log.params) diff.push(`Hyperparameters unknown, so the script's current defaults were used (degree 3, L2 0.001) instead of degree ${r.cfg.degree}, L2 ${l2s(r.cfg.l2)}.`);
+        if (!log.seed) diff.push('Seed unknown: a different train/validation split and different starting weights.');
+        if (!log.code && r.cfg.scale !== 'none') diff.push('Code version unknown: today\'s code scales features to 0–1 instead of standardizing them.');
+        if (!log.data) diff.push('Data version unknown: today\'s data file has six more months of customers, a little noisier.');
+        if (!log.env) diff.push('Library versions unknown: the new version decays the learning rate by default.');
+        const same = Math.abs(R.val - r.R.val) < 1e-9 && !R.diverged;
+        $('rOrig').textContent = pc(r.R.val); $('rNew').textContent = pc(R.val); $('rVerdict').textContent = same ? 'Exact match' : 'Different'; $('rVerdict').className = same ? 'good' : 'bad';
+        $('reproLog').innerHTML = same ? '<li class="ok">Same code, data, libraries, settings and seed: the same model, to the last digit.</li>' : diff.map(d => `<li>${d}</li>`).join('') + (diff.length ? '' : '<li>No differences logged.</li>');
+      });
+
+      // ---------- wiring ----------
+      function renderAll() {
+        $('degV').textContent = $('deg').value; $('l2V').textContent = +$('l2').value <= -5 ? '0' : l2s(10 ** +$('l2').value); $('seedV').textContent = $('seed').value;
+        renderRuns(); drawBoundary(); drawCurves(); drawScatter(); code1();
+      }
+      const press = (sel, b) => document.querySelectorAll(sel).forEach(o => o.setAttribute('aria-pressed', o === b));
+      document.querySelectorAll('[data-lr]').forEach(b => b.addEventListener('click', () => { lr = +b.dataset.lr; press('[data-lr]', b); code1(); }));
+      document.querySelectorAll('[data-ep]').forEach(b => b.addEventListener('click', () => { epochs = +b.dataset.ep; press('[data-ep]', b); code1(); }));
+      ['deg', 'l2', 'seed'].forEach(id => $(id).addEventListener('input', () => { $('degV').textContent = $('deg').value; $('l2V').textContent = +$('l2').value <= -5 ? '0' : l2s(10 ** +$('l2').value); $('seedV').textContent = $('seed').value; code1(); }));
+      $('scale').addEventListener('change', code1);
+      $('runBtn').addEventListener('click', () => { addRun(cfgNow()); renderAll(); });
+      $('sweepBtn').addEventListener('click', () => {
+        const r = rng(runs.length + 5); for (let i = 0; i < 12; i++) addRun({ degree: 1 + Math.floor(r() * 8), l2: 10 ** (-5 + Math.floor(r() * 11) * 0.5), lr: [0.2, 0.5, 0.5, 2][Math.floor(r() * 4)], epochs: [300, 300, 1000][Math.floor(r() * 3)], scale: r() < 0.85 ? 'std' : 'none', seed: 1 + Math.floor(r() * 50) });
+        renderAll();
+      });
+      addRun(cfgNow()); renderAll(); renderCode();
+    })();
+  </script>
+</body>
+</html>
