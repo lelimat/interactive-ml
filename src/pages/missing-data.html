@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- INCLUDE: head.html -->
+  <title>Handling Missing Data: Imputation Methods Compared | Interactive ML</title>
+  <meta name="description" content="Hide values at random or not at random, then compare dropping rows with mean, median, regression and kNN imputation. See the effect on averages, spread, correlation and a downstream model." />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --path: #db2777;
+      --good: #16a34a;
+      --warn: #ca8a04;
+      --bad: #dc2626;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 34rem),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 42px 20px 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    a.eyebrow:hover { color: var(--ink); border-color: #cbd5e1; }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(38px, 6vw, 72px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--muted);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-wrap { padding: 18px; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    #plot { cursor: crosshair; touch-action: none; }
+    #plot.is3d { cursor: grab; }
+    #plot.dragging { cursor: grabbing; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #f1f5f9;
+    }
+    .seg button {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+    .seg button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .canvas-hint {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    select { padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.primary {
+      border-color: rgba(37, 99, 235, 0.2);
+      background: var(--accent);
+      color: white;
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .control {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control label {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .presets button {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+    .status .dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status b { display: block; }
+    .status span { color: var(--muted); font-size: 14px; }
+    .status.good .dot { background: var(--good); }
+    .status.warn .dot { background: var(--warn); }
+    .status.bad .dot { background: var(--bad); }
+    .status.run .dot { background: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .chart-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .chart-title small { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0 18px 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .params { margin-top: 22px; padding: 22px; }
+    .params-head h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+    .params-head p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 900px; }
+    .params-head p.aside-note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .aside-note a { color: var(--accent); font-weight: 700; }
+    .formula-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .params-grid figure {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+    .params-grid figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .params-grid figcaption small { color: var(--muted); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .explain {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .mini-card h2 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-card p, .mini-card li {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .formula {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(124, 58, 237, 0.07));
+    }
+
+    .callout h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.035em;
+    }
+
+    .callout p, .callout li {
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 900px;
+    }
+    .callout ol { margin: 8px 0 0; padding-left: 22px; }
+    .callout li b { color: var(--ink); }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .footer-note a { color: var(--accent); }
+
+    @media (max-width: 920px) {
+      .app, .explain, .params-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    #plot { cursor: crosshair; }
+    .seg-wide { display: flex; }
+    .seg-wide button { flex: 1; }
+    .fits { display: grid; gap: 8px; }
+    .fit-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f8fafc;
+      font-size: 14px;
+    }
+    .fit-row.on { border-color: rgba(37, 99, 235, 0.4); background: #eff6ff; }
+    .fit-row b { display: block; }
+    .fit-row span:not(.swatch) { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .fit-row em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #deltaControl.dim { opacity: 0.55; }
+    .race-note { margin: 0; color: var(--muted); font-size: 12px; }
+    .params + .params { margin-top: 22px; }
+    .params-grid.two { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+    .side-notes { display: grid; gap: 12px; }
+    .side-notes p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .side-notes p b { color: var(--ink); }
+    .side-notes p.aside-note {
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: #eff6ff;
+      color: #334155;
+    }
+    .params-head a { color: var(--accent); font-weight: 700; }
+    @media (max-width: 920px) { .params-grid.two { grid-template-columns: 1fr; } }
+
+    .control-head.mt { margin-top: 12px; margin-bottom: 4px; }
+    .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--ink); cursor: pointer; }
+    .check input { accent-color: var(--accent); margin: 0; }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .metric { padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: #f8fafc; min-width: 0; }
+    .metric span { font-weight: 800; color: var(--accent); font-size: 13px; letter-spacing: 0.02em; }
+    .metric b { display: block; font-size: 24px; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; }
+    .metric small { color: var(--muted); font-size: 12px; line-height: 1.3; display: block; }
+    .metric.neg { border-color: rgba(220, 38, 38, 0.4); background: #fef2f2; }
+    .metric.neg b { color: var(--bad); }
+    .params-grid.two.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bars { display: grid; gap: 12px; margin: 8px 0 4px; }
+    .bar-row { display: grid; grid-template-columns: 116px 1fr 62px; gap: 10px; align-items: center; font-size: 14px; }
+    .bar-label { font-weight: 700; color: var(--ink); }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 22px; border-radius: 8px; background: #f1f5f9; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 8px; transition: width 0.15s; }
+    .bar-fill.grey { background: #94a3b8; }
+    .bar-fill.blue { background: #2563eb; }
+    .bar-fill.red { background: #dc2626; }
+    .stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: #f1f5f9; }
+    .stack i { display: block; height: 100%; background: #fca5a5; border-right: 1px solid #fff; transition: width 0.15s; }
+    .stack i.big { background: #ea580c; }
+    .fig-note { margin: 12px 0 0; color: var(--muted); line-height: 1.5; font-size: 14px; }
+    .fig-note b { color: var(--ink); }
+    .explain.four { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 1100px) { .explain.four { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 920px) { .explain.four, .params-grid.two.even { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .bar-row { grid-template-columns: 78px 1fr 48px; gap: 8px; font-size: 13px; } }
+
+    .check.inline { margin: 0; align-self: center; }
+    .sel-row { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sel-row b { color: var(--ink); }
+    .verdict { margin-top: 8px; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; color: #334155; border: 1px solid var(--line); background: #f8fafc; }
+    .verdict.good { background: #f0fdf4; border-color: rgba(22, 163, 74, 0.35); }
+    .verdict.warn { background: #fefce8; border-color: rgba(202, 138, 4, 0.35); }
+    .verdict.bad { background: #fef2f2; border-color: rgba(220, 38, 38, 0.35); }
+    .race-banner { padding: 11px 14px; border-radius: 14px; font-weight: 700; font-size: 14px; border: 1px solid var(--line); background: #f8fafc; }
+    .race-banner.rand { background: #eff6ff; border-color: rgba(37, 99, 235, 0.35); color: #1e3a8a; }
+    .race-banner.grid { background: #fff7ed; border-color: rgba(234, 88, 12, 0.35); color: #9a3412; }
+    .table-wrap { overflow-x: auto; margin-top: 14px; }
+    table.cost { border-collapse: collapse; width: 100%; max-width: 760px; font-size: 15px; font-variant-numeric: tabular-nums; }
+    table.cost th, table.cost td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    table.cost th { color: var(--muted); font-size: 13px; font-weight: 700; }
+    table.cost tr:last-child td { color: var(--bad); font-weight: 700; }
+    .fig-note a, .footer-note a, .mini-card a { color: var(--accent); }
+    .side-notes button { justify-self: start; }
+
+    .toolbar + .toolbar { margin-top: -6px; }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .mini-table th, .mini-table td { padding: 6px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+    .mini-table th:first-child { text-align: left; }
+    .mini-table tr:first-child th { color: var(--muted); font-weight: 700; }
+    table.cost th.on, table.cost td.on { background: #eff6ff; color: var(--ink); }
+    table.cost tr:last-child td { color: inherit; font-weight: 400; }
+    table.cost tr:last-child td.on { color: var(--ink); }
+
+    .table-wrap.tight { margin-top: 0; }
+    .mini-table td.hot { color: var(--accent); font-weight: 800; }
+    .mini-table th { white-space: nowrap; }
+    table.cost tr.on td { background: #eff6ff; }
+    table.cost .swatch { display: inline-block; vertical-align: -1px; margin-right: 6px; }
+    .warn-text { color: var(--bad); }
+    button:disabled { opacity: 0.45; cursor: default; }
+
+    .mini-table td.off, table.cost td.off { color: var(--bad); font-weight: 700; }
+    .mini-table th { white-space: normal; }
+    #hist { margin-top: 12px; }
+    @media (max-width: 600px) { .toolbar .seg { display: flex; flex-wrap: wrap; max-width: 100%; } .toolbar .seg button { flex: 1 1 auto; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="eyebrow" href="index.html#preprocessing">← Interactive ML · Feature engineering</a>
+    <h1>Handling missing data: what to put in the gaps</h1>
+    <p class="hero-copy">
+      Real datasets have holes. You can drop the incomplete rows or fill the gaps (<b>imputation</b>), and each
+      choice quietly changes your data. Hide some people's weights, pick a way to fill them in, and compare
+      the filled-in values with the truth.
+    </p>
+  </header>
+
+  <main>
+    <section class="app">
+      <div class="card">
+        <div class="canvas-wrap">
+          <canvas id="plot" width="760" height="500" aria-label="Height and weight, with missing weights filled in"></canvas>
+          <p class="canvas-hint">Dark points have a recorded weight. Coloured points are filled-in weights; each grey line joins one to the true weight that was hidden.</p>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><span class="swatch" style="background:#0f172a"></span> Weight recorded</div>
+          <div class="legend-item"><span class="swatch" id="impSwatch" style="background:#2563eb"></span> Weight filled in</div>
+          <div class="legend-item"><span class="swatch" style="background:#cbd5e1"></span> True hidden weight</div>
+        </div>
+        <div class="toolbar">
+          <div class="seg" role="group" aria-label="How to handle missing values">
+            <button data-m="drop" aria-pressed="false">Drop rows</button>
+            <button data-m="mean" aria-pressed="true">Mean</button>
+            <button data-m="median" aria-pressed="false">Median</button>
+            <button data-m="reg" aria-pressed="false">Regression</button>
+            <button data-m="knn" aria-pressed="false">kNN</button>
+          </div>
+          <label class="check inline"><input type="checkbox" id="showTrue" checked /> Show the true hidden values</label>
+        </div>
+      </div>
+
+      <aside class="card controls">
+        <div class="control">
+          <div class="control-head"><label for="rate">Weights missing</label><span class="value" id="rateVal"></span></div>
+          <input id="rate" type="range" min="0" max="60" step="5" value="30" />
+          <div class="control-head mt"><label>Why they are missing</label></div>
+          <div class="seg seg-wide" role="group" aria-label="Missingness mechanism">
+            <button data-mech="mcar" aria-pressed="true">At random</button>
+            <button data-mech="mar" aria-pressed="false">Tall skip it</button>
+            <button data-mech="mnar" aria-pressed="false">Heavy skip it</button>
+          </div>
+          <p class="hint" id="mechHint"></p>
+        </div>
+
+        <div class="control">
+          <div class="control-head"><label id="mName"></label></div>
+          <p class="hint" id="mHint"></p>
+        </div>
+
+        <div class="control">
+          <div class="chart-title">The weight column after filling in <small>compared with the full, true data</small></div>
+          <table class="mini-table" id="stats"></table>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>Every method, same gaps</h2>
+        <p>Each row handles the same missing weights. “Model error” is the test RMSE of a linear regression that predicts blood pressure from height and weight, trained on the handled data and tested on 1,000 complete records. With no gaps at all it scores <b id="refErr"></b>.</p>
+      </div>
+      <div class="table-wrap"><table class="cost" id="matrix"></table></div>
+      <p class="fig-note" id="matrixNote"></p>
+    </section>
+
+    <section class="card params">
+      <div class="params-head">
+        <h2>What filling in does to the distribution</h2>
+        <p>The histogram of weights: the true values (outline) and the values after handling the gaps (bars).</p>
+      </div>
+      <canvas id="hist" width="1100" height="220" aria-label="Histogram of weights, true and after handling missing values"></canvas>
+    </section>
+
+    <section class="explain four">
+      <article class="mini-card">
+        <h2>Why it's missing matters</h2>
+        <p><b>At random</b>: the gaps are unrelated to anything. <b>Depends on what you see</b>: tall people skip more, and you know their height. <b>Depends on what's hidden</b>: heavier people skip more, and you can't see that from the data.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Drop the rows</h2>
+        <p>Simple and honest about what you know, but you lose data, and if the gaps aren't random, the rows that remain are no longer a fair sample.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Mean or median</h2>
+        <p>Fill every gap with the same number. Quick, but it shrinks the spread, breaks the link with other features, and piles values up in one spot.</p>
+      </article>
+      <article class="mini-card">
+        <h2>Predict the gap</h2>
+        <p>Use the other features to guess: a regression on height, or the average of the 5 people with the most similar height (kNN). Keeps relationships intact when the gaps depend on what you can see.</p>
+      </article>
+    </section>
+
+    <section class="callout">
+      <h2>Try these experiments</h2>
+      <ol>
+        <li><b>Mean imputation:</b> every filled-in point lands on one horizontal line. The histogram grows a spike, the SD shrinks, and the height–weight correlation drops.</li>
+        <li><b>Switch to Regression:</b> the filled-in points follow the trend and the spread is close to right. Because they sit exactly on the line, the correlation now overshoots: the data looks more predictable than it really is.</li>
+        <li><b>Choose “Tall skip it”</b> and compare Drop rows with Regression. Dropping now underestimates the average weight; regression, which uses height, fixes it.</li>
+        <li><b>Choose “Heavy skip it.”</b> Every method underestimates the average weight, because the reason for the gap is the hidden value itself. No method can fully fix that from the data alone.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">Ask why the data is missing</span>
+        <span class="pill">Mean imputation shrinks variance</span>
+        <span class="pill">Model-based imputation keeps relationships</span>
+        <span class="pill">Fit imputers on training data only</span>
+        <span class="pill">Missing-not-at-random needs domain knowledge</span>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Teaching note: the data is simulated: 300 people with heights, weights and blood pressure, plus 1,000 complete test
+      records; everything is computed in your browser. In practice you can also add a “was missing” indicator column, or
+      use multiple imputation, which fills each gap several times with random draws so the uncertainty isn't hidden.
+      Related: <a href="knn.html">k-nearest neighbours</a>, <a href="linear-regression.html">linear regression</a>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+      function gauss(r) { const u = Math.max(r(), 1e-12), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+      function people(n, seed) {
+        const r = rng(seed), out = [];
+        for (let i = 0; i < n; i++) {
+          const h = 170 + 10 * gauss(r), w = 70 + 0.9 * (h - 170) + 8 * gauss(r);
+          out.push({ h, w, bp: 95 + 0.55 * (w - 70) + 0.15 * (h - 170) + 5 * gauss(r), u: r() });
+        }
+        return out;
+      }
+      const DATA = people(300, 11), TEST = people(1000, 12);
+      const COL = { drop: '#64748b', mean: '#2563eb', median: '#7c3aed', reg: '#059669', knn: '#ea580c' };
+      const NAME = { drop: 'Drop incomplete rows', mean: 'Fill with the mean', median: 'Fill with the median', reg: 'Regression on height', knn: 'kNN on height (k = 5)' };
+      const HINT = {
+        drop: 'Keep only people with a recorded weight. Nothing is invented, but every incomplete row is thrown away, including its height and blood pressure.',
+        mean: 'Every missing weight becomes the average of the recorded weights.',
+        median: 'Every missing weight becomes the middle value of the recorded weights.',
+        reg: 'Fit a straight line from height to weight on the complete rows, then read each missing weight off that line.',
+        knn: 'Each missing weight becomes the average weight of the 5 people with the closest height among the complete rows.'
+      };
+      const MECH = {
+        mcar: 'Every weight has the same chance of being missing, whatever the person is like.',
+        mar: 'Taller people are more likely to leave weight blank. Height is recorded, so the data contains a clue.',
+        mnar: 'Heavier people are more likely to leave weight blank. The reason is the hidden value itself.'
+      };
+      const plot = document.getElementById('plot'), ctx = plot.getContext('2d');
+      const W = plot.width, H = plot.height, PAD = { l: 58, r: 16, t: 14, b: 44 };
+      const rateIn = document.getElementById('rate'), showTrue = document.getElementById('showTrue');
+      let method = 'mean', mech = 'mcar';
+
+      const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+      const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(v => (v - m) ** 2))); };
+      const corr = (a, b) => { const ma = mean(a), mb = mean(b); let s = 0, sa = 0, sb = 0; a.forEach((v, i) => { s += (v - ma) * (b[i] - mb); sa += (v - ma) ** 2; sb += (b[i] - mb) ** 2; }); return s / Math.sqrt(sa * sb); };
+      const median = a => { const s = a.slice().sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+      function line(xs, ys) { const mx = mean(xs), my = mean(ys); let sxy = 0, sxx = 0; xs.forEach((x, i) => { sxy += (x - mx) * (ys[i] - my); sxx += (x - mx) ** 2; }); const b = sxy / sxx; return [my - b * mx, b]; }
+      function fit2(rows) {
+        // blood pressure from height and weight (normal equations, 3×3)
+        const X = rows.map(r => [1, r.h, r.w]), y = rows.map(r => r.bp), A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], b = [0, 0, 0];
+        X.forEach((x, i) => { for (let a = 0; a < 3; a++) { b[a] += x[a] * y[i]; for (let c = 0; c < 3; c++) A[a][c] += x[a] * x[c]; } });
+        const M = A.map((r, i) => [...r, b[i]]);
+        for (let c = 0; c < 3; c++) { let p = c; for (let r = c + 1; r < 3; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r; [M[c], M[p]] = [M[p], M[c]]; for (let r = 0; r < 3; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k < 4; k++) M[r][k] -= f * M[c][k]; } }
+        const w = M.map((r, i) => r[3] / r[i]);
+        return Math.sqrt(mean(TEST.map(t => (t.bp - (w[0] + w[1] * t.h + w[2] * t.w)) ** 2)));
+      }
+      const REF = fit2(DATA);
+
+      // which weights go missing: chance proportional to the rank of height (MAR) or weight (MNAR)
+      function missingMask() {
+        const rate = +rateIn.value / 100, n = DATA.length;
+        if (rate === 0) return DATA.map(() => false);
+        const key = mech === 'mar' ? 'h' : 'w';
+        const rank = new Array(n);
+        DATA.map((p, i) => [p[key], i]).sort((a, b) => a[0] - b[0]).forEach(([, i], r) => { rank[i] = (r + 0.5) / n; });
+        return DATA.map((p, i) => {
+          const prob = mech === 'mcar' ? rate : Math.min(0.97, rate * 2 * rank[i]);
+          return p.u < prob;
+        });
+      }
+
+      function handle(m, miss) {
+        const obs = DATA.filter((_, i) => !miss[i]);
+        const ow = obs.map(p => p.w), oh = obs.map(p => p.h);
+        let fill;
+        if (m === 'mean') { const v = mean(ow); fill = () => v; }
+        else if (m === 'median') { const v = median(ow); fill = () => v; }
+        else if (m === 'reg') { const [a, b] = line(oh, ow); fill = p => a + b * p.h; }
+        else if (m === 'knn') {
+          fill = p => mean(obs.map(o => [Math.abs(o.h - p.h), o.w]).sort((x, y) => x[0] - y[0]).slice(0, 5).map(x => x[1]));
+        }
+        const rows = [];
+        DATA.forEach((p, i) => {
+          if (!miss[i]) rows.push({ ...p, imputed: false });
+          else if (m !== 'drop') rows.push({ ...p, w: fill(p), trueW: p.w, imputed: true });
+        });
+        const ws = rows.map(r => r.w);
+        return { rows, mean: mean(ws), sd: sd(ws), corr: corr(rows.map(r => r.h), ws), err: fit2(rows), n: rows.length };
+      }
+
+      const TRUE = { mean: mean(DATA.map(p => p.w)), sd: sd(DATA.map(p => p.w)), corr: corr(DATA.map(p => p.h), DATA.map(p => p.w)) };
+      const HR = [130, 212], WR = [30, 120];
+      const X = h => PAD.l + (h - HR[0]) / (HR[1] - HR[0]) * (W - PAD.l - PAD.r);
+      const Y = w => PAD.t + (1 - (w - WR[0]) / (WR[1] - WR[0])) * (H - PAD.t - PAD.b);
+
+      function draw(R, miss) {
+        ctx.clearRect(0, 0, W, H);
+        ctx.font = '12px Inter, system-ui, sans-serif'; ctx.fillStyle = '#64748b'; ctx.strokeStyle = '#eef2f7'; ctx.lineWidth = 1;
+        for (let h = 130; h <= 210; h += 10) { ctx.beginPath(); ctx.moveTo(X(h), PAD.t); ctx.lineTo(X(h), H - PAD.b); ctx.stroke(); ctx.textAlign = 'center'; ctx.fillText(h, X(h), H - PAD.b + 16); }
+        for (let w = 30; w <= 120; w += 10) { ctx.beginPath(); ctx.moveTo(PAD.l, Y(w)); ctx.lineTo(W - PAD.r, Y(w)); ctx.stroke(); ctx.textAlign = 'right'; ctx.fillText(w, PAD.l - 8, Y(w) + 4); }
+        ctx.textAlign = 'center'; ctx.fillText('height (cm)', (PAD.l + W - PAD.r) / 2, H - 6);
+        ctx.save(); ctx.translate(14, (PAD.t + H - PAD.b) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('weight (kg)', 0, 0); ctx.restore();
+        ctx.textAlign = 'left';
+        ctx.save(); ctx.beginPath(); ctx.rect(PAD.l, PAD.t, W - PAD.l - PAD.r, H - PAD.t - PAD.b); ctx.clip();
+        // dropped rows: a faint cross at their height, at the bottom
+        if (method === 'drop') {
+          DATA.forEach((p, i) => {
+            if (!miss[i]) return;
+            const x = X(p.h), y = showTrue.checked ? Y(p.w) : H - PAD.b - 8;
+            ctx.strokeStyle = 'rgba(100,116,139,0.6)'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(x - 4, y - 4); ctx.lineTo(x + 4, y + 4); ctx.moveTo(x + 4, y - 4); ctx.lineTo(x - 4, y + 4); ctx.stroke();
+          });
+        }
+        R.rows.forEach(r => {
+          if (!r.imputed) { ctx.beginPath(); ctx.arc(X(r.h), Y(r.w), 3.4, 0, 7); ctx.fillStyle = 'rgba(15,23,42,0.75)'; ctx.fill(); }
+        });
+        R.rows.forEach(r => {
+          if (!r.imputed) return;
+          if (showTrue.checked) {
+            ctx.strokeStyle = 'rgba(148,163,184,0.7)'; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(X(r.h), Y(r.w)); ctx.lineTo(X(r.h), Y(r.trueW)); ctx.stroke();
+            ctx.beginPath(); ctx.arc(X(r.h), Y(r.trueW), 3.4, 0, 7); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.4; ctx.stroke();
+          }
+          ctx.beginPath(); ctx.arc(X(r.h), Y(r.w), 4.2, 0, 7); ctx.fillStyle = COL[method]; ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke();
+        });
+        ctx.restore();
+      }
+
+      function drawHist(R) {
+        const cv = document.getElementById('hist'), c = cv.getContext('2d'), cw = cv.width, ch = cv.height, pad = { l: 40, r: 14, t: 10, b: 30 };
+        c.clearRect(0, 0, cw, ch);
+        const lo = 40, hi = 105, bw = 2.5, nb = Math.round((hi - lo) / bw);
+        const count = vals => { const a = Array(nb).fill(0); vals.forEach(v => { const b = Math.floor((v - lo) / bw); if (b >= 0 && b < nb) a[b]++; }); return a; };
+        const t = count(DATA.map(p => p.w)), h = count(R.rows.map(r => r.w)), hImp = count(R.rows.filter(r => r.imputed).map(r => r.w));
+        const top = Math.max(...t, ...h) * 1.1;
+        const X = v => pad.l + (v - lo) / (hi - lo) * (cw - pad.l - pad.r), Y = n => pad.t + (1 - n / top) * (ch - pad.t - pad.b);
+        c.font = '12px Inter, system-ui, sans-serif'; c.fillStyle = '#64748b'; c.textAlign = 'center';
+        for (let v = 40; v <= 105; v += 10) c.fillText(v + ' kg', X(v), ch - 8);
+        h.forEach((n, b) => { const x0 = X(lo + b * bw) + 1, x1 = X(lo + (b + 1) * bw) - 1; c.fillStyle = '#cbd5e1'; c.fillRect(x0, Y(n), x1 - x0, Y(0) - Y(n)); c.fillStyle = COL[method]; c.fillRect(x0, Y(hImp[b]), x1 - x0, Y(0) - Y(hImp[b])); });
+        c.strokeStyle = '#0f172a'; c.lineWidth = 2; c.beginPath();
+        t.forEach((n, b) => { const x0 = X(lo + b * bw), x1 = X(lo + (b + 1) * bw); if (!b) c.moveTo(x0, Y(n)); else c.lineTo(x0, Y(n)); c.lineTo(x1, Y(n)); }); c.stroke();
+        c.textAlign = 'left'; c.fillStyle = '#334155';
+        c.fillText('outline: true weights · grey: recorded · coloured: filled in', pad.l + 4, pad.t + 12);
+      }
+
+      const kg = v => v.toFixed(1) + ' kg', num = v => v.toFixed(1);
+      function render() {
+        const miss = missingMask(), R = handle(method, miss);
+        draw(R, miss); drawHist(R);
+        const nMiss = miss.filter(Boolean).length;
+        document.getElementById('rateVal').textContent = `${rateIn.value}% (${nMiss} of ${DATA.length})`;
+        document.getElementById('mechHint').textContent = MECH[mech];
+        document.getElementById('mName').textContent = NAME[method];
+        document.getElementById('mHint').textContent = HINT[method];
+        document.getElementById('impSwatch').style.background = COL[method];
+        const d = (est, tru, f) => { const diff = est - tru; return `<td>${f(est)}</td><td class="${Math.abs(diff) > Math.abs(tru) * 0.03 ? 'off' : ''}">${diff >= 0 ? '+' : '−'}${f(Math.abs(diff))}</td>`; };
+        document.getElementById('stats').innerHTML = '<tr><th></th><th>true</th><th>now</th><th>off by</th></tr>' +
+          `<tr><th>Average weight (kg)</th><td>${num(TRUE.mean)}</td>${d(R.mean, TRUE.mean, num)}</tr>` +
+          `<tr><th>Spread, SD (kg)</th><td>${num(TRUE.sd)}</td>${d(R.sd, TRUE.sd, num)}</tr>` +
+          `<tr><th>Height–weight correlation</th><td>${TRUE.corr.toFixed(2)}</td>${d(R.corr, TRUE.corr, v => v.toFixed(2))}</tr>` +
+          `<tr><th>Rows used</th><td>${DATA.length}</td><td>${R.n}</td><td></td></tr>`;
+        document.getElementById('refErr').textContent = REF.toFixed(2);
+        const keys = ['drop', 'mean', 'median', 'reg', 'knn'];
+        const all = Object.fromEntries(keys.map(k => [k, handle(k, miss)]));
+        const cell = (v, tru, f) => `<td class="${Math.abs(v - tru) > Math.abs(tru) * 0.03 ? 'off' : ''}">${f(v)}</td>`;
+        document.getElementById('matrix').innerHTML = `<thead><tr><th>Method</th><th>Average weight (true ${kg(TRUE.mean)})</th><th>SD (true ${kg(TRUE.sd)})</th><th>Correlation (true ${TRUE.corr.toFixed(2)})</th><th>Rows used</th><th>Model error</th></tr></thead><tbody>` +
+          keys.map(k => { const r = all[k]; return `<tr class="${k === method ? 'on' : ''}"><td><span class="swatch" style="background:${COL[k]}"></span> ${NAME[k]}</td>${cell(r.mean, TRUE.mean, kg)}${cell(r.sd, TRUE.sd, kg)}${cell(r.corr, TRUE.corr, v => v.toFixed(2))}<td>${r.n}</td><td>${r.err.toFixed(2)}</td></tr>`; }).join('') + '</tbody>';
+        document.getElementById('matrixNote').innerHTML = nMiss === 0 ? 'Nothing is missing, so every method gives the true values.'
+          : 'Red numbers are more than 3% away from the truth. ' + (mech === 'mnar'
+            ? 'With “heavy skip it”, every method underestimates the average weight: the missing values are systematically higher than anything the data shows.'
+            : mech === 'mar' ? 'With “tall skip it”, the methods that use height to fill the gaps get the average right; dropping rows and the mean do not.'
+            : 'With gaps at random, every method gets the average about right, but the mean and median shrink the spread and weaken the correlation. Dropping rows keeps only real values, so its small differences are sampling noise.');
+      }
+
+      document.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => {
+        method = b.dataset.m; document.querySelectorAll('[data-m]').forEach(o => o.setAttribute('aria-pressed', o === b)); render();
+      }));
+      document.querySelectorAll('[data-mech]').forEach(b => b.addEventListener('click', () => {
+        mech = b.dataset.mech; document.querySelectorAll('[data-mech]').forEach(o => o.setAttribute('aria-pressed', o === b)); render();
+      }));
+      rateIn.addEventListener('input', render);
+      showTrue.addEventListener('change', render);
+      render();
+    })();
+  </script>
+</body>
+</html>
