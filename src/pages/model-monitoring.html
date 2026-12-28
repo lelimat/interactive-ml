@@ -797,7 +797,7 @@
         quiet: 'Nothing changes. The world stays exactly like the training data, so any alert is a false alarm.',
         data: 'From day 40, a marketing campaign brings in applicants with lower incomes and more debt. Who defaults, given income and debt, stays the same. This is data drift.',
         concept: 'From day 40, interest rates rise. The same applicant now defaults more often, especially with high debt. The inputs look exactly as before. This is concept drift.',
-        bug: 'On day 40, an upstream change starts sending income in euros instead of thousands of euros (45,000 instead of 45). Every applicant now looks rich.',
+        bug: 'On day 40, an upstream change starts sending income in dollars instead of thousands of dollars (45,000 instead of 45). Every applicant now looks rich.',
       };
       let sc = 'data', n = 500, delay = 30, today = 89, playing = null;
 
