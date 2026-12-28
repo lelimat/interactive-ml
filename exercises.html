@@ -97,6 +97,19 @@
             gap: 8px;
         }
 
+        .lesson-link {
+            display: inline-block;
+            margin: 0 0 20px 12px;
+            padding: 10px 20px;
+            border-radius: 8px;
+            background: white;
+            color: #5568d3;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .lesson-link:hover { background: #eef0ff; }
+
         .back-btn:hover {
             background: #5568d3;
         }
@@ -540,6 +553,10 @@
                         <span class="topic-name">Learning Curves</span>
                         <span class="exercise-count">8 exercises</span>
                     </div>
+                    <div class="topic-card" onclick="loadTopic('bias-variance')">
+                        <span class="topic-name">Bias–Variance Trade-off</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
                 </div>
             </div>
 
@@ -638,19 +655,19 @@
                     </div>
                     <div class="topic-card" onclick="loadTopic('model-monitoring')">
                         <span class="topic-name">Model Monitoring</span>
-                        <span class="exercise-count">9 exercises</span>
+                        <span class="exercise-count">8 exercises</span>
                     </div>
                     <div class="topic-card" onclick="loadTopic('deployment')">
                         <span class="topic-name">Model Deployment Strategies</span>
-                        <span class="exercise-count">9 exercises</span>
+                        <span class="exercise-count">8 exercises</span>
                     </div>
                     <div class="topic-card" onclick="loadTopic('feature-stores')">
                         <span class="topic-name">Feature Stores</span>
-                        <span class="exercise-count">7 exercises</span>
+                        <span class="exercise-count">8 exercises</span>
                     </div>
                     <div class="topic-card" onclick="loadTopic('experiment-tracking')">
                         <span class="topic-name">Experiment Tracking</span>
-                        <span class="exercise-count">7 exercises</span>
+                        <span class="exercise-count">8 exercises</span>
                     </div>
                     <div class="topic-card" onclick="loadTopic('model-versioning')">
                         <span class="topic-name">Model Versioning & Registry</span>
@@ -677,6 +694,7 @@
         <!-- Exercise Page -->
         <div id="exercise-page">
             <button class="back-btn" onclick="goBack()">← Back to Topics</button>
+            <a class="lesson-link" id="lesson-link" href="index.html">Open the lesson →</a>
             
             <div class="score-board">
                 <div class="score-item">
@@ -1756,6 +1774,19 @@
                     }
                 ]
             },
+            'bias-variance': {
+                title: "Bias–Variance Trade-off",
+                exercises: [
+                    {"type": "multiple-choice", "question": "A degree-1 polynomial fitted to clearly curved data has high training error and high test error. What is the main problem?", "options": ["High variance", "High bias (underfitting)", "Too much data", "Data leakage"], "correct": 1, "explanation": "A model too simple for the pattern misses it on both training and test data: that is bias."},
+                    {"type": "multiple-choice", "question": "As you raise the polynomial degree, what usually happens to training error?", "options": ["It keeps going down", "It keeps going up", "It stays the same", "It is U-shaped"], "correct": 0, "explanation": "A more flexible model can always fit the training points at least as well, so training error falls."},
+                    {"type": "multiple-choice", "question": "And test error, as the degree rises?", "options": ["Keeps going down", "Falls, then rises again (U-shape)", "Keeps going up", "Stays flat"], "correct": 1, "explanation": "Test error falls while bias drops, then rises once variance (fitting noise) dominates."},
+                    {"type": "true-false", "question": "Expected test error can be split into bias², variance and irreducible noise.", "correct": true, "explanation": "This is the classic decomposition for squared error; the noise part cannot be removed by any model."},
+                    {"type": "true-false", "question": "Adding more training data mainly reduces bias.", "correct": false, "explanation": "More data mainly reduces variance: a flexible model has less room to chase noise. It does not fix a model that is too simple."},
+                    {"type": "multiple-choice", "question": "If you refit the same high-degree model on many fresh samples, the fitted curves differ a lot from each other. That spread is…", "options": ["Bias", "Variance", "Noise", "Regularization"], "correct": 1, "explanation": "Variance measures how much the fitted model changes from one training sample to another."},
+                    {"type": "multiple-choice", "question": "Which change usually lowers variance?", "options": ["Raising the polynomial degree", "Adding regularization or more data", "Removing training data", "Training for longer"], "correct": 1, "explanation": "Regularization and more data both make the fit less sensitive to the particular sample."},
+                    {"type": "true-false", "question": "Raising the noise level in the data raises the lowest test error any model can reach.", "correct": true, "explanation": "Noise is the irreducible part of the error: it sets a floor under the test error."}
+                ]
+            },
             'gradient-descent': {
                 title: 'Gradient Descent',
                 exercises: [
@@ -2701,527 +2732,128 @@
                 ]
             },
             'ml-security': {
-                title: 'ML Security & Privacy',
+                title: "ML Security & Privacy",
                 exercises: [
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is a model adversarial attack?',
-                        options: ['Training faster', 'Crafting inputs to fool the model', 'Data cleaning', 'Feature engineering'],
-                        correct: 1,
-                        explanation: 'Adversarial attacks create inputs that cause models to make incorrect predictions.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Differential privacy adds noise to protect individual data points.',
-                        correct: true,
-                        explanation: 'Differential privacy ensures individual records cannot be identified from model outputs.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is model inversion?',
-                        options: ['Training backwards', 'Extracting training data from model', 'Inverting predictions', 'Feature reversal'],
-                        correct: 1,
-                        explanation: 'Model inversion attacks reconstruct training data from model parameters or outputs.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Federated learning trains models without centralizing data.',
-                        correct: true,
-                        explanation: 'Federated learning keeps data on local devices, only sharing model updates.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is data poisoning?',
-                        options: ['Cleaning bad data', 'Injecting malicious data to corrupt model', 'Removing outliers', 'Data encryption'],
-                        correct: 1,
-                        explanation: 'Attackers insert corrupted data during training to manipulate model behavior.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Homomorphic encryption allows computation on encrypted data.',
-                        correct: true,
-                        explanation: 'This enables privacy-preserving inference without decrypting sensitive inputs.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is model stealing?',
-                        options: ['Copying code', 'Extracting model knowledge through queries', 'Data theft', 'Server hacking'],
-                        correct: 1,
-                        explanation: 'Attackers query models to recreate their functionality without access to training data.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Rate limiting API calls can help prevent model stealing.',
-                        correct: true,
-                        explanation: 'Limiting queries makes it harder and more expensive to extract model knowledge.'
-                    }
+                    {"type": "multiple-choice", "question": "What is an adversarial example?", "options": ["A mislabeled training row", "An input changed slightly, often invisibly, so the model gets it wrong", "A model trained by an attacker", "A test set from another domain"], "correct": 1, "explanation": "Small, deliberate perturbations (size ε) can flip a prediction while looking unchanged to a person."},
+                    {"type": "multiple-choice", "question": "How does FGSM create an adversarial example?", "options": ["It adds random noise", "It takes one step of size ε in the sign of the loss gradient with respect to the input", "It retrains the model", "It removes features"], "correct": 1, "explanation": "The Fast Gradient Sign Method moves every input value by ε in the direction that increases the loss."},
+                    {"type": "true-false", "question": "PGD (many small steps) usually fools a model more often than FGSM at the same ε.", "correct": true, "explanation": "Iterating lets the attack follow the loss surface more precisely; robustness should be tested against PGD, not only FGSM."},
+                    {"type": "true-false", "question": "A model trained adversarially against FGSM is guaranteed to resist all attacks.", "correct": false, "explanation": "It resists the attack it was trained on much better, but stronger attacks like PGD can still succeed; evaluate against strong attacks."},
+                    {"type": "multiple-choice", "question": "What does a membership inference attack try to learn?", "options": ["The model's weights", "Whether a specific person's record was in the training data", "The test accuracy", "The feature names"], "correct": 1, "explanation": "The attacker uses the model's outputs, often its confidence, to guess if a record was used in training."},
+                    {"type": "multiple-choice", "question": "Which change makes membership inference harder?", "options": ["A more flexible, overfit model", "Less overfitting: more data, regularization, or differential privacy", "Returning full probability scores", "Training for more epochs"], "correct": 1, "explanation": "Overfit models are much more confident on their training records; reducing overfitting removes that signal."},
+                    {"type": "true-false", "question": "Returning only labels instead of confidence scores reduces what an attacker can learn.", "correct": true, "explanation": "Without confidences the attacker loses the main signal and must rely on right/wrong answers alone."},
+                    {"type": "multiple-choice", "question": "Which tool is used to train models with differential privacy?", "options": ["Opacus (PyTorch) or TensorFlow Privacy", "MLflow", "Feast", "Great Expectations"], "correct": 0, "explanation": "Opacus and TensorFlow Privacy implement DP-SGD; libraries like ART, Foolbox and TextAttack cover adversarial attacks."}
                 ]
             },
             'cicd': {
-                title: 'CI/CD for ML',
+                title: "CI/CD for ML",
                 exercises: [
-                    {
-                        type: 'multiple-choice',
-                        question: 'What does CI/CD stand for?',
-                        options: ['Code Integration/Code Deployment', 'Continuous Integration/Continuous Deployment', 'Central Intelligence/Central Data', 'Computer Interface/Computer Design'],
-                        correct: 1,
-                        explanation: 'CI/CD automates testing and deployment of code changes.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'CI/CD for ML includes automated model testing and validation.',
-                        correct: true,
-                        explanation: 'ML pipelines test model performance, data quality, and integration automatically.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is continuous training (CT)?',
-                        options: ['Training once', 'Automatically retraining models with new data', 'Manual updates', 'Testing models'],
-                        correct: 1,
-                        explanation: 'CT keeps models updated by automatically retraining on fresh data.'
-                    },
-                    {
-                        type: 'ordering',
-                        question: 'Order the ML CI/CD pipeline:',
-                        items: ['Code commit triggers pipeline', 'Run data validation tests', 'Train model automatically', 'Validate model performance', 'Deploy if tests pass'],
-                        correctOrder: [0, 1, 2, 3, 4],
-                        explanation: 'Automated pipeline ensures quality at each stage before deployment.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Version control should track both code and data for ML projects.',
-                        correct: true,
-                        explanation: 'Data versioning (DVC, Git LFS) ensures reproducibility alongside code version control.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is A/B testing in ML deployment?',
-                        options: ['Testing two algorithms', 'Comparing new vs existing model in production', 'Alphabet testing', 'Testing on two datasets'],
-                        correct: 1,
-                        explanation: 'A/B testing directs traffic to different model versions to compare performance.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Blue-green deployment allows rolling back to previous model version quickly.',
-                        correct: true,
-                        explanation: 'Blue-green maintains two environments; switch traffic or rollback instantly.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What should trigger model retraining in CI/CD?',
-                        options: ['Never retrain', 'Performance degradation or new data', 'Random intervals', 'User requests'],
-                        correct: 1,
-                        explanation: 'Automated triggers based on model drift or data availability keep models current.'
-                    }
+                    {"type": "multiple-choice", "question": "Besides code, what must an ML pipeline test before shipping?", "options": ["Only the code", "Code, data, the trained model, and its behaviour live", "Only accuracy", "Only latency"], "correct": 1, "explanation": "ML can break through code, data, the model or serving; each needs its own checks."},
+                    {"type": "true-false", "question": "An evaluation gate that compares the new and old model on the same validation set catches a column that is broken in all data.", "correct": false, "explanation": "If both models are scored on the same broken data, the comparison still looks fine; data validation tests are needed."},
+                    {"type": "multiple-choice", "question": "A leaky feature makes the new model look much better offline. Which check catches it?", "options": ["Unit tests", "The offline evaluation gate", "A canary release on live traffic", "Linting"], "correct": 2, "explanation": "Leakage looks like a win offline; only live traffic, where the leaked information is missing, reveals it."},
+                    {"type": "multiple-choice", "question": "With a small validation set, why can a dashboard show 'gains' every week that are not real?", "options": ["Random noise between evaluations looks like improvement", "Models always improve", "The data is too large", "GPUs are non-deterministic"], "correct": 0, "explanation": "Small samples have large noise; picking the best-looking model keeps 'finding' gains that do not exist."},
+                    {"type": "true-false", "question": "A paired comparison (both models scored on the same examples) reduces noise when deciding if a new model is better.", "correct": true, "explanation": "Pairing removes example-to-example difficulty from the difference, so smaller real gains can be detected."},
+                    {"type": "multiple-choice", "question": "Raising the minimum gain required to ship a model…", "options": ["Ships more bad models", "Ships fewer bad models but rejects more good ones", "Has no effect", "Removes the need for tests"], "correct": 1, "explanation": "A stricter gate trades false positives for false negatives."},
+                    {"type": "multiple-choice", "question": "What does CT add to CI and CD?", "options": ["Code testing", "Continuous training: retraining automatically on new data", "Container tagging", "Cost tracking"], "correct": 1, "explanation": "Continuous training retrains and re-evaluates models as new data arrives, through the same gates."},
+                    {"type": "ordering", "question": "Order the stages of a typical ML pipeline:", "items": ["Code tests", "Data validation", "Train", "Evaluation gate", "Canary on live traffic"], "correctOrder": [0, 1, 2, 3, 4], "explanation": "Cheap checks run first; live canaries come last, after the model has passed offline checks."}
                 ]
             },
             'model-monitoring': {
-                title: 'Model Monitoring',
+                title: "Model Monitoring",
                 exercises: [
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is model drift?',
-                        options: ['Model moving physically', 'Performance degradation over time', 'Training too long', 'Code changes'],
-                        correct: 1,
-                        explanation: 'Model drift occurs when real-world data distribution changes from training data.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Data drift detection compares incoming data distribution to training data.',
-                        correct: true,
-                        explanation: 'Monitoring statistical properties helps identify when data characteristics change.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is concept drift?',
-                        options: ['Changing model architecture', 'Relationship between features and target changes', 'Adding features', 'Data corruption'],
-                        correct: 1,
-                        explanation: 'Concept drift means the underlying patterns the model learned are no longer valid.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Monitoring should track both model performance metrics and system metrics.',
-                        correct: true,
-                        explanation: 'Track accuracy/precision AND latency, throughput, resource usage for complete picture.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What should you monitor for prediction quality?',
-                        options: ['Only accuracy', 'Prediction distribution, confidence scores, outliers', 'Server logs only', 'Code changes'],
-                        correct: 1,
-                        explanation: 'Multiple signals help detect issues: unusual predictions, low confidence, distribution shifts.'
-                    },
-                    {
-                        type: 'ordering',
-                        question: 'Order the model monitoring workflow:',
-                        items: ['Collect predictions and features', 'Compare to baseline metrics', 'Detect drift or anomalies', 'Alert team', 'Retrain or rollback model'],
-                        correctOrder: [0, 1, 2, 3, 4],
-                        explanation: 'Continuous monitoring enables rapid response to model degradation.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Logging prediction inputs and outputs helps debug model issues.',
-                        correct: true,
-                        explanation: 'Logs enable root cause analysis and provide data for retraining.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is shadow deployment?',
-                        options: ['Hiding the model', 'Running new model alongside old without serving users', 'Dark mode', 'Secret testing'],
-                        correct: 1,
-                        explanation: 'Shadow mode evaluates new models on live data without affecting users.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Setting up alerts for sudden metric changes enables proactive intervention.',
-                        correct: true,
-                        explanation: 'Automated alerts notify teams of issues before significant user impact.'
-                    }
+                    {"type": "multiple-choice", "question": "In credit scoring, true default labels arrive months later. What can you monitor in the meantime?", "options": ["Nothing", "Input drift (e.g. PSI) and prediction drift", "Only accuracy", "Only latency"], "correct": 1, "explanation": "Inputs and predictions are available immediately; labels lag, so drift signals give early warning."},
+                    {"type": "multiple-choice", "question": "What does the Population Stability Index (PSI) compare?", "options": ["Two models", "A feature's distribution now versus a reference period", "Training and test accuracy", "Latency percentiles"], "correct": 1, "explanation": "PSI bins the feature and sums the differences between current and reference shares."},
+                    {"type": "true-false", "question": "A common rule of thumb is that PSI above about 0.25 means a significant shift.", "correct": true, "explanation": "Below 0.1 is usually stable, 0.1–0.25 moderate, above 0.25 worth investigating."},
+                    {"type": "multiple-choice", "question": "Concept drift means…", "options": ["Inputs change but the relationship to the label stays", "The relationship between inputs and the label changes", "The model file is corrupted", "Latency rises"], "correct": 1, "explanation": "With concept drift the same inputs now lead to different outcomes; input-drift monitors can stay quiet."},
+                    {"type": "true-false", "question": "If input drift monitors stay quiet, the model's accuracy must be fine.", "correct": false, "explanation": "Concept drift and many bugs leave input distributions unchanged; you still need labels or estimated performance."},
+                    {"type": "multiple-choice", "question": "What does a CBPE-style estimate of accuracy rely on?", "options": ["True labels", "The model's own calibrated confidence", "Random sampling", "Latency"], "correct": 1, "explanation": "Confidence-based performance estimation predicts accuracy from calibrated scores before labels arrive; it misses concept drift."},
+                    {"type": "true-false", "question": "With very large samples, a KS test flags tiny, harmless shifts as significant.", "correct": true, "explanation": "Statistical tests answer 'is there any difference', not 'does it matter'; effect-size measures like PSI help."},
+                    {"type": "multiple-choice", "question": "Which tools are commonly used for ML monitoring?", "options": ["Evidently, NannyML, WhyLabs, Arize", "Feast and Tecton", "Optuna", "DVC"], "correct": 0, "explanation": "Evidently, NannyML (CBPE), WhyLabs and Arize focus on drift and performance monitoring."}
                 ]
             },
             'deployment': {
-                title: 'Model Deployment Strategies',
+                title: "Model Deployment Strategies",
                 exercises: [
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is canary deployment?',
-                        options: ['Bird detection', 'Gradual rollout to small subset first', 'Full immediate release', 'Random deployment'],
-                        correct: 1,
-                        explanation: 'Canary releases to small percentage of users first to detect issues early.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Shadow deployment runs new model in parallel without affecting production.',
-                        correct: true,
-                        explanation: 'Both models serve requests; only established model responses are returned to users.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is the advantage of containerization (Docker) for ML deployment?',
-                        options: ['Faster training', 'Consistent environment across development and production', 'Better accuracy', 'More features'],
-                        correct: 1,
-                        explanation: 'Containers package code, dependencies, and environment for reproducible deployment.'
-                    },
-                    {
-                        type: 'ordering',
-                        question: 'Order deployment risk from lowest to highest:',
-                        items: ['Shadow deployment', 'Canary (5% traffic)', 'Rolling deployment (50%)', 'Blue-green switch (100%)'],
-                        correctOrder: [0, 1, 2, 3],
-                        explanation: 'Risk increases with user exposure; gradual rollouts minimize impact.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Multi-armed bandit deployment dynamically adjusts traffic based on performance.',
-                        correct: true,
-                        explanation: 'Bandit algorithms optimize traffic allocation to better-performing model variants.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is model serving?',
-                        options: ['Training models', 'Making models available for predictions', 'Data collection', 'Feature engineering'],
-                        correct: 1,
-                        explanation: 'Serving exposes trained models through APIs or batch jobs for inference.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Kubernetes helps orchestrate and scale ML model containers.',
-                        correct: true,
-                        explanation: 'K8s manages containerized model deployments, scaling, and load balancing.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is edge deployment?',
-                        options: ['Cloud only', 'Deploying models on local devices', 'Edge detection', 'Network optimization'],
-                        correct: 1,
-                        explanation: 'Edge deployment runs models on devices (phones, IoT) for low latency and privacy.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Model compression techniques like quantization enable efficient edge deployment.',
-                        correct: true,
-                        explanation: 'Compression reduces model size and computational requirements for resource-constrained devices.'
-                    }
+                    {"type": "multiple-choice", "question": "Which strategy sends a copy of live traffic to the new model without using its answers?", "options": ["Canary", "Shadow", "Blue-green", "A/B test"], "correct": 1, "explanation": "In shadow mode the new model sees real requests, but users always get the old model's answer."},
+                    {"type": "multiple-choice", "question": "A canary release…", "options": ["Switches all traffic at once", "Sends a small share of traffic to the new model and grows it if metrics hold", "Never uses real traffic", "Runs two models forever"], "correct": 1, "explanation": "Starting with a few percent limits the damage if the new model is broken."},
+                    {"type": "true-false", "question": "Blue-green deployment keeps the old version running so you can switch back instantly.", "correct": true, "explanation": "Two full environments; the router flips between them, so rollback is immediate."},
+                    {"type": "multiple-choice", "question": "What can shadow mode NOT tell you?", "options": ["Latency", "Errors and crashes", "How users react to the new model's answers", "Prediction differences"], "correct": 2, "explanation": "Users never see shadow answers, so business effects need a canary or A/B test."},
+                    {"type": "multiple-choice", "question": "Why decide an A/B test's duration in advance?", "options": ["It is cheaper", "Peeking and stopping at the first significant result inflates false positives", "Servers need it", "It improves accuracy"], "correct": 1, "explanation": "Checking repeatedly and stopping early makes 'significant' results far more likely by chance."},
+                    {"type": "true-false", "question": "Detecting a smaller effect in an A/B test needs more users.", "correct": true, "explanation": "Required sample size grows roughly with 1/effect²: halving the effect means about four times as many users."},
+                    {"type": "multiple-choice", "question": "Which strategy has the largest blast radius if the new model is broken?", "options": ["Shadow", "Canary", "Recreate / big bang", "A/B with 10% traffic"], "correct": 2, "explanation": "Switching everyone at once exposes all users until you notice and roll back."},
+                    {"type": "multiple-choice", "question": "Which tools support canary or shadow rollouts for models?", "options": ["Argo Rollouts, Seldon Core, KServe, SageMaker endpoints", "pandas", "Matplotlib", "Optuna"], "correct": 0, "explanation": "Argo Rollouts, Istio, Seldon, KServe and SageMaker (production variants, shadow tests) split traffic between versions."}
                 ]
             },
             'feature-stores': {
-                title: 'Feature Stores',
+                title: "Feature Stores",
                 exercises: [
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is a feature store?',
-                        options: ['Database for raw data', 'Centralized repository for ML features', 'Model storage', 'Code repository'],
-                        correct: 1,
-                        explanation: 'Feature stores manage, version, and serve features for both training and inference.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Feature stores help prevent training-serving skew.',
-                        correct: true,
-                        explanation: 'Using same features from store for training and serving ensures consistency.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is training-serving skew?',
-                        options: ['Skewed data', 'Difference between training and production feature computation', 'Model bias', 'Unbalanced classes'],
-                        correct: 1,
-                        explanation: 'Skew occurs when features are computed differently in training vs production.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Feature stores enable feature reuse across different models and teams.',
-                        correct: true,
-                        explanation: 'Centralized features reduce duplication and improve collaboration.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What are the two main types of feature serving?',
-                        options: ['Fast and slow', 'Online (real-time) and offline (batch)', 'Big and small', 'Old and new'],
-                        correct: 1,
-                        explanation: 'Online serving provides low-latency features; offline for batch training/inference.'
-                    },
-                    {
-                        type: 'ordering',
-                        question: 'Order the feature store workflow:',
-                        items: ['Define and compute features', 'Store in feature store', 'Retrieve for training', 'Use same features for inference'],
-                        correctOrder: [0, 1, 2, 3],
-                        explanation: 'This workflow ensures consistency across the ML lifecycle.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Feature stores track feature lineage and versioning.',
-                        correct: true,
-                        explanation: 'Tracking helps reproduce experiments and manage feature evolution.'
-                    }
+                    {"type": "multiple-choice", "question": "What is a point-in-time correct join?", "options": ["Joining on the latest feature values", "Joining each label with feature values as they were at the label's time", "Joining randomly", "Joining by user ID only"], "correct": 1, "explanation": "It uses only information available at that moment, preventing leakage from the future."},
+                    {"type": "true-false", "question": "Training with the latest feature values for past events can make offline accuracy look much better than live accuracy.", "correct": true, "explanation": "The latest values leak the future; in the lesson AUC was 96 offline but 59 live."},
+                    {"type": "multiple-choice", "question": "What is training–serving skew?", "options": ["Different model sizes", "Features computed differently in training and in serving", "Slow serving", "Class imbalance"], "correct": 1, "explanation": "If training and serving compute a feature in different ways, the model sees different inputs live."},
+                    {"type": "multiple-choice", "question": "A fraud model needs 'payments in the last 5 minutes'. Which pipeline fits?", "options": ["Daily batch", "Streaming", "Monthly batch", "Manual export"], "correct": 1, "explanation": "Only a streaming pipeline keeps such a short window fresh enough."},
+                    {"type": "true-false", "question": "A feature store defines a feature once and serves it both offline for training and online for inference.", "correct": true, "explanation": "One definition for both paths is the main defence against training–serving skew."},
+                    {"type": "multiple-choice", "question": "What are the offline and online stores for?", "options": ["Offline: low-latency lookups; online: history", "Offline: history for training; online: latest values for low-latency serving", "Both are backups", "Offline is for logs only"], "correct": 1, "explanation": "The offline store (warehouse) keeps history; the online store (e.g. Redis) answers in milliseconds."},
+                    {"type": "multiple-choice", "question": "Which of these are feature store tools?", "options": ["Feast, Tecton, Databricks Feature Store, SageMaker Feature Store", "Optuna and Ray Tune", "Evidently and NannyML", "DVC and Git"], "correct": 0, "explanation": "Feast is open source; Tecton, Databricks, SageMaker, Vertex AI and Hopsworks offer managed stores."},
+                    {"type": "true-false", "question": "Point-in-time joins remove the need to monitor features in production.", "correct": false, "explanation": "They prevent leakage in training data, but live features can still be late, broken or drifting."}
                 ]
             },
             'experiment-tracking': {
-                title: 'Experiment Tracking',
+                title: "Experiment Tracking",
                 exercises: [
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is experiment tracking in ML?',
-                        options: ['Tracking users', 'Logging parameters, metrics, and artifacts from training runs', 'Tracking bugs', 'Version control'],
-                        correct: 1,
-                        explanation: 'Experiment tracking records all details of training experiments for comparison and reproducibility.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Tools like MLflow, Weights & Biases help track experiments.',
-                        correct: true,
-                        explanation: 'These platforms log hyperparameters, metrics, models, and visualizations automatically.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What should be tracked in ML experiments?',
-                        options: ['Only accuracy', 'Hyperparameters, metrics, code version, data version, model artifacts', 'Just the model', 'Nothing'],
-                        correct: 1,
-                        explanation: 'Comprehensive tracking enables reproducibility and comparison across experiments.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Experiment tracking helps identify which hyperparameters improve performance.',
-                        correct: true,
-                        explanation: 'Comparing tracked experiments reveals relationships between parameters and results.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is the benefit of tracking data versions?',
-                        options: ['No benefit', 'Reproducibility and understanding data impact', 'Slows training', 'Increases costs'],
-                        correct: 1,
-                        explanation: 'Data versioning ensures experiments can be reproduced and helps debug data-related issues.'
-                    },
-                    {
-                        type: 'ordering',
-                        question: 'Order the experiment tracking workflow:',
-                        items: ['Start experiment run', 'Log hyperparameters', 'Train model and log metrics', 'Save model artifacts', 'Compare with other runs'],
-                        correctOrder: [0, 1, 2, 3, 4],
-                        explanation: 'Systematic tracking at each stage enables effective experimentation.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Visualization of experiment results helps identify trends and best configurations.',
-                        correct: true,
-                        explanation: 'Plots and dashboards make it easier to compare and analyze experiments.'
-                    }
+                    {"type": "multiple-choice", "question": "What should be logged with each run to reproduce it?", "options": ["Only the final accuracy", "Code version, data version, parameters, seed, environment and metrics", "Only the model file", "The date"], "correct": 1, "explanation": "Reproducing a run needs everything that went into it, not just the result."},
+                    {"type": "true-false", "question": "If two runs differ only in the random seed, their results can still differ.", "correct": true, "explanation": "Initialisation and data order change results; rerun several seeds before trusting small differences."},
+                    {"type": "multiple-choice", "question": "Run B beats run A by 0.3 points, but across 10 seeds the scores vary by ±1 point. What should you conclude?", "options": ["B is better", "The difference is within noise; it is not evidence B is better", "A is better", "Seeds don't matter"], "correct": 1, "explanation": "Compare the gap with the seed-to-seed spread (e.g. 2 standard errors) before declaring a winner."},
+                    {"type": "multiple-choice", "question": "In MLflow, which call records a hyperparameter?", "options": ["mlflow.log_metric", "mlflow.log_param", "mlflow.set_tag", "mlflow.end_run"], "correct": 1, "explanation": "log_param stores inputs like learning rate; log_metric stores results, optionally per step."},
+                    {"type": "multiple-choice", "question": "How do you find the best runs programmatically in MLflow?", "options": ["mlflow.search_runs with a filter and order_by", "mlflow.log_artifact", "mlflow.autolog", "mlflow.register_model"], "correct": 0, "explanation": "search_runs returns a DataFrame of runs you can filter and sort by metrics."},
+                    {"type": "true-false", "question": "Picking the best of many runs by validation score and reporting that same score overstates real performance.", "correct": true, "explanation": "Selection uses up the validation set; confirm the winner on a held-out test set."},
+                    {"type": "multiple-choice", "question": "Which tools are used for experiment tracking?", "options": ["MLflow, Weights & Biases, TensorBoard, Neptune, Comet", "Feast", "Kubernetes", "Airflow only"], "correct": 0, "explanation": "They log parameters, metrics, artifacts and code versions; Optuna and W&B Sweeps add hyperparameter search."},
+                    {"type": "multiple-choice", "question": "What does DVC add to experiment tracking?", "options": ["GPU scheduling", "Versioning of data and pipelines alongside Git", "Model serving", "Dashboards only"], "correct": 1, "explanation": "DVC tracks large data files and pipeline stages so a commit pins the exact data used."}
                 ]
             },
             'model-versioning': {
-                title: 'Model Versioning & Registry',
+                title: "Model Versioning & Registry",
                 exercises: [
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is a model registry?',
-                        options: ['Legal registration', 'Centralized catalog of trained models', 'Feature store', 'Data warehouse'],
-                        correct: 1,
-                        explanation: 'Model registry stores, versions, and manages metadata for trained models.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Model versioning tracks different iterations of trained models.',
-                        correct: true,
-                        explanation: 'Versioning enables rollback, comparison, and audit trails for models.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What metadata should be stored with models?',
-                        options: ['Only weights', 'Training data, hyperparameters, metrics, dependencies', 'Just accuracy', 'Nothing'],
-                        correct: 1,
-                        explanation: 'Comprehensive metadata ensures models are understandable and reproducible.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Model stages (staging, production, archived) help manage model lifecycle.',
-                        correct: true,
-                        explanation: 'Stages track where models are in the deployment pipeline.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is semantic versioning for models?',
-                        options: ['Random numbers', 'Version format like MAJOR.MINOR.PATCH', 'Date-based', 'No versioning'],
-                        correct: 1,
-                        explanation: 'Semantic versioning (e.g., 2.1.3) indicates compatibility and type of changes.'
-                    },
-                    {
-                        type: 'ordering',
-                        question: 'Order the model lifecycle stages:',
-                        items: ['Development', 'Staging/validation', 'Production', 'Archived'],
-                        correctOrder: [0, 1, 2, 3],
-                        explanation: 'Models progress through validation before production and eventual archiving.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Model registry enables quick rollback to previous versions if issues occur.',
-                        correct: true,
-                        explanation: 'Versioned models can be instantly redeployed when current version fails.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is model lineage?',
-                        options: ['Model family tree', 'Tracking data, code, and parameters that produced a model', 'Model architecture', 'Model size'],
-                        correct: 1,
-                        explanation: 'Lineage provides complete provenance: what data and code created the model.'
-                    }
+                    {"type": "multiple-choice", "question": "In MLflow, how does production load 'whatever model is live'?", "options": ["By a hard-coded file path", "By an alias, e.g. models:/churn-classifier@champion", "By the latest version number", "By retraining on startup"], "correct": 1, "explanation": "Production resolves an alias; promoting or rolling back just moves the alias."},
+                    {"type": "true-false", "question": "Rolling back means moving the @champion alias to the previous version, with no redeploy.", "correct": true, "explanation": "Versions are immutable, so the previous model is still there; moving the alias switches traffic back."},
+                    {"type": "true-false", "question": "A model version can be edited after it is registered.", "correct": false, "explanation": "Versions are immutable; a change creates a new version. Only metadata like tags, descriptions and aliases change."},
+                    {"type": "multiple-choice", "question": "A new version renames an input column. Which gate check catches it before promotion?", "options": ["AUC comparison", "Signature check against the serving schema", "Model card check", "Reviewer approval"], "correct": 1, "explanation": "The model signature records expected inputs and outputs; a mismatch means every request would fail."},
+                    {"type": "multiple-choice", "question": "A version passes every offline check but scores worse live. What limits the damage?", "options": ["More offline tests", "Monitoring plus fast rollback", "A higher version number", "Deleting the old version"], "correct": 1, "explanation": "Some problems only show live; monitoring detects them and the registry makes rollback one move."},
+                    {"type": "multiple-choice", "question": "What does lineage let you answer?", "options": ["Which GPU was used", "Which version made a decision, and which run, code and data produced it", "Who wrote the model card", "The model's file size"], "correct": 1, "explanation": "Registry links version → run → commit → data snapshot, so a past decision can be traced."},
+                    {"type": "true-false", "question": "MLflow has deprecated model 'stages' (Staging/Production) in favour of aliases and tags.", "correct": true, "explanation": "MLflow 2.9 deprecated stages; aliases such as @champion and tags are now the recommended way to mark versions."},
+                    {"type": "multiple-choice", "question": "Which are model registries?", "options": ["MLflow Model Registry, SageMaker Model Registry, Vertex AI Model Registry, W&B Registry", "Feast and Tecton", "Evidently and NannyML", "Optuna"], "correct": 0, "explanation": "Each stores versions with metadata and supports promotion; Unity Catalog and Azure ML also have registries."}
                 ]
             },
             'fairness-metrics': {
-                title: 'Fairness Metrics',
+                title: "Fairness Metrics",
                 exercises: [
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is demographic parity?',
-                        options: ['Equal accuracy', 'Equal positive prediction rate across groups', 'Equal size groups', 'Equal features'],
-                        correct: 1,
-                        explanation: 'Demographic parity means the probability of positive prediction is equal across protected groups.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Equalized odds requires equal TPR and FPR across groups.',
-                        correct: true,
-                        explanation: 'Equalized odds ensures similar true and false positive rates for all groups.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is disparate impact?',
-                        options: ['Equal treatment', 'Ratio of positive outcomes between groups', 'Same accuracy', 'Feature importance'],
-                        correct: 1,
-                        explanation: 'Disparate impact measures if selection rate for one group is significantly different from another.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'A model can have high accuracy but still be unfair.',
-                        correct: true,
-                        explanation: 'Overall accuracy can hide disparate performance across different demographic groups.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is calibration fairness?',
-                        options: ['Equal predictions', 'Predicted probabilities reflect true probabilities equally across groups', 'Same features', 'Equal errors'],
-                        correct: 1,
-                        explanation: 'Calibration means when model predicts 70% probability, it is correct 70% of time for all groups.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Different fairness metrics can conflict with each other.',
-                        correct: true,
-                        explanation: 'It is mathematically impossible to satisfy all fairness criteria simultaneously in many cases.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is individual fairness?',
-                        options: ['Group-level metrics', 'Similar individuals should get similar predictions', 'Everyone same prediction', 'Random fairness'],
-                        correct: 1,
-                        explanation: 'Individual fairness means similar people should be treated similarly by the model.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Measuring fairness requires defining protected attributes like race or gender.',
-                        correct: true,
-                        explanation: 'Fairness metrics compare outcomes across these sensitive demographic groups.'
-                    }
+                    {"type": "multiple-choice", "question": "Demographic parity requires equal…", "options": ["Accuracy across groups", "Selection rates (share approved) across groups", "True positive rates", "Precision"], "correct": 1, "explanation": "Demographic parity compares the share of each group that gets the positive decision."},
+                    {"type": "multiple-choice", "question": "Equal opportunity requires equal…", "options": ["Selection rates", "True positive rates: qualified people approved at the same rate", "False positive rates only", "Calibration"], "correct": 1, "explanation": "It asks that people who deserve the positive outcome get it at the same rate in every group."},
+                    {"type": "multiple-choice", "question": "Equalized odds requires equal…", "options": ["True positive and false positive rates", "Precision and recall", "Selection rates", "Accuracy"], "correct": 0, "explanation": "Equalized odds adds equal false positive rates to equal opportunity."},
+                    {"type": "multiple-choice", "question": "What is the four-fifths rule?", "options": ["Accuracy must exceed 80%", "A group's selection rate should be at least 80% of the highest group's", "80% of features must be fair", "Four of five metrics must pass"], "correct": 1, "explanation": "It is a screening rule from US hiring guidance, measured by the selection-rate ratio."},
+                    {"type": "true-false", "question": "When groups have different base rates, a calibrated model generally cannot satisfy calibration, equal false positive rates and equal false negative rates at once.", "correct": true, "explanation": "This is the impossibility result of Kleinberg et al. and Chouldechova: you must choose which definition matters."},
+                    {"type": "true-false", "question": "Using one threshold for every group guarantees equal approval rates when the model is calibrated.", "correct": false, "explanation": "With different base rates, one threshold on a calibrated score gives different selection rates."},
+                    {"type": "multiple-choice", "question": "Using different thresholds per group to satisfy a group metric breaks…", "options": ["Calibration", "Individual fairness: two people with the same score get different decisions", "Accuracy", "Nothing"], "correct": 1, "explanation": "Applicants with identical scores can be approved in one group and refused in the other."},
+                    {"type": "multiple-choice", "question": "Which Fairlearn tool reports metrics per group?", "options": ["MetricFrame", "GridSearchCV", "Pipeline", "StandardScaler"], "correct": 0, "explanation": "MetricFrame computes any metric by group and their differences; ThresholdOptimizer enforces a definition."}
                 ]
             },
             'bias-detection': {
-                title: 'Bias Detection',
+                title: "Bias Detection",
                 exercises: [
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is selection bias?',
-                        options: ['Choosing good features', 'Training data not representative of real-world', 'Model selection', 'Random sampling'],
-                        correct: 1,
-                        explanation: 'Selection bias occurs when training data systematically differs from deployment population.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Historical bias exists when training data reflects past societal biases.',
-                        correct: true,
-                        explanation: 'Models trained on historical data can perpetuate past discrimination.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is measurement bias?',
-                        options: ['Wrong metrics', 'Systematic errors in how features or labels are collected', 'Model errors', 'Prediction bias'],
-                        correct: 1,
-                        explanation: 'Measurement bias occurs when data collection systematically misrepresents reality.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Proxy variables can introduce bias even when protected attributes are removed.',
-                        correct: true,
-                        explanation: 'Features correlated with protected attributes (like ZIP code) can encode bias.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is label bias?',
-                        options: ['Wrong labels', 'Labels reflect biased human decisions', 'Too many labels', 'No labels'],
-                        correct: 1,
-                        explanation: 'When humans label data, their biases are encoded in the labels the model learns from.'
-                    },
-                    {
-                        type: 'ordering',
-                        question: 'Order bias detection workflow:',
-                        items: ['Identify protected attributes', 'Measure outcomes across groups', 'Calculate fairness metrics', 'Analyze root causes', 'Apply mitigation strategies'],
-                        correctOrder: [0, 1, 2, 3, 4],
-                        explanation: 'Systematic detection and analysis enables effective bias mitigation.'
-                    },
-                    {
-                        type: 'true-false',
-                        question: 'Bias can be introduced during data collection, model training, or deployment.',
-                        correct: true,
-                        explanation: 'Bias can enter at any stage of the ML pipeline and requires vigilant monitoring.'
-                    },
-                    {
-                        type: 'multiple-choice',
-                        question: 'What is algorithmic bias mitigation?',
-                        options: ['Removing all algorithms', 'Techniques to reduce unfair model behavior', 'Using more data', 'Faster training'],
-                        correct: 1,
-                        explanation: 'Mitigation includes reweighting, adversarial debiasing, and fairness constraints.'
-                    }
+                    {"type": "multiple-choice", "question": "A hiring model is trained on past recruiters' decisions. What can go wrong?", "options": ["Nothing, labels are facts", "It learns any bias in those decisions (historical/label bias)", "It becomes too slow", "It ignores the features"], "correct": 1, "explanation": "Labels that record biased human decisions teach the model the same bias."},
+                    {"type": "multiple-choice", "question": "How can you test whether past decisions were biased?", "options": ["Compare raw hire rates only", "Regress the decision on group membership while controlling for merit, and check the odds ratio's interval", "Look at accuracy", "Count features"], "correct": 1, "explanation": "An odds ratio well below 1 at equal merit, with an interval excluding 1, flags a gap merit does not explain."},
+                    {"type": "true-false", "question": "Removing the gender column guarantees the model cannot discriminate by gender.", "correct": false, "explanation": "Proxy features such as career gaps or club membership can carry gender information."},
+                    {"type": "multiple-choice", "question": "How do you check whether the inputs act as proxies for a protected attribute?", "options": ["Train a model to predict the attribute from the inputs and check its AUC", "Drop all features", "Increase the threshold", "Use a deeper model"], "correct": 0, "explanation": "If the inputs predict the attribute well above AUC 0.5, the model can learn it indirectly; mutual information shows which inputs carry it."},
+                    {"type": "true-false", "question": "A model can look fair by gender and by age separately but be much worse for an intersection, such as women over 45.", "correct": true, "explanation": "Penalties can compound; always slice by combinations and report slice sizes."},
+                    {"type": "multiple-choice", "question": "Why report the size of each slice?", "options": ["For decoration", "Small slices give noisy metrics, so their gaps need confidence intervals", "Larger slices are always worse", "Tools require it"], "correct": 1, "explanation": "A big gap on 30 people may be noise; one on 3,000 is a finding."},
+                    {"type": "true-false", "question": "You need the protected attribute to measure bias, even if the model never uses it.", "correct": true, "explanation": "Keep it apart from model inputs for auditing; without it you cannot compute group metrics."},
+                    {"type": "multiple-choice", "question": "Which tools help detect bias?", "options": ["Fairlearn, AIF360, Aequitas, Giskard, SageMaker Clarify", "Feast and Tecton", "Airflow", "Optuna"], "correct": 0, "explanation": "They compute group and intersectional metrics, pre-training data bias, and scan for weak slices."}
                 ]
             }
         };
 
         let currentTopic = null;
         let draggedElement = null;
+
+        const lessonPages = {'linear-regression': 'linear-regression.html', 'lasso-ridge': 'regularization.html', 'polynomial': 'polynomial.html', 'logistic-regression': 'logistic-regression.html', 'knn': 'knn.html', 'neural-networks': 'neural-network.html', 'decision-trees': 'decision-tree.html', 'svm': 'svm.html', 'naive-bayes': 'naive-bayes.html', 'kmeans': 'k-means.html', 'hierarchical': 'hclustering.html', 'dbscan': 'dbscan.html', 'confusion-matrix': 'metrics.html', 'roc-curve': 'roc-curve.html', 'precision-recall': 'precision-recall-curve.html', 'error-metrics': 'error-metrics.html', 'residual-analysis': 'residual-analysis.html', 'kfold-cv': 'k-fold-cross-validation.html', 'learning-curves': 'learning-curves.html', 'bias-variance': 'bias-variance-trade-off.html', 'gradient-descent': 'gradient-descent.html', 'advanced-optimizers': 'advanced-optimizers.html', 'loss-functions': 'loss-functions.html', 'grid-search': 'grid-search.html', 'random-search': 'random-search.html', 'feature-scaling': 'feature-scaling.html', 'encoding': 'categorical-encoding.html', 'missing-data': 'missing-data.html', 'pca': 'pca.html', 'tsne': 't-sne.html', 'backpropagation': 'backpropagation.html', 'cnn': 'cnn.html', 'system-architecture': 'system-architecture.html', 'scalability': 'scalability.html', 'realtime-batch': 'realtime-ml/realtime-ml.html', 'ml-security': 'ml-security.html', 'cicd': 'cicd.html', 'model-monitoring': 'model-monitoring.html', 'deployment': 'deployment-strategies.html', 'feature-stores': 'feature-stores.html', 'experiment-tracking': 'experiment-tracking.html', 'model-versioning': 'model-registry.html', 'fairness-metrics': 'fairness-metrics.html', 'bias-detection': 'bias-detection.html'};
 
         function loadTopic(topicId) {
             currentTopic = topicId;
@@ -3238,6 +2870,9 @@
             
             // Update header
             document.querySelector('h1').textContent = topic.title;
+            const lessonLink = document.getElementById('lesson-link');
+            lessonLink.href = lessonPages[topicId];
+            lessonLink.textContent = `Open the ${topic.title} lesson →`;
             
             // Generate exercises
             const container = document.getElementById('exercises-container');
@@ -3274,8 +2909,12 @@
             
             if (exercise.type === 'multiple-choice') {
                 content += `<div class="options" data-exercise="${index}" data-correct="${exercise.correct}">`;
-                exercise.options.forEach((option, i) => {
-                    content += `<div class="option" data-value="${i}">${option}</div>`;
+                // Shuffle the options so the answer's position gives nothing away; "Both", "Neither", "All of the above" stay last
+                const fixed = /^(both|neither|all of the above|none of the above)$/i;
+                const free = exercise.options.map((_, i) => i).filter(i => !fixed.test(exercise.options[i]));
+                for (let k = free.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [free[k], free[r]] = [free[r], free[k]]; }
+                free.concat(exercise.options.map((_, i) => i).filter(i => fixed.test(exercise.options[i]))).forEach(i => {
+                    content += `<div class="option" data-value="${i}">${exercise.options[i]}</div>`;
                 });
                 content += `</div>
                     <button class="check-btn" onclick="checkMultipleChoice(${index})">Check Answer</button>`;
@@ -3288,11 +2927,15 @@
                     <button class="check-btn" onclick="checkTrueFalse(${index})">Check Answer</button>`;
             } else if (exercise.type === 'ordering') {
                 content += `<div class="ordering-container" id="ordering-${index}" data-correct="${exercise.correctOrder.join(',')}">`;
-                exercise.items.forEach((item, i) => {
+                const order = exercise.items.map((_, i) => i);
+                do { for (let k = order.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [order[k], order[r]] = [order[r], order[k]]; } }
+                while (order.length > 1 && order.join() === exercise.correctOrder.join());
+                order.forEach((i, pos) => {
+                    const item = exercise.items[i];
                     content += `
                         <div class="ordering-item" draggable="true" data-id="${i}">
                             <span class="drag-handle">☰</span>
-                            <span class="item-number">${i + 1}</span>
+                            <span class="item-number">${pos + 1}</span>
                             <span>${item}</span>
                         </div>`;
                 });
