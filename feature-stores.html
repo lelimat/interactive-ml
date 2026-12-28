@@ -724,7 +724,7 @@
         <p>
           A fraud model blocks a card when it has made 2 or more payments in the last hour. Stolen cards are used in quick bursts. The count is
           precomputed and stored; how often it is refreshed decides how much of each burst gets through. Simulated: 4,000 cards for one day,
-          5% of them stolen, €80 per fraudulent payment.
+          5% of them stolen, $80 per fraudulent payment.
         </p>
       </div>
       <div class="toolbar">
@@ -975,19 +975,19 @@
         const cv = $('freshBars'), c = cv.getContext('2d'), W = cv.width, H = cv.height, L = 20, B = 40, T = 50, gw = (W - L - 10) / REFS.length;
         c.clearRect(0, 0, W, H); c.font = '12px Inter, system-ui, sans-serif';
         const maxLost = Math.max(...REFS.map(([m]) => FR[m].lostPerCard));
-        c.fillStyle = '#334155'; c.textAlign = 'left'; c.fillStyle = '#059669'; c.fillRect(L, 8, 10, 10); c.fillStyle = '#334155'; c.fillText('stolen cards stopped', L + 14, 17); c.fillStyle = '#dc2626'; c.fillRect(L + 160, 8, 10, 10); c.fillStyle = '#334155'; c.fillText('€ lost per stolen card', L + 174, 17);
+        c.fillStyle = '#334155'; c.textAlign = 'left'; c.fillStyle = '#059669'; c.fillRect(L, 8, 10, 10); c.fillStyle = '#334155'; c.fillText('stolen cards stopped', L + 14, 17); c.fillStyle = '#dc2626'; c.fillRect(L + 160, 8, 10, 10); c.fillStyle = '#334155'; c.fillText('$ lost per stolen card', L + 174, 17);
         REFS.forEach(([m, lab], i) => {
           const x0 = L + i * gw + 10, bw = (gw - 30) / 2, f = FR[m], hh = H - T - B, sel = m === ref;
           if (sel) { c.fillStyle = '#eff6ff'; c.fillRect(x0 - 8, T - 6, gw - 4, hh + 34 + 6); }
           const h1 = f.caughtCards * hh, h2 = f.lostPerCard / maxLost * hh;
           c.fillStyle = '#059669'; c.fillRect(x0, T + hh - h1, bw, h1); c.fillStyle = '#dc2626'; c.fillRect(x0 + bw + 4, T + hh - h2, bw, h2);
           c.fillStyle = '#0f172a'; c.textAlign = 'center'; c.font = '700 11px Inter, system-ui, sans-serif';
-          c.fillText(Math.round(f.caughtCards * 100) + '%', x0 + bw / 2, T + hh - h1 - 4); c.fillText('€' + Math.round(f.lostPerCard), x0 + bw * 1.5 + 4, T + hh - h2 - 4);
+          c.fillText(Math.round(f.caughtCards * 100) + '%', x0 + bw / 2, T + hh - h1 - 4); c.fillText('$' + Math.round(f.lostPerCard), x0 + bw * 1.5 + 4, T + hh - h2 - 4);
           c.font = (sel ? '700 ' : '') + '12px Inter, system-ui, sans-serif'; c.fillText(lab, x0 + bw + 2, H - 16);
         });
         const f = FR[ref], d = FR[1440], s = FR[0];
-        $('freshNote').textContent = ref === 1440 ? `Refreshed daily, the count never includes today's payments, so no burst is ever seen: €${Math.round(d.lostPerCard)} lost per stolen card. Fine for slow features like average monthly spend; useless here.`
-          : `Refreshed ${REFS.find(r => r[0] === ref)[1].toLowerCase()}, ${Math.round(f.caughtCards * 100)}% of stolen cards are stopped, losing €${Math.round(f.lostPerCard)} each on average (streaming: €${Math.round(s.lostPerCard)}). About ${(f.falseRate * 100).toFixed(1)}% of normal payments are flagged at every setting: freshness helps catch fraud without adding false alarms.`;
+        $('freshNote').textContent = ref === 1440 ? `Refreshed daily, the count never includes today's payments, so no burst is ever seen: $${Math.round(d.lostPerCard)} lost per stolen card. Fine for slow features like average monthly spend; useless here.`
+          : `Refreshed ${REFS.find(r => r[0] === ref)[1].toLowerCase()}, ${Math.round(f.caughtCards * 100)}% of stolen cards are stopped, losing $${Math.round(f.lostPerCard)} each on average (streaming: $${Math.round(s.lostPerCard)}). About ${(f.falseRate * 100).toFixed(1)}% of normal payments are flagged at every setting: freshness helps catch fraud without adding false alarms.`;
       }
       document.querySelectorAll('[data-ref]').forEach(b => b.addEventListener('click', () => { ref = +b.dataset.ref; document.querySelectorAll('[data-ref]').forEach(o => o.setAttribute('aria-pressed', o === b)); drawFresh(); }));
       drawFresh();

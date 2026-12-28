@@ -713,8 +713,8 @@
         <h2>1. One model, two groups, several definitions of fair</h2>
         <p>
           The score is the model's estimated chance that an applicant repays, and it is equally accurate for both groups (well calibrated).
-          In the historical data, 70% of group A and 50% of group B repaid. The bank approves everyone above a threshold; it earns €200 on a
-          repaid loan and loses €400 on a default.
+          In the historical data, 70% of group A and 50% of group B repaid. The bank approves everyone above a threshold; it earns $200 on a
+          repaid loan and loses $400 on a default.
         </p>
       </div>
       <div class="toolbar">
@@ -876,7 +876,7 @@
         $('gm').innerHTML = '<thead><tr><th>Per group</th><th>Group A</th><th>Group B</th><th>Gap</th></tr></thead><tbody>' +
           rows.map(([l, k]) => { const g = Math.abs(a[k] - b[k]); return `<tr><td>${l}</td><td>${pct(a[k])}</td><td>${pct(b[k])}</td><td class="${g > 0.05 ? 'bad' : 'good'}">${pts(g)}</td></tr>`; }).join('') +
           `<tr><td>Selection-rate ratio (four-fifths rule)</td><td colspan="2">${(Math.min(a.sel, b.sel) / Math.max(a.sel, b.sel)).toFixed(2)}</td><td class="${Math.min(a.sel, b.sel) / Math.max(a.sel, b.sel) < 0.8 ? 'bad' : 'good'}">${Math.min(a.sel, b.sel) / Math.max(a.sel, b.sel) < 0.8 ? 'below 0.8' : 'ok'}</td></tr>` +
-          `<tr><td>Bank's profit</td><td>€${Math.round(a.profit / 1000)}k</td><td>€${Math.round(b.profit / 1000)}k</td><td><b>€${Math.round((a.profit + b.profit) / 1000)}k</b></td></tr></tbody>`;
+          `<tr><td>Bank's profit</td><td>$${Math.round(a.profit / 1000)}k</td><td>$${Math.round(b.profit / 1000)}k</td><td><b>$${Math.round((a.profit + b.profit) / 1000)}k</b></td></tr></tbody>`;
         const crit = [['dp', 'Demographic parity', 'same share approved'], ['eop', 'Equal opportunity', 'same share of repayers approved'], ['eo', 'Equalized odds', 'same true and false positive rates'], ['pp', 'Predictive parity', 'same precision']];
         $('crit').innerHTML = crit.map(([k, n, d]) => { const g = DEFS[k](a, b), ok = g <= 0.05; return `<li class="${ok ? 'ok' : 'no'}"><b>${ok ? '✓' : '✕'} ${n}</b> <span>${d} · gap ${pts(g)}</span></li>`; }).join('') +
           `<li class="${tA === tB ? 'ok' : 'no'}"><b>${tA === tB ? '✓' : '✕'} Same rule for everyone</b> <span>${tA === tB ? 'one threshold' : 'different thresholds by group'}</span></li>` +
