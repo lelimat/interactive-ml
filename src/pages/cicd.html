@@ -585,9 +585,10 @@
     .pred-row.best span, .pred-row.best b { color: var(--ink); font-weight: 800; }
     .pred-row b { text-align: right; font-variant-numeric: tabular-nums; }
 
+    .toolbar.pipe-tools { align-items: center; padding: 0; margin-top: 12px; }
     .pipe { display: flex; align-items: stretch; gap: 6px; overflow-x: auto; padding: 14px 2px 6px; }
-    .pipe .arrow { align-self: center; color: #94a3b8; font-weight: 700; }
-    .stage { display: flex; flex-direction: column; gap: 3px; min-width: 118px; padding: 10px 12px; border-radius: 14px; border: 1.5px dashed #cbd5e1; background: #f8fafc; text-align: left; color: #94a3b8; cursor: pointer; }
+    .pipe .arrow { align-self: center; flex: none; color: #94a3b8; font-weight: 700; }
+    .stage { display: flex; flex-direction: column; gap: 3px; flex: 1 1 0; min-width: 96px; padding: 10px 10px; border-radius: 14px; border: 1.5px dashed #cbd5e1; background: #f8fafc; text-align: left; color: #94a3b8; cursor: pointer; }
     .stage b { font-size: 13px; color: inherit; }
     .stage span { font-size: 11px; font-weight: 500; line-height: 1.3; }
     .stage em { font-style: normal; font-size: 11px; margin-top: auto; }
@@ -654,7 +655,7 @@
         <h2>1. Build the pipeline</h2>
         <p>Every change is trained and then passes the checks you switch on, from left to right. Any failed check stops the change before it reaches users. Training always runs.</p>
       </div>
-      <div class="toolbar">
+      <div class="toolbar pipe-tools">
         <span class="hint-inline">Presets:</span>
         <div class="seg" role="group" aria-label="Pipeline presets">
           <button data-preset="none">No checks</button><button data-preset="code" aria-pressed="true">Code tests only</button><button data-preset="std">Standard</button><button data-preset="full">Full</button>
