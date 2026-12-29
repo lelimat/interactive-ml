@@ -472,6 +472,10 @@
                         <span class="topic-name">Convolutional Neural Networks</span>
                         <span class="exercise-count">9 exercises</span>
                     </div>
+                    <div class="topic-card" onclick="loadTopic('embeddings')">
+                        <span class="topic-name">Embeddings</span>
+                        <span class="exercise-count">8 exercises</span>
+                    </div>
                 </div>
             </div>
 
@@ -1733,6 +1737,19 @@
                     }
                 ]
             },
+            'embeddings': {
+                title: "Embeddings",
+                exercises: [
+                    {"type": "multiple-choice", "question": "What is an embedding?", "options": ["A picture of the data", "A short list of learned numbers for each item, where similar items get similar numbers", "A one-hot column per item", "A database index"], "correct": 1, "explanation": "Each item (a restaurant, a word, a product) gets a vector learned from data, so distances between vectors mean something."},
+                    {"type": "multiple-choice", "question": "With one-hot encoding, how far apart are any two different restaurants?", "options": ["It depends on how similar they are", "Always the same distance (√2 ≈ 1.41)", "Always 0", "Always 1"], "correct": 1, "explanation": "Every one-hot vector has a single 1 in a different column, so every pair is exactly √2 apart: the numbers say nothing about similarity."},
+                    {"type": "true-false", "question": "In the lesson, the model was told each restaurant's cuisine and price.", "correct": false, "explanation": "It only saw which customers visited which restaurants. The groups formed from that behaviour alone."},
+                    {"type": "multiple-choice", "question": "Why does Sushi Zen end up between the healthy places and fine dining?", "options": ["Because it serves Japanese food", "Because both healthy eaters and foodies visit it", "Because it is the most expensive", "By chance"], "correct": 1, "explanation": "Embeddings learned from visits place items by who uses them, not by labels like cuisine. Sakura Omakase, also Japanese, sits with fine dining."},
+                    {"type": "multiple-choice", "question": "What does negative sampling do during training?", "options": ["Removes bad restaurants", "Pushes randomly picked items away, so not everything collapses into one point", "Deletes negative numbers", "Shuffles the customers"], "correct": 1, "explanation": "Pulling visited pairs together alone would drive every point to the same spot; random 'negative' pairs keep unrelated items apart."},
+                    {"type": "true-false", "question": "If you train again from a different random start, the map may come out rotated or mirrored, but the same restaurants stay close together.", "correct": true, "explanation": "Only distances (or angles) between vectors matter; the axes themselves have no fixed meaning."},
+                    {"type": "multiple-choice", "question": "How did the lesson recommend restaurants for a customer?", "options": ["Most popular overall", "Average the customer's restaurant vectors, then find the closest ones they haven't visited", "Random choice", "Cheapest first"], "correct": 1, "explanation": "A customer is represented by the average of their restaurants; the nearest unvisited items are the recommendations."},
+                    {"type": "multiple-choice", "question": "Which tools would you use to train item embeddings and then search them quickly?", "options": ["gensim Word2Vec or PyTorch nn.Embedding, then FAISS or a vector database", "pandas get_dummies, then Excel", "Matplotlib, then Flask", "Optuna, then MLflow"], "correct": 0, "explanation": "Word2Vec on lists of items (item2vec) or an nn.Embedding layer learns the vectors; FAISS, pgvector, Qdrant or Pinecone find nearest neighbours at scale."}
+                ]
+            },
             'bias-variance': {
                 title: "Bias–Variance Trade-off",
                 exercises: [
@@ -2812,7 +2829,7 @@
         let currentTopic = null;
         let draggedElement = null;
 
-        const lessonPages = {'linear-regression': 'linear-regression.html', 'lasso-ridge': 'regularization.html', 'polynomial': 'polynomial.html', 'logistic-regression': 'logistic-regression.html', 'knn': 'knn.html', 'neural-networks': 'neural-network.html', 'decision-trees': 'decision-tree.html', 'svm': 'svm.html', 'naive-bayes': 'naive-bayes.html', 'kmeans': 'k-means.html', 'hierarchical': 'hclustering.html', 'dbscan': 'dbscan.html', 'confusion-matrix': 'metrics.html', 'roc-curve': 'roc-curve.html', 'precision-recall': 'precision-recall-curve.html', 'error-metrics': 'error-metrics.html', 'residual-analysis': 'residual-analysis.html', 'kfold-cv': 'k-fold-cross-validation.html', 'learning-curves': 'learning-curves.html', 'bias-variance': 'bias-variance-trade-off.html', 'gradient-descent': 'gradient-descent.html', 'advanced-optimizers': 'advanced-optimizers.html', 'loss-functions': 'loss-functions.html', 'grid-search': 'grid-search.html', 'random-search': 'random-search.html', 'feature-scaling': 'feature-scaling.html', 'encoding': 'categorical-encoding.html', 'missing-data': 'missing-data.html', 'pca': 'pca.html', 'tsne': 't-sne.html', 'backpropagation': 'backpropagation.html', 'cnn': 'cnn.html', 'system-architecture': 'system-architecture.html', 'scalability': 'scalability.html', 'realtime-batch': 'realtime-ml/realtime-ml.html', 'ml-security': 'ml-security.html', 'cicd': 'cicd.html', 'model-monitoring': 'model-monitoring.html', 'deployment': 'deployment-strategies.html', 'feature-stores': 'feature-stores.html', 'experiment-tracking': 'experiment-tracking.html', 'model-versioning': 'model-registry.html', 'fairness-metrics': 'fairness-metrics.html', 'bias-detection': 'bias-detection.html'};
+        const lessonPages = {'linear-regression': 'linear-regression.html', 'lasso-ridge': 'regularization.html', 'polynomial': 'polynomial.html', 'logistic-regression': 'logistic-regression.html', 'knn': 'knn.html', 'neural-networks': 'neural-network.html', 'decision-trees': 'decision-tree.html', 'svm': 'svm.html', 'naive-bayes': 'naive-bayes.html', 'kmeans': 'k-means.html', 'hierarchical': 'hclustering.html', 'dbscan': 'dbscan.html', 'confusion-matrix': 'metrics.html', 'roc-curve': 'roc-curve.html', 'precision-recall': 'precision-recall-curve.html', 'error-metrics': 'error-metrics.html', 'residual-analysis': 'residual-analysis.html', 'kfold-cv': 'k-fold-cross-validation.html', 'learning-curves': 'learning-curves.html', 'bias-variance': 'bias-variance-trade-off.html', 'gradient-descent': 'gradient-descent.html', 'advanced-optimizers': 'advanced-optimizers.html', 'loss-functions': 'loss-functions.html', 'grid-search': 'grid-search.html', 'random-search': 'random-search.html', 'feature-scaling': 'feature-scaling.html', 'encoding': 'categorical-encoding.html', 'missing-data': 'missing-data.html', 'pca': 'pca.html', 'tsne': 't-sne.html', 'backpropagation': 'backpropagation.html', 'cnn': 'cnn.html', 'system-architecture': 'system-architecture.html', 'scalability': 'scalability.html', 'realtime-batch': 'realtime-ml/realtime-ml.html', 'ml-security': 'ml-security.html', 'cicd': 'cicd.html', 'model-monitoring': 'model-monitoring.html', 'deployment': 'deployment-strategies.html', 'feature-stores': 'feature-stores.html', 'experiment-tracking': 'experiment-tracking.html', 'model-versioning': 'model-registry.html', 'fairness-metrics': 'fairness-metrics.html', 'bias-detection': 'bias-detection.html', 'embeddings': 'restaurant-embeddings.html'};
 
         function loadTopic(topicId) {
             currentTopic = topicId;
