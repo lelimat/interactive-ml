@@ -274,6 +274,9 @@
         }
         .model-title { font-weight: 600; font-size: 1.0625rem; letter-spacing: -0.01em; transition: color .15s; }
         .model-description { color: var(--muted); font-size: 0.9375rem; line-height: 1.55; flex: 1; }
+        .model-status { font-size: 0.8125rem; font-weight: 500; display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+        .model-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+        .status-available { color: var(--ok); }
 
 
         /* Featured series card */
@@ -397,6 +400,9 @@
                             Learn how linear regression fits a line through data points. Adjust slope and intercept
                             to minimize error and understand the fundamentals of supervised learning.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="regularization.html" class="model-card">
@@ -406,6 +412,9 @@
                             Understand regularization techniques. Visualize how L1 and L2 penalties
                             prevent overfitting and perform feature selection.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="polynomial.html" class="model-card">
@@ -414,6 +423,9 @@
                         <div class="model-description">
                             Explore non-linear relationships with polynomial features. See how degree affects
                             model complexity and the bias-variance tradeoff.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
                         </div>
                     </a>
 
@@ -433,6 +445,9 @@
                             Explore classification with sigmoid curves and decision boundaries.
                             See how probability transforms into binary predictions.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="knn.html" class="model-card">
@@ -441,6 +456,9 @@
                         <div class="model-description">
                             Classify data points based on their neighbors. Adjust K values and see how
                             proximity affects predictions in real-time.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
                         </div>
                     </a>
 
@@ -451,6 +469,9 @@
                             Explore multi-layer perceptrons with interactive neuron visualization.
                             <!-- Watch how weights and biases affect decision boundaries in real-time. -->
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="decision-tree.html" class="model-card">
@@ -459,6 +480,9 @@
                         <div class="model-description">
                             Build decision trees step-by-step and see how they partition data.
                             Understand splits, pruning, and feature importance visually.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
                         </div>
                     </a>
 
@@ -469,6 +493,9 @@
                             Visualize support vectors and margins in 2D space.
                             Experiment with different kernels and regularization parameters.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="naive-bayes.html" class="model-card">
@@ -477,6 +504,9 @@
                         <div class="model-description">
                             Learn probabilistic classification with Bayes' theorem.
                             See how prior probabilities influence predictions.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
                         </div>
                     </a>
                 </div>
@@ -495,6 +525,9 @@
                             Watch clusters form as you adjust the number of centroids.
                             Understand unsupervised learning through animated iterations.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="hclustering.html" class="model-card">
@@ -504,6 +537,9 @@
                             Build dendrograms and explore agglomerative clustering.
                             See how distance metrics affect cluster formation.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="dbscan.html" class="model-card">
@@ -512,6 +548,9 @@
                         <div class="model-description">
                             Discover density-based clustering that handles noise and arbitrary shapes.
                             Adjust epsilon and min-points parameters interactively.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
                         </div>
                     </a>
                 </div>
@@ -542,6 +581,9 @@
                         Explore how model complexity, data size, noise, and regularization affect bias, variance,
                         and generalization error. Visualize the full MSE decomposition interactively.
                     </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
                 </div>
 
@@ -556,6 +598,9 @@
                             Interactive confusion matrix showing true/false positives and negatives.
                             Calculate precision, recall, and F1-score in real-time.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="roc-curve.html" class="model-card">
@@ -565,6 +610,9 @@
                             Visualize the ROC curve and understand the trade-off between
                             true positive rate and false positive rate. Calculate AUC interactively.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="precision-recall-curve.html" class="model-card">
@@ -573,6 +621,9 @@
                         <div class="model-description">
                             Explore precision-recall curves for imbalanced datasets.
                             See how threshold selection affects model performance.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
                         </div>
                     </a>
                 </div>
@@ -591,6 +642,9 @@
                             Compare different error metrics visually. See how outliers
                             affect MSE vs MAE and understand R² interpretation.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="residual-analysis.html" class="model-card">
@@ -599,6 +653,9 @@
                         <div class="model-description">
                             Analyze residual plots to detect patterns and validate
                             model assumptions. Interactive residual visualization.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
                         </div>
                     </a>
                 </div>
@@ -617,6 +674,9 @@
                             Visualize how k-fold CV splits data and provides robust
                             performance estimates. See variance across folds.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="learning-curves.html" class="model-card">
@@ -625,6 +685,9 @@
                         <div class="model-description">
                             Plot training vs validation error as data size increases.
                             Diagnose overfitting and underfitting visually.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
                         </div>
                     </a>
                 </div>
@@ -650,6 +713,9 @@
                             See gradient descent navigate 3D loss surfaces. Adjust learning
                             rate and watch convergence in real-time with animated paths.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="advanced-optimizers.html" class="model-card">
@@ -659,6 +725,9 @@
                             Compare SGD, Adam, RMSprop, and more. Visualize momentum
                             and adaptive learning rates on different loss landscapes.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="loss-functions.html" class="model-card">
@@ -667,6 +736,9 @@
                         <div class="model-description">
                             Explore different loss functions interactively. See how
                             choice of loss affects optimization and model behavior.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
                         </div>
                     </a>
                 </div>
@@ -684,6 +756,9 @@
                             Visualize exhaustive grid search across parameter spaces.
                             See performance heatmaps and understand computational costs.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="random-search.html" class="model-card">
@@ -692,6 +767,9 @@
                         <div class="model-description">
                             Compare random search efficiency vs grid search.
                             Interactive parameter sampling with performance tracking.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
                         </div>
                     </a>
                 </div>
@@ -717,6 +795,9 @@
                             Compare normalization vs standardization effects.
                             See how scaling affects different algorithms interactively.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="categorical-encoding.html" class="model-card">
@@ -726,6 +807,9 @@
                             Explore one-hot encoding, label encoding, and target encoding.
                             Understand when to use each technique.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="missing-data.html" class="model-card">
@@ -734,6 +818,9 @@
                         <div class="model-description">
                             Compare imputation strategies: mean, median, mode, and advanced methods.
                             See impact on model performance.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
                         </div>
                     </a>
                 </div>
@@ -751,6 +838,9 @@
                             Watch PCA find principal components in real-time.
                             Explore explained variance and dimensionality reduction.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="t-sne.html" class="model-card">
@@ -759,6 +849,9 @@
                         <div class="model-description">
                             Visualize high-dimensional data clustering with t-SNE.
                             Adjust perplexity and see how it affects embeddings.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
                         </div>
                     </a>
                 </div>
@@ -784,6 +877,9 @@
                             Visualize how gradients flow backward through networks.
                             Watch weights update in real-time during training.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="cnn.html" class="model-card">
@@ -792,6 +888,9 @@
                         <div class="model-description">
                             Explore CNN layers: convolution, pooling, and feature maps.
                             See how filters detect patterns in images.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
                         </div>
                     </a>
                 </div>
@@ -855,6 +954,9 @@
                             Explore ML system components: data pipelines, model serving,
                             and microservices architecture with interactive diagrams.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="scalability.html" class="model-card">
@@ -864,6 +966,9 @@
                             Understand load balancing, caching strategies, and distributed
                             inference. Visualize system bottlenecks and optimization.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="ml-security.html" class="model-card">
@@ -872,6 +977,9 @@
                         <div class="model-description">
                             Learn about adversarial attacks, model privacy, and secure
                             ML deployment practices with interactive security scenarios.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
                         </div>
                     </a>
                 </div>
@@ -889,6 +997,9 @@
                             Build automated ML pipelines with version control, testing,
                             and deployment. Interactive pipeline builder and visualization.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="model-monitoring.html" class="model-card">
@@ -897,6 +1008,9 @@
                         <div class="model-description">
                             Track model performance, data drift, and concept drift.
                             Interactive dashboards for production model health.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
                         </div>
                     </a>
 
@@ -907,6 +1021,9 @@
                             Compare blue-green, canary, and A/B deployment patterns.
                             Visualize rollback strategies and traffic routing.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="feature-stores.html" class="model-card">
@@ -915,6 +1032,9 @@
                         <div class="model-description">
                             Understand feature engineering at scale, feature versioning,
                             and serving architecture with interactive examples.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
                         </div>
                     </a>
 
@@ -925,6 +1045,9 @@
                             Learn to track experiments, compare model versions, and
                             manage the ML lifecycle with interactive tracking tools.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="model-registry.html" class="model-card">
@@ -933,6 +1056,9 @@
                         <div class="model-description">
                             Manage model artifacts, metadata, and lineage. Interactive
                             model registry with versioning and governance features.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
                         </div>
                     </a>
                 </div>
@@ -950,6 +1076,9 @@
                             Explore different definitions of fairness: demographic parity,
                             equalized odds, and individual fairness.
                         </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
+                        </div>
                     </a>
 
                     <a href="bias-detection.html" class="model-card">
@@ -958,6 +1087,9 @@
                         <div class="model-description">
                             Interactive tools to detect and visualize bias in datasets
                             and model predictions across different groups.
+                        </div>
+                        <div class="model-status status-available">
+                            <span>Available Now</span>
                         </div>
                     </a>
                 </div>
