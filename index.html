@@ -332,9 +332,9 @@
 <body>
     <a class="skip" href="#models">Skip to lessons</a>
 
-    <a class="announce" href="#mlops">
+    <a class="announce" href="#embeddings">
         <span class="announce-tag">New</span>
-        <span class="announce-text">MLOps, production and fairness<span class="announce-more">: monitoring, deployment, feature stores, registries, bias and more</span></span>
+        <span class="announce-text">Embeddings: train your own in the browser<span class="announce-more">, then find similar restaurants and make recommendations</span></span>
         <span class="announce-arrow" aria-hidden="true">→</span>
     </a>
 
@@ -369,6 +369,7 @@
                 <a href="#optimization" class="nav-item">Optimization</a>
                 <a href="#preprocessing" class="nav-item">Preprocessing</a>
                 <a href="#advanced" class="nav-item">Advanced</a>
+                <a href="#embeddings" class="nav-item">Embeddings</a>
                 <a href="#realtime-ml" class="nav-item">Real-Time ML</a>
                 <a href="#mlops" class="nav-item">MLOps</a>
                 <a href="#fairness" class="nav-item">Fairness</a>
@@ -793,14 +794,30 @@
                             See how filters detect patterns in images.
                         </div>
                     </a>
+                </div>
+            </div>
 
-                    <a href="restaurant-embeddings.html" class="model-card">
+            <div class="category-section">
+                <h3 class="category-title" id="embeddings">🧭 Embeddings</h3>
+                <p class="category-description">How models turn items into numbers that capture meaning</p>
+
+                <div class="models-grid">
+                    <a href="restaurant-embeddings.html" class="model-card featured">
                         <div class="model-icon">🍽️</div>
-                        <div class="model-title">Embeddings</div>
+                        <span class="badge">New</span>
+                        <div class="model-title">Embeddings: turning restaurants into points on a map</div>
                         <div class="model-description">
-                            Train embeddings for 16 restaurants from who ate where.
-                            Watch similar places cluster and make recommendations.
+                            Train embeddings in your browser from nothing but who ate where. Watch 16 restaurants sort
+                            themselves into groups, then use the map to find similar places and recommend new ones.
                         </div>
+                        <ol class="steps">
+                            <li>See why one-hot isn't enough</li>
+                            <li>Look at the customers' visits</li>
+                            <li>Train and watch groups form</li>
+                            <li>Find neighbours and recommend</li>
+                            <li>Do it with gensim, PyTorch and FAISS</li>
+                        </ol>
+                        <span class="cta">Train your own embeddings →</span>
                     </a>
                 </div>
             </div>
