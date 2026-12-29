@@ -550,6 +550,57 @@
     .mini-table th { white-space: normal; }
     #hist { margin-top: 12px; }
     @media (max-width: 600px) { .toolbar .seg { display: flex; flex-wrap: wrap; max-width: 100%; } .toolbar .seg button { flex: 1 1 auto; } }
+    .tools { margin: 14px 0 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: #f8fafc; font-size: 14px; line-height: 1.6; color: var(--ink); }
+    .tools > b:first-child { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .tools dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+    .tools dt { font-weight: 700; } .tools dd { margin: 0; color: #334155; }
+    @media (max-width: 600px) { .tools dl { grid-template-columns: 1fr; } .tools dd { margin-bottom: 6px; } }
+    pre.code { margin: 0; padding: 14px 16px; background: #0f172a; color: #e2e8f0; border-radius: 12px; overflow-x: auto; font-size: 12.5px; line-height: 1.55; }
+    pre.code .cm { color: #94a3b8; } pre.code .st { color: #86efac; }
+    .cmd-groups { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 18px; margin-top: 14px; }
+    @media (max-width: 900px) { .cmd-groups { grid-template-columns: minmax(0, 1fr); } }
+    .cmd-title { font-size: 14px; color: var(--muted); margin-bottom: 8px; } .cmd-title b { color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .cmds { display: grid; gap: 8px; }
+    button.cmd { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 9px 12px; border-radius: 12px; width: 100%; min-width: 0; }
+    button.cmd .cmd-name { font-weight: 700; font-size: 14px; }
+    button.cmd code { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; background: none; padding: 0; }
+    button.cmd[aria-pressed="true"] { background: #0f172a; color: #fff; border-color: #0f172a; } button.cmd[aria-pressed="true"] code { color: #cbd5e1; }
+    button.cmd.warn .cmd-name::after { content: " ⚠"; color: #d97706; }
+    .run { margin-top: 18px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: #fcfcfd; }
+    .run.flash { animation: flash 0.6s ease-out; } @keyframes flash { from { box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.35); } to { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); } }
+    .run-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; font-size: 15px; color: var(--ink); }
+    button.reset { padding: 6px 12px; font-size: 13px; }
+    .run-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; margin-top: 14px; align-items: start; }
+    @media (max-width: 900px) { .run-grid { grid-template-columns: minmax(0, 1fr); } }
+    table.data { font-size: 14px; max-width: none; width: auto; } table.data td, table.data th { padding: 7px 12px !important; color: var(--ink); white-space: nowrap; }
+    table.data tr:last-child td { color: var(--ink); font-weight: 400; }
+    table.data th { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; text-transform: none; letter-spacing: 0; }
+    table.data .new { background: #eff6ff; color: #1d4ed8 !important; font-weight: 700 !important; } table.data td.idx { color: var(--muted); }
+    .steps { margin: 6px 0 0; padding-left: 22px; font-size: 14.5px; line-height: 1.6; color: var(--ink); } .steps li { margin-bottom: 8px; }
+    .mapping { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .mapping span { padding: 3px 10px; border-radius: 999px; background: #f1f5f9; font-size: 13px; }
+    .verdict { margin-top: 12px; padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.5; color: var(--ink); } .verdict:empty { display: none; }
+    .verdict.good { background: #f0fdf4; } .verdict.good b { color: #047857; } .verdict.warn { background: #fffbeb; } .verdict.warn b { color: #b45309; } .verdict.bad { background: #fef2f2; } .verdict.bad b { color: var(--bad); }
+    table.guide { max-width: none; font-size: 14px; } table.guide { table-layout: fixed; width: 100%; min-width: 640px; } table.guide th:nth-child(1) { width: 26%; } table.guide th:nth-child(2) { width: 22%; } table.guide code { overflow-wrap: anywhere; } table.guide td { vertical-align: top; } table.guide td { color: var(--ink); } table.guide tr:last-child td { color: var(--ink); font-weight: 400; }
+    .tools + .tools { margin-top: 12px; }
+    .start-hint { margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 15px; transition: opacity 0.4s; }
+    .start-hint.done { opacity: 0.55; }
+    .start-hint .hand { display: inline-block; animation: nudge 1.2s ease-in-out infinite; } .start-hint.done .hand { animation: none; }
+    @keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+    .try-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #2563eb; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: 0.02em; vertical-align: 1px; }
+    button.cmd { position: relative; }
+    button.cmd .try-tag { position: absolute; top: -9px; right: 12px; }
+    button.cmd:not(.try) .try-tag { display: none; }
+    button.cmd.try { border-color: #2563eb; animation: pulse 1.8s ease-out infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45); } 70% { box-shadow: 0 0 0 9px rgba(37, 99, 235, 0); } 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); } }
+    @media (prefers-reduced-motion: reduce) { button.cmd.try, .start-hint .hand { animation: none; } }
+    .cmd-groups.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (max-width: 900px) { .cmd-groups.three { grid-template-columns: minmax(0, 1fr); } }
+    table.data td.nan { color: var(--bad); font-weight: 700; }
+    table.data td.gone { color: #94a3b8; text-decoration: line-through; }
+    table.data tr.drop td { background: #fef2f2; }
+    #code { scroll-margin-top: 16px; }
+    table.guide th:nth-child(1) { width: 24%; } table.guide th:nth-child(2) { width: 21%; } table.guide th:nth-child(3) { width: 23%; } table.guide code { overflow-wrap: break-word; }
+    .hero-copy a { color: var(--accent); font-weight: 700; }
   </style>
 </head>
 <body>
@@ -559,7 +610,7 @@
     <p class="hero-copy">
       Real datasets have holes. You can drop the incomplete rows or fill the gaps (<b>imputation</b>), and each
       choice quietly changes your data. Hide some people's weights, pick a way to fill them in, and compare
-      the filled-in values with the truth.
+      the filled-in values with the truth. Then <a href="#code">run the real pandas and scikit-learn commands</a> on a small table.
     </p>
   </header>
 
@@ -629,6 +680,79 @@
       <canvas id="hist" width="1100" height="220" aria-label="Histogram of weights, true and after handling missing values"></canvas>
     </section>
 
+    <section class="card params" id="code">
+      <div class="params-head">
+        <h2>In code: pandas and scikit-learn</h2>
+        <p>
+          Eight people with a <b>city</b>, a <b>height</b> and a <b>weight</b>. Three weights and one city are missing.
+          pandas shows a missing value as <b>NaN</b> (“not a number”), even in a text column.
+        </p>
+      </div>
+
+      <p class="start-hint" id="startHint"><span class="hand" aria-hidden="true">👇</span> <b>Click any command below</b> to run it on the table. Not sure where to start? Try the two marked <span class="try-tag">Try me</span>.</p>
+      <div class="cmd-groups three">
+        <div class="cmd-group">
+          <div class="cmd-title">Find and drop the gaps</div>
+          <div class="cmds" id="cmdsFind"></div>
+        </div>
+        <div class="cmd-group">
+          <div class="cmd-title">Fill <b>weight</b> (a number)</div>
+          <div class="cmds" id="cmdsNum"></div>
+        </div>
+        <div class="cmd-group">
+          <div class="cmd-title">Fill <b>city</b> (text)</div>
+          <div class="cmds" id="cmdsText"></div>
+        </div>
+      </div>
+
+      <div class="run" id="run">
+        <div class="run-head"><span class="run-label" id="runLabel">Original data</span><button class="reset" id="reset" hidden>↺ Back to the original data</button></div>
+        <pre class="code" id="runCode"></pre>
+        <div class="run-grid">
+          <div>
+            <div class="chart-title" id="tableTitle">df</div>
+            <div class="table-wrap"><table class="cost data" id="table"></table></div>
+            <p class="hint" id="tableNote"></p>
+          </div>
+          <div>
+            <div class="chart-title">What happened, step by step</div>
+            <ol class="steps" id="steps"></ol>
+            <div class="verdict" id="verdict"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card params">
+      <div class="params-head"><h2>Which method should I use?</h2></div>
+      <div class="table-wrap"><table class="cost guide">
+        <thead><tr><th>Your situation</th><th>Use</th><th>pandas</th><th>scikit-learn</th></tr></thead>
+        <tbody>
+          <tr><td>A few rows have gaps, and they look random</td><td><b>Drop those rows</b></td><td><code>dropna(subset=[...])</code></td><td>(do it before the pipeline)</td></tr>
+          <tr><td>You need a quick baseline for a number column</td><td><b>Median</b> (or mean)</td><td><code>fillna(df[col].median())</code></td><td><code>SimpleImputer(strategy="median")</code></td></tr>
+          <tr><td>Other columns help predict the missing one</td><td><b>kNN or iterative imputation</b></td><td>(no built-in)</td><td><code>KNNImputer</code>, <code>IterativeImputer</code></td></tr>
+          <tr><td>Being missing might mean something</td><td><b>Fill and add a flag column</b></td><td><code>isna().astype(int)</code></td><td><code>add_indicator=True</code>, <code>MissingIndicator</code></td></tr>
+          <tr><td>A text column</td><td><b>“Unknown”</b> or the most common value</td><td><code>fillna("Unknown")</code></td><td><code>SimpleImputer(strategy="constant")</code> or <code>"most_frequent"</code></td></tr>
+          <tr><td>Using gradient-boosted trees</td><td><b>Leave the gaps</b>: the model handles them</td><td>(nothing to do)</td><td><code>HistGradientBoostingRegressor</code></td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="tools"><b>In a real project: put the imputers in a pipeline</b>
+        <pre class="code" id="pipeCode"></pre>
+        <p class="hint">The imputers learn their medians and neighbours from the training rows only, and fill gaps in new data the same way. Filling the whole dataset before splitting it lets the test rows leak into training.</p>
+      </div>
+
+      <div class="tools"><b>Tools people use</b>
+        <dl>
+          <dt>pandas</dt><dd><code>isna</code>, <code>dropna</code>, <code>fillna</code>, plus <code>ffill</code> and <code>interpolate</code> for time series</dd>
+          <dt>scikit-learn</dt><dd><code>SimpleImputer</code>, <code>KNNImputer</code>, <code>IterativeImputer</code> and <code>MissingIndicator</code>, inside a <code>ColumnTransformer</code> and <code>Pipeline</code></dd>
+          <dt>missingno</dt><dd>Plots that show where the gaps are and which columns go missing together</dd>
+          <dt>statsmodels</dt><dd><code>MICE</code> for multiple imputation, when you need honest uncertainty in a statistical analysis</dd>
+          <dt>Models with built-in support</dt><dd>scikit-learn's HistGradientBoosting models, XGBoost and LightGBM learn which way to send missing values</dd>
+        </dl>
+      </div>
+    </section>
+
     <section class="explain four">
       <article class="mini-card">
         <h2>Why it's missing matters</h2>
@@ -654,6 +778,7 @@
         <li><b>Mean imputation:</b> every filled-in point lands on one horizontal line. The histogram grows a spike, the SD shrinks, and the height–weight correlation drops.</li>
         <li><b>Switch to Regression:</b> the filled-in points follow the trend and the spread is close to right. Because they sit exactly on the line, the correlation now overshoots: the data looks more predictable than it really is.</li>
         <li><b>Choose “Tall skip it”</b> and compare Drop rows with Regression. Dropping now underestimates the average weight; regression, which uses height, fixes it.</li>
+        <li><b>In the code section, run <code>df.dropna()</code>.</b> Half the rows disappear, including row 5, whose weight was fine: only its city was missing.</li>
         <li><b>Choose “Heavy skip it.”</b> Every method underestimates the average weight, because the reason for the gap is the hidden value itself. No method can fully fix that from the data alone.</li>
       </ol>
       <div class="pill-row">
@@ -847,6 +972,155 @@
       rateIn.addEventListener('input', render);
       showTrue.addEventListener('change', render);
       render();
+
+      // ---- In code: pandas and scikit-learn ----
+      (function () {
+        const $ = id => document.getElementById(id);
+        const DATA = [['Austin', 160, 55], ['Boston', 185, null], ['Chicago', 172, 68], ['Austin', 168, null],
+          ['Boston', 178, 77], [null, 155, 52], ['Chicago', 190, null], ['Boston', 175, 72]];
+        const f1 = v => v.toFixed(1);
+        const base = () => ({ cols: ['city', 'height', 'weight'], rows: DATA.map(([c, h, w], i) => ({ _i: i, city: c, height: h, weight: w })),
+          fmt: { height: v => String(v), weight: f1 }, hi: new Set(), added: [], dropped: [] });
+        const fill = (t, col, fn) => t.rows.forEach(r => { if (r[col] === null) { r[col] = fn(r); t.hi.add(r._i + ':' + col); } });
+        const asArray = t => { t.title = 'X  (a NumPy array; column names from imp.get_feature_names_out())'; t.cols = ['height', 'weight']; t.fmt = { height: f1, weight: f1 }; };
+        const OBS = DATA.filter(d => d[2] !== null);
+
+        const CMDS = [
+          { g: 'find', id: 'count', label: 'Count the gaps',
+            code: `df.isna().sum()`,
+            run: t => { t.title = 'df.isna().sum()'; t.summary = [['city', 1], ['height', 0], ['weight', 3]]; },
+            steps: [`<code>isna()</code> builds a table the same shape as <code>df</code>, with <b>True</b> where a value is missing and <b>False</b> everywhere else.`,
+              `<code>sum()</code> adds up each column. True counts as 1 and False as 0, so the result is the number of gaps per column.`,
+              `city has 1 gap, height none, weight 3. <code>df.isna().mean()</code> would give the share instead: 12.5%, 0% and 37.5%.`],
+            verdict: ['good', 'Always start here, before any model. <code>df.info()</code> shows the same thing as “non-null” counts, and the missingno library draws it as a picture.'] },
+          { g: 'find', id: 'dropna', label: 'Drop every incomplete row',
+            code: `df_clean = df.dropna()`,
+            run: t => { t.rows.forEach(r => { if (r.city === null || r.weight === null) t.dropped.push(r._i); }); },
+            steps: [`pandas checks every row for <i>any</i> NaN, in any column.`,
+              `Rows 1, 3 and 6 are missing a weight; row 5 is missing its city. All four are removed.`,
+              `The result is a <b>new</b> DataFrame: <code>df</code> itself is unchanged unless you assign it back.`,
+              `The index keeps the old labels (0, 2, 4, 7). Add <code>.reset_index(drop=True)</code> if you want 0, 1, 2, 3.`],
+            verdict: ['bad', 'Half the data is gone, including row 5, whose height and weight were fine. And if the gaps aren’t random (see “Tall skip it” above), the rows that remain no longer represent everyone.'] },
+          { g: 'find', id: 'subset', label: 'Drop rows missing a weight',
+            code: `df_clean = df.dropna(subset=["weight"])`,
+            run: t => { t.rows.forEach(r => { if (r.weight === null) t.dropped.push(r._i); }); },
+            steps: [`<code>subset=["weight"]</code> tells pandas to look only at the weight column.`,
+              `Rows 1, 3 and 6 have no weight, so they go. Row 5 stays: its missing city doesn’t matter here.`,
+              `Use this when the column you need is the one with gaps, for example when weight is what you want to predict.`],
+            verdict: ['warn', 'Better than dropping everything: you keep 5 of 8 rows. Dropping rows is fine when only a few are missing, and at random.'] },
+
+          { g: 'num', id: 'mean', label: 'Fill with the mean (pandas)',
+            code: `df["weight"] = df["weight"].fillna(df["weight"].mean())`,
+            run: t => fill(t, 'weight', () => 64.8),
+            steps: [`<code>df["weight"].mean()</code> skips the NaNs and averages the 5 recorded weights: (55 + 68 + 77 + 52 + 72) / 5 = <b>64.8</b>.`,
+              `<code>fillna(64.8)</code> puts 64.8 in every gap and leaves the recorded values alone.`,
+              `Assigning back to <code>df["weight"]</code> replaces the old column.`],
+            verdict: ['warn', 'Quick, but the people who are 185 cm, 168 cm and 190 cm all get the same 64.8 kg. Every gap lands in one spot, so the spread shrinks and the link with height weakens: that’s the horizontal line in the plot above.'] },
+          { g: 'num', id: 'median', label: 'Fill with the median (pandas)',
+            code: `df["weight"] = df["weight"].fillna(df["weight"].median())`,
+            run: t => fill(t, 'weight', () => 68),
+            steps: [`<code>median()</code> sorts the 5 recorded weights, 52, 55, <b>68</b>, 72, 77, and takes the middle one: 68.`,
+              `<code>fillna(68)</code> puts 68 in every gap.`],
+            verdict: ['warn', 'The median isn’t pulled by a few extreme values, so it is the safer choice for skewed columns like income. Otherwise it has the same problems as the mean.'] },
+          { g: 'num', id: 'simple', label: 'SimpleImputer + a missing flag',
+            short: `SimpleImputer(strategy="median", add_indicator=True)`,
+            code: `from sklearn.impute import SimpleImputer\n\nimp = SimpleImputer(strategy="median", add_indicator=True)\nX = imp.fit_transform(df[["height", "weight"]])\nimp.statistics_       # array([173.5,  68. ])`,
+            run: t => { asArray(t); fill(t, 'weight', () => 68); t.cols.push('missingindicator_weight'); t.added = ['missingindicator_weight'];
+              t.fmt.missingindicator_weight = f1; t.rows.forEach(r => r.missingindicator_weight = DATA[r._i][2] === null ? 1 : 0); },
+            steps: [`<code>fit</code> learns the median of each column and stores it in <code>imp.statistics_</code>: 173.5 cm for height and 68 kg for weight.`,
+              `<code>transform</code> fills each gap with its column’s median. Height has no gaps, so it is unchanged.`,
+              `<code>add_indicator=True</code> adds a 0/1 column for every column that had gaps during <code>fit</code>: here only weight.`,
+              `The result is a NumPy array, not a DataFrame. Add <code>imp.set_output(transform="pandas")</code> if you want a DataFrame back.`],
+            verdict: ['good', 'Same fill as pandas, but the imputer remembers 68 and reuses it for new data, so training and predictions match. The flag column lets the model learn whether “weight not given” means something.'] },
+          { g: 'num', id: 'knn', label: 'KNNImputer: copy similar people',
+            short: `KNNImputer(n_neighbors=2)`,
+            code: `from sklearn.impute import KNNImputer\n\nimp = KNNImputer(n_neighbors=2)\nX = imp.fit_transform(df[["height", "weight"]])`,
+            run: t => { asArray(t); fill(t, 'weight', r => { const nb = OBS.slice().sort((a, b) => Math.abs(a[1] - r.height) - Math.abs(b[1] - r.height)).slice(0, 2); return (nb[0][2] + nb[1][2]) / 2; }); },
+            steps: [`For each row with a gap, the imputer measures the distance to every row that <i>has</i> a weight, using the columns both rows have: here, height.`,
+              `Row 1 (185 cm): the 2 closest are 178 cm (77 kg) and 175 cm (72 kg), so it gets (77 + 72) / 2 = <b>74.5</b>.`,
+              `Row 3 (168 cm): the closest are 172 cm (68 kg) and 175 cm (72 kg), so it gets <b>70.0</b>.`,
+              `Row 6 (190 cm): the same two neighbours as row 1, so <b>74.5</b>.`],
+            verdict: ['good', 'Tall people now get heavier weights, so the link with height survives. Distances mix all the columns, so scale them first (StandardScaler) when they use different units.'] },
+
+          { g: 'text', id: 'unknown', label: 'Fill with “Unknown”',
+            code: `df["city"] = df["city"].fillna("Unknown")`,
+            run: t => fill(t, 'city', () => 'Unknown'),
+            steps: [`<code>fillna("Unknown")</code> puts the word “Unknown” in every gap of the city column.`,
+              `“Unknown” becomes one more category. When you <a href="categorical-encoding.html">encode the column</a>, it gets its own column like any city.`],
+            verdict: ['good', 'Honest: nothing is guessed, and the model can learn whether a missing city matters. In scikit-learn: <code>SimpleImputer(strategy="constant", fill_value="Unknown")</code>.'] },
+          { g: 'text', id: 'mode', label: 'Fill with the most common city',
+            code: `df["city"] = df["city"].fillna(df["city"].mode()[0])`,
+            run: t => fill(t, 'city', () => 'Boston'),
+            steps: [`<code>mode()</code> finds the most frequent value: Boston appears 3 times, Austin and Chicago twice.`,
+              `<code>mode()</code> returns a Series, because several values can tie for first place, so <code>[0]</code> takes the first one.`,
+              `<code>fillna("Boston")</code> fills the gap in row 5.`],
+            verdict: ['warn', 'Fine for one or two gaps, but it invents information: row 5 is now from Boston for sure, as far as the model knows. In scikit-learn: <code>SimpleImputer(strategy="most_frequent")</code>.'] },
+        ];
+
+        const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        const hl = s => esc(s).replace(/(#[^\n]*)|("[^"\n]*"|'[^'\n]*')/g, (m, cm, st) => cm ? `<span class="cm">${cm}</span>` : `<span class="st">${st}</span>`);
+        const START = `import numpy as np\nimport pandas as pd\n\ndf = pd.DataFrame({\n    "city":   ["Austin", "Boston", "Chicago", "Austin", "Boston", np.nan, "Chicago", "Boston"],\n    "height": [160, 185, 172, 168, 178, 155, 190, 175],\n    "weight": [55, np.nan, 68, np.nan, 77, 52, np.nan, 72],\n})`;
+
+        function table(t) {
+          if (t.summary) return '<thead><tr><th>column</th><th class="new">missing</th></tr></thead><tbody>' +
+            t.summary.map(([c, n]) => `<tr><td>${c}</td><td class="new">${n}</td></tr>`).join('') + '</tbody>';
+          const cell = (r, c) => {
+            const v = r[c], gone = t.dropped.includes(r._i), cls = [];
+            if (t.added.includes(c) || t.hi.has(r._i + ':' + c)) cls.push('new');
+            if (v === null && !gone) cls.push('nan');
+            if (gone) cls.push('gone');
+            return `<td class="${cls.join(' ')}">${v === null ? 'NaN' : t.fmt[c] ? t.fmt[c](v) : v}</td>`;
+          };
+          return '<thead><tr><th></th>' + t.cols.map(c => `<th class="${t.added.includes(c) ? 'new' : ''}">${c}</th>`).join('') + '</tr></thead><tbody>' +
+            t.rows.map(r => `<tr class="${t.dropped.includes(r._i) ? 'drop' : ''}"><td class="idx">${r._i}</td>` + t.cols.map(c => cell(r, c)).join('') + '</tr>').join('') + '</tbody>';
+        }
+
+        function show(cmd) {
+          const t = base(); if (cmd) cmd.run(t);
+          $('runLabel').innerHTML = cmd ? `Ran: <b>${cmd.label}</b>` : 'Original data';
+          $('runCode').innerHTML = hl(cmd ? cmd.code : START);
+          $('tableTitle').textContent = t.title || (t.dropped.length ? 'df_clean' : 'df');
+          $('table').innerHTML = table(t);
+          $('tableNote').textContent = !cmd ? 'Missing values are in red. Pick a command above; changed values appear highlighted.'
+            : t.summary ? 'The result is a Series: one number per column.'
+            : t.dropped.length ? `Crossed-out rows are removed: ${8 - t.dropped.length} of 8 rows are left.`
+            : t.title ? 'Filled values are highlighted. scikit-learn returns only the columns you gave it; city would be handled separately (see the pipeline below).'
+            : 'Filled values are highlighted.';
+          $('steps').innerHTML = cmd ? cmd.steps.map(s => `<li>${s}</li>`).join('')
+            : '<li>Rows 1, 3 and 6 have no weight, and row 5 has no city. The numbers on the left are the pandas index.</li><li>Most scikit-learn models stop with “Input X contains NaN” if you give them this table, so the gaps have to be handled first.</li><li>Click a command to see what each one does to the table.</li>';
+          $('verdict').className = 'verdict ' + (cmd ? cmd.verdict[0] : '');
+          $('verdict').innerHTML = cmd ? `<b>${cmd.verdict[0] === 'good' ? '✓ Good to know' : cmd.verdict[0] === 'bad' ? '✕ Watch out' : '! Keep in mind'}</b> ${cmd.verdict[1]}` : '';
+          $('reset').hidden = !cmd;
+          document.querySelectorAll('[data-cmd]').forEach(b => b.setAttribute('aria-pressed', !!cmd && b.dataset.cmd === cmd.id));
+          const run = $('run'); run.classList.remove('flash'); void run.offsetWidth; if (cmd) run.classList.add('flash');
+        }
+        const GROUP = { find: 'cmdsFind', num: 'cmdsNum', text: 'cmdsText' };
+        CMDS.forEach(c => { const b = document.createElement('button'); b.dataset.cmd = c.id; b.className = 'cmd' + (c.id === 'dropna' ? ' warn' : '');
+          b.innerHTML = `<span class="cmd-name">${c.label}</span><code>${esc(c.short || c.code)}</code>`;
+          if (c.id === 'dropna' || c.id === 'knn') { b.classList.add('try'); b.insertAdjacentHTML('afterbegin', '<span class="try-tag">Try me</span>'); }
+          b.addEventListener('click', () => { document.querySelectorAll('button.cmd.try').forEach(x => x.classList.remove('try')); $('startHint').classList.add('done'); show(c); if (window.innerWidth < 900) $('run').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+          $(GROUP[c.g]).appendChild(b); });
+        $('reset').addEventListener('click', () => show(null));
+        $('pipeCode').innerHTML = hl(`from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.impute import SimpleImputer, KNNImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LinearRegression
+
+prep = ColumnTransformer([
+    ("num", make_pipeline(StandardScaler(), KNNImputer(n_neighbors=5)), ["height", "weight"]),
+    ("city", make_pipeline(SimpleImputer(strategy="constant", fill_value="Unknown"),
+                           OneHotEncoder(handle_unknown="ignore")), ["city"]),
+])
+model = Pipeline([("prep", prep), ("regress", LinearRegression())])
+
+# the imputers learn their medians and neighbours here, from training rows only
+model.fit(df_train[["city", "height", "weight"]], df_train["blood_pressure"])
+
+# gaps in new rows are filled the same way
+model.predict(df_new[["city", "height", "weight"]])`);
+        show(null);
+      })();
     })();
   </script>
 </body>
